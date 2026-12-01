@@ -51,7 +51,9 @@ final class FamilyLiveUITests: XCTestCase {
         let peer = try JSONDecoder().decode(Peer.self, from: Data(contentsOf: file))
         let app = XCUIApplication()
         app.launchArguments = ["--isolated-family-test"]
-        app.launchEnvironment["FAMILY_TEST_PROFILE"] = UUID().uuidString
+        let profileID = UUID().uuidString
+        app.launchEnvironment["FAMILY_TEST_PROFILE"] = profileID
+        XCTContext.runActivity(named: "Isolated Family profile: \(profileID)") { _ in }
         app.launchEnvironment["FAMILY_TEST_HOST"] = peer.host
         app.launchEnvironment["FAMILY_TEST_PORT"] = String(peer.port)
         let localTest = peer.host == "127.0.0.1"
@@ -77,8 +79,8 @@ final class FamilyLiveUITests: XCTestCase {
         XCTAssertTrue(app.buttons[changedAppearance].waitForExistence(timeout: 5))
 
         let password = "simulator guardian test"
-        fill(app.secureTextFields["setup-password"], password)
-        fill(app.secureTextFields["setup-confirmation"], password)
+        fill(app.secureTextFields["setup-password"], password, in: app)
+        fill(app.secureTextFields["setup-confirmation"], password, in: app)
         app.buttons["setup-password-visibility"].tap()
         XCTAssertEqual(app.textFields["setup-password"].value as? String, password)
         XCTAssertEqual(app.textFields["setup-confirmation"].value as? String, password)
@@ -97,7 +99,7 @@ final class FamilyLiveUITests: XCTestCase {
         let guardian = app.buttons["guardian-settings"]
         XCTAssertTrue(guardian.waitForExistence(timeout: 20))
         guardian.tap()
-        fill(app.secureTextFields["unlock-password"], password)
+        fill(app.secureTextFields["unlock-password"], password, in: app)
         app.buttons["Unlock"].tap()
         // The home form remains behind the Guardian sheet. Address the
         // visible settings form before scrolling; firstMatch can scroll home.
@@ -105,28 +107,24 @@ final class FamilyLiveUITests: XCTestCase {
         XCTAssertTrue(peerForm.waitForExistence(timeout: 10), app.debugDescription)
         let savePeer = peerForm.buttons["Save peer"]
         let enablePeer = peerForm.buttons["peer-enabled"]
-        reveal(savePeer, in: peerForm)
+        reveal(savePeer, in: peerForm, app: app)
         XCTAssertTrue(savePeer.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(enablePeer.exists)
         if enablePeer.label == "Enable Reticulum TCP peer" { enablePeer.tap() }
         XCTAssertEqual(enablePeer.label, "Disable Reticulum TCP peer")
         savePeer.tap()
-        let connected = app.staticTexts["guardian-peer-connected"]
-        for _ in 0..<3 where !connected.isHittable {
-            peerForm.swipeDown()
-        }
+        let connected = peerForm.staticTexts["guardian-peer-connected"]
         XCTAssertTrue(connected.waitForExistence(timeout: 25), app.debugDescription)
+        reveal(connected, in: peerForm, up: false, app: app)
         #if FAMILY_STORE_SCREENSHOTS
         let deviceName = "Our Family"
         #else
         let deviceName = "Family simulator device"
         #endif
-        let nameField = app.textFields["device-name"]
-        // SwiftUI forms on smaller screens may not expose off-screen rows.
-        for _ in 0..<4 where !nameField.isHittable {
-            peerForm.swipeDown()
-        }
-        XCTAssertTrue(nameField.isHittable, app.debugDescription)
+        let nameField = peerForm.textFields["device-name"]
+        // XCTest may call a field hittable while it is behind the sheet's
+        // navigation bar. Require the actual unobscured form area before taps.
+        reveal(nameField, in: peerForm, up: false, app: app)
         nameField.tap()
         if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { nameField.tap() }
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), app.debugDescription)
@@ -143,7 +141,7 @@ final class FamilyLiveUITests: XCTestCase {
             // Exercise the displayed guardian card, rather than substituting
             // an API response or a pre-rendered test image for the real QR.
             let ownCard = peerForm.buttons["My contact QR"]
-            reveal(ownCard, in: peerForm, up: false)
+            reveal(ownCard, in: peerForm, up: false, app: app)
             ownCard.tap()
             XCTAssertTrue(app.navigationBars["My contact QR"].waitForExistence(timeout: 15))
             let image = app.images["family-own-contact-qr"]
@@ -184,7 +182,7 @@ final class FamilyLiveUITests: XCTestCase {
             if !discovery.isHittable { app.swipeUp() }
             discovery.tap()
             let query = app.textFields["Name or LXMF address"]
-            fill(query, peer.address)
+            fill(query, peer.address, in: app)
             XCTAssertEqual(query.value as? String, peer.address)
             // Do not search the lazy results while the keyboard hides them.
             // Use the actual keyboard's submit action, not a coordinate tap.
@@ -200,25 +198,25 @@ final class FamilyLiveUITests: XCTestCase {
                 if lookup.exists && lookup.isEnabled { lookup.tap() }
             }
             XCTAssertTrue(result.waitForExistence(timeout: 35), app.debugDescription)
-            reveal(result, in: app.collectionViews.firstMatch)
+            reveal(result, in: app.collectionViews.firstMatch, app: app)
             result.tap()
             XCTAssertEqual(app.textFields["contact-address"].value as? String, peer.address)
         } else {
             let approvalForm = app.collectionViews["contact-approval-form"]
-            reveal(app.textFields["contact-name"], in: approvalForm, up: false)
-            fill(app.textFields["contact-name"], contactName)
+            reveal(app.textFields["contact-name"], in: approvalForm, up: false, app: app)
+            fill(app.textFields["contact-name"], contactName, in: app)
             finishTyping("finish-contact-entry", in: app)
             XCTAssertEqual(app.textFields["contact-name"].value as? String, contactName)
             let addressField = app.textFields["contact-address"]
             // Finish the previous field first: an existing keyboard does not
             // prove the next, potentially virtualized row has keyboard focus.
-            reveal(addressField, in: approvalForm)
-            fill(addressField, peer.address)
+            reveal(addressField, in: approvalForm, app: app)
+            fill(addressField, peer.address, in: app)
         }
         finishTyping("finish-contact-entry", in: app)
         XCTAssertEqual(app.textFields["contact-address"].value as? String, peer.address)
         let saveContact = app.buttons["Save approved contact"]
-        reveal(saveContact, in: app.collectionViews["contact-approval-form"])
+        reveal(saveContact, in: app.collectionViews["contact-approval-form"], app: app)
         XCTAssertTrue(saveContact.isEnabled)
         saveContact.tap()
         XCTAssertTrue(app.buttons["Contact saved"].waitForExistence(timeout: 10))
@@ -233,7 +231,7 @@ final class FamilyLiveUITests: XCTestCase {
             XCTAssertTrue(editedName.waitForExistence(timeout: 10))
             XCTAssertEqual(editedName.value as? String, contactName)
             let eraseName = String(repeating: XCUIKeyboardKey.delete.rawValue, count: contactName.count)
-            fill(editedName, eraseName + "Unsaved guardian name")
+            fill(editedName, eraseName + "Unsaved guardian name", in: app)
             app.buttons["finish-contact-editor-entry"].tap()
             let meshDiscovery = app.buttons["Find MeshCore contact"]
             for _ in 0..<3 where !meshDiscovery.isHittable { app.swipeUp() }
@@ -267,10 +265,10 @@ final class FamilyLiveUITests: XCTestCase {
             #if FAMILY_STORE_SCREENSHOTS
             let captureMessage = try XCTUnwrap(peer.captureMessage)
             let captureReply = try XCTUnwrap(peer.captureReply)
-            fill(app.textFields["message-draft"], captureMessage)
+            fill(app.textFields["message-draft"], captureMessage, in: app)
             finishTyping("finish-message-entry", in: app)
             let captureSend = app.buttons["Send"]
-            reveal(captureSend, in: app.collectionViews["private-conversation-form"])
+            reveal(captureSend, in: app.collectionViews["private-conversation-form"], app: app)
             XCTAssertTrue(captureSend.isEnabled)
             captureSend.tap()
             XCTAssertTrue(app.staticTexts[captureReply].waitForExistence(timeout: 90))
@@ -287,6 +285,7 @@ final class FamilyLiveUITests: XCTestCase {
             app.terminate()
             app.launchEnvironment["FAMILY_TEST_NOTIFICATIONS"] = "1"
             app.launchEnvironment["FAMILY_TEST_RECONNECT"] = "1"
+            XCTAssertEqual(app.launchEnvironment["FAMILY_TEST_PROFILE"], profileID)
             app.launch()
             XCTAssertTrue(app.buttons[contactName].waitForExistence(timeout: 30))
             // Enabling now seeds the already-read capture exchange into the
@@ -295,11 +294,11 @@ final class FamilyLiveUITests: XCTestCase {
             enableMessageNotifications(in: app)
             app.buttons[contactName].tap()
             #endif
-            fill(app.textFields["message-draft"], peer.message)
+            fill(app.textFields["message-draft"], peer.message, in: app)
             finishTyping("finish-message-entry", in: app)
             XCTAssertEqual(app.textFields["message-draft"].value as? String, peer.message)
             let send = app.buttons["Send"]
-            reveal(send, in: app.collectionViews["private-conversation-form"])
+            reveal(send, in: app.collectionViews["private-conversation-form"], app: app)
             XCTAssertTrue(send.isEnabled)
             send.tap()
             if localTest {
@@ -343,15 +342,15 @@ final class FamilyLiveUITests: XCTestCase {
                                          ("Native inbox signal received", 15.0),
                                          ("Reticulum TCP reconnected", 30.0)] {
                     let signal = app.staticTexts[label]
-                    reveal(signal, in: conversation)
+                    reveal(signal, in: conversation, app: app)
                     XCTAssertTrue(signal.waitForExistence(timeout: timeout), app.debugDescription)
                 }
                 let reconnectMessage = try XCTUnwrap(peer.reconnectMessage)
-                fill(app.textFields["message-draft"], reconnectMessage)
+                fill(app.textFields["message-draft"], reconnectMessage, in: app)
                 finishTyping("finish-message-entry", in: app)
                 XCTAssertEqual(app.textFields["message-draft"].value as? String, reconnectMessage)
                 let send = app.buttons["Send"]
-                reveal(send, in: app.collectionViews["private-conversation-form"])
+                reveal(send, in: app.collectionViews["private-conversation-form"], app: app)
                 XCTAssertTrue(send.isEnabled)
                 send.tap()
                 // The newly inserted reply is above a focused composer in a lazy
@@ -377,8 +376,9 @@ final class FamilyLiveUITests: XCTestCase {
             }
         }
         app.terminate()
+        XCTAssertEqual(app.launchEnvironment["FAMILY_TEST_PROFILE"], profileID)
         app.launch()
-        XCTAssertTrue(app.buttons[contactName].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons[contactName].waitForExistence(timeout: 30), app.debugDescription)
         XCTAssertTrue(app.navigationBars[deviceName].exists)
         XCTAssertTrue(app.buttons[changedAppearance].exists)
         XCTAssertTrue(guardian.waitForExistence(timeout: 10))
@@ -388,7 +388,7 @@ final class FamilyLiveUITests: XCTestCase {
         if !locked.waitForExistence(timeout: 5), guardian.isHittable { guardian.tap() }
         XCTAssertTrue(locked.waitForExistence(timeout: 10), app.debugDescription)
         if localTest && journey != .messages {
-            fill(locked, password)
+            fill(locked, password, in: app)
             app.buttons["Unlock"].tap()
             if journey == .callRoute {
                 verifyRecipientCallRoute(app, contactName: contactName, address: peer.address)
@@ -441,48 +441,48 @@ final class FamilyLiveUITests: XCTestCase {
     private func verifyRecipientCallRoute(_ app: XCUIApplication, contactName: String, address: String) {
         let guardian = app.collectionViews["guardian-settings-form"]
         let contact = guardian.buttons[contactName]
-        reveal(contact, in: guardian, up: false)
+        reveal(contact, in: guardian, up: false, app: app)
         contact.tap()
         let editor = app.collectionViews["contact-editor-form"]
         let findVoice = app.buttons["Find voice address from approved messaging identity"]
-        reveal(findVoice, in: editor)
+        reveal(findVoice, in: editor, app: app)
         findVoice.tap()
         let voice = app.textFields["Reticulum voice address"]
         let resolved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value MATCHES %@", "[a-f0-9]{32}"), object: voice)
         XCTAssertEqual(XCTWaiter.wait(for: [resolved], timeout: 15), .completed, app.debugDescription)
         let saveContact = app.buttons["Save contact"]
-        reveal(saveContact, in: editor); saveContact.tap()
+        reveal(saveContact, in: editor, app: app); saveContact.tap()
         XCTAssertTrue(app.navigationBars["Guardian settings"].waitForExistence(timeout: 15))
         XCTAssertTrue(guardian.waitForExistence(timeout: 15))
-        reveal(contact, in: guardian, up: false); contact.tap()
+        reveal(contact, in: guardian, up: false, app: app); contact.tap()
         let open = app.buttons["contact-call-alert-route"]
-        reveal(open, in: editor); open.tap()
+        reveal(open, in: editor, app: app); open.tap()
         let form = app.collectionViews["contact-call-alert-route-form"]
         XCTAssertTrue(form.waitForExistence(timeout: 10))
         let provider = app.textFields["contact-call-alert-provider"]
-        fill(provider, "https://example.invalid")
-        fill(app.textFields["contact-call-alert-audience"], "private-calls")
+        fill(provider, "https://example.invalid", in: app)
+        fill(app.textFields["contact-call-alert-audience"], "private-calls", in: app)
         let done = app.buttons["Done typing"]
         XCTAssertTrue(done.waitForExistence(timeout: 10)); done.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
         let save = app.buttons["Save call-alert route"]
-        reveal(save, in: form); XCTAssertTrue(save.isEnabled); save.tap()
+        reveal(save, in: form, app: app); XCTAssertTrue(save.isEnabled); save.tap()
         XCTAssertTrue(app.navigationBars["Edit contact"].waitForExistence(timeout: 15))
         XCTAssertTrue(editor.waitForExistence(timeout: 15))
-        reveal(open, in: editor); open.tap()
+        reveal(open, in: editor, app: app); open.tap()
         XCTAssertTrue(form.waitForExistence(timeout: 10))
         XCTAssertEqual(provider.value as? String, "https://example.invalid")
         XCTAssertEqual(app.textFields["contact-call-alert-audience"].value as? String, "private-calls")
         let remove = app.buttons["Remove call-alert route"]
-        reveal(remove, in: form); remove.tap()
+        reveal(remove, in: form, app: app); remove.tap()
         XCTAssertTrue(app.navigationBars["Edit contact"].waitForExistence(timeout: 15))
         XCTAssertTrue(editor.waitForExistence(timeout: 15))
-        reveal(open, in: editor); open.tap()
+        reveal(open, in: editor, app: app); open.tap()
         XCTAssertTrue(form.waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["Remove call-alert route"].exists)
         XCTAssertFalse(app.buttons["Save call-alert route"].isEnabled)
         app.navigationBars["Contact call alerts"].buttons.element(boundBy: 0).tap()
-        reveal(app.textFields["LXMF address"], in: editor, up: false)
+        reveal(app.textFields["LXMF address"], in: editor, up: false, app: app)
         XCTAssertEqual(app.textFields["LXMF address"].value as? String, address)
         XCTAssertEqual(app.textFields["edit-contact-name"].value as? String, contactName)
         app.navigationBars["Edit contact"].buttons.element(boundBy: 0).tap()
@@ -497,23 +497,50 @@ final class FamilyLiveUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
     }
 
-    private func reveal(_ element: XCUIElement, in form: XCUIElement, up: Bool = true) {
-        let app = XCUIApplication()
-        XCTAssertTrue(form.waitForExistence(timeout: 10))
-        for _ in 0..<10 {
-            if element.exists && element.isHittable { break }
-            let start = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.72 : 0.38))
-            let end = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.40 : 0.70))
-            start.press(forDuration: 0.05, thenDragTo: end)
+    private func formViewport(_ form: XCUIElement, in app: XCUIApplication) -> CGRect {
+        let area = form.frame.intersection(app.frame)
+        guard !area.isNull, !area.isEmpty else { return .zero }
+        var top = area.minY
+        var bottom = area.maxY
+        for bar in app.navigationBars.allElementsBoundByIndex where bar.exists {
+            if bar.frame.intersects(area) { top = max(top, bar.frame.maxY) }
         }
-        XCTAssertTrue(element.exists && element.isHittable, app.debugDescription)
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.exists && keyboard.frame.intersects(area) { bottom = min(bottom, keyboard.frame.minY) }
+        return CGRect(x: area.minX, y: top + 8, width: area.width, height: max(0, bottom - top - 16))
     }
 
-    private func fill(_ field: XCUIElement, _ value: String) {
+    private func reveal(_ element: XCUIElement, in form: XCUIElement, up: Bool = true, app: XCUIApplication) {
+        XCTAssertTrue(form.waitForExistence(timeout: 10))
+        func visible() -> Bool {
+            element.exists && !element.frame.isEmpty && element.isHittable && formViewport(form, in: app).contains(element.frame)
+        }
+        for _ in 0..<10 {
+            if visible() { break }
+            let viewport = formViewport(form, in: app)
+            guard viewport.height >= 80, viewport.width > 0 else {
+                XCTFail("No usable form area above the keyboard: \(app.debugDescription)"); return
+            }
+            var scrollUp = up
+            if element.exists && !element.frame.isEmpty {
+                if element.frame.minY < viewport.minY { scrollUp = false }
+                else if element.frame.maxY > viewport.maxY { scrollUp = true }
+            }
+            // Keep both ends inside the form's visible content. A full swipe
+            // can drag the sheet or type on the keyboard instead of scrolling.
+            let origin = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+            let x = viewport.midX - app.frame.minX
+            let start = origin.withOffset(CGVector(dx: x, dy: viewport.minY - app.frame.minY + viewport.height * (scrollUp ? 0.72 : 0.30)))
+            let end = origin.withOffset(CGVector(dx: x, dy: viewport.minY - app.frame.minY + viewport.height * (scrollUp ? 0.30 : 0.72)))
+            start.press(forDuration: 0.05, thenDragTo: end)
+        }
+        XCTAssertTrue(visible(), "Target must be clear of navigation and keyboard: \(app.debugDescription)")
+    }
+
+    private func fill(_ field: XCUIElement, _ value: String, in app: XCUIApplication) {
         XCTAssertTrue(field.waitForExistence(timeout: 10))
-        if !field.isHittable { XCUIApplication().swipeUp() }
+        if !field.isHittable { app.swipeUp() }
         field.tap()
-        let app = XCUIApplication()
         if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { field.tap() }
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), app.debugDescription)
         // Send through the focused keyboard rather than asking XCTest to
