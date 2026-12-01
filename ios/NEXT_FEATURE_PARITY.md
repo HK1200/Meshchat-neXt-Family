@@ -1,5 +1,44 @@
 # neXt iOS completion status
 
+## Current device and qualification status — December 1, 2026
+
+The separate physical iPad neXt preview is **471.1 / 0.1.29**, source `98da5b1`.
+Its same-key upgrade preserved all **1,983 non-cache files**, thirteen messages,
+two contacts, the Reticulum identity and native preferences. Actual signed text,
+file/photo exchange and process-restart checks passed. Read-only checks today
+confirmed that version; regular Family **47.6** and Family Mailbox Test **453.1**
+remain intact. Apple enrollment remains on hold.
+
+Audio reliability is still a release gate. In build 471.1, steady medium-profile
+playback had no discarded PCM in the measured intervals, but twelve profile
+changes discarded **19,340 bytes**. A separate steady ultra-low-profile test
+discarded **38,710 bytes** from iPad to Android and **36,800 bytes** in the other
+direction during its sixty-second observation. These tests restored every
+temporary contact, connection and call preference and did not record speech.
+Frame flow and a connected call do not establish acceptable speech quality.
+
+The next candidate, `ce16b3f`, schedules received PCM before a potentially blocking
+microphone exchange. Both complete neXt simulator suites passed all **281 cases
+per device**: 268 native and thirteen UI cases, with exact-source pass records
+verified in [run 46161044619](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46161044619).
+The existing three-buffer/60 ms playback bound, capture ownership, codec profiles
+and microphone mute checks remain. This candidate has not yet had the physical
+audio comparison and must not be described as an audio fix proven on hardware.
+
+The newer asynchronous contact-QR candidate `2d9b532` has passed its unsigned
+neXt device and production archives. Its complete **285-case** iPhone/iPad
+qualification is [run 46738281086](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46738281086).
+One iPad attempt never acquired a hosted ARM runner and executed no steps;
+its infrastructure failure is retained separately from test failures. Neither
+candidate has replaced the installed preview.
+
+The current public desktop/Android neXt release remains **0.1.29** across supported
+platforms, with Family **0.6.31**. Real APNs/suspended SIP delivery, a physical
+iPhone, the remaining radio/route/picker/recovery matrix and Apple distribution
+still prevent a public iOS launch. The dated sections below are historical.
+
+## Historical device baseline — November 28, 2026
+
 neXt for iPhone and iPad remains a development preview. The latest separate
 physical iPad preview is **466.1 / 0.1.29**, source `3325196`. Its same-key
 upgrade preserved all 3,304 current non-cache support files, thirteen messages,

@@ -1,6 +1,37 @@
 # Family iOS / Android parity audit
 
-## Radio restoration follow-up — native qualification pending
+## Current device and qualification status — December 1, 2026
+
+Regular Family **47.6** and the separate Family Mailbox Test **453.1** are still
+installed on the physical iPad. Read-only checks confirmed both identifiers,
+versions, saved settings and identity files. Neither app was replaced or reset.
+Apple enrollment remains on hold.
+
+The radio-restoration, bounded attachment preparation and playback-ordering
+follow-ups are implemented. Source `ce16b3f` passed all **81 native cases on each
+Family simulator**; the iPhone completed all four UI journeys, while the iPad
+failed a guardian form interaction. The retained hierarchy shows its name field
+under the navigation bar. The test-only correction in `008e88b` requires an
+unobscured form viewport and retains the original contact, signed-message,
+notification, reconnect and restart assertions. One earlier iPhone restart
+returned to setup; its original recording is retained and persistence remains
+a required check, rather than being treated as a passing upgrade.
+
+All four unsigned device/production archives for source `2d9b532` built
+successfully in [run 46738281086](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46738281086).
+Both downloaded device IPAs passed native code/resource integrity checks and
+exact-source shared-runtime comparisons. These **483.1** packages are candidates,
+not installed or released apps. The shared asynchronous contact-QR renderer has
+four additional native checks and a real displayed-card decode journey awaiting
+qualification. The current full Family follow-up is
+[run 46742406723](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46742406723).
+
+Actual radio cold restoration, current-build Photos/Files gestures, remaining
+location expiry/movement and interruption checks, real suspended Apple alerts
+and a physical iPhone remain release gates. Earlier dated sections below retain
+their historical evidence; they do not replace this current status.
+
+## Radio restoration follow-up — historical implementation checkpoint
 
 The current follow-up opts the selected-radio central into Core Bluetooth state
 restoration and handles a system Bluetooth relaunch without requiring an open
@@ -12,7 +43,7 @@ screen-independent inbox wakes. Xcode and a real system-restoration test still
 need to pass; this does not establish delivery after a user force-quits the app.
 No permissions, radio settings or regular Family installation have changed.
 
-## Attachment preparation follow-up — native qualification pending
+## Attachment preparation follow-up — historical implementation checkpoint
 
 Photo quality conversion and received-photo previews now use bounded ImageIO
 thumbnails off the UI thread. Original attachments retain their exact bytes;
@@ -23,7 +54,7 @@ grows after its metadata was checked. Twelve host attachment contract checks
 passed; eight new native boundary, orientation, metadata and background-thread
 checks still require Xcode. Physical Photos/Files picker checks remain pending.
 
-## Current qualification — November 28, 2026
+## Historical qualification — November 28, 2026
 
 Source `3325196` passed all four Family simulator jobs in `46111176086`.
 Each live iPhone and iPad suite executed all **48 native cases and four UI
