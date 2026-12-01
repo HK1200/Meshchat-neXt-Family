@@ -2,34 +2,49 @@
 
 ## Current device and qualification status — December 1, 2026
 
-Regular Family **47.6** and the separate Family Mailbox Test **453.1** are still
-installed on the physical iPad. Read-only checks confirmed both identifiers,
-versions, saved settings and identity files. Neither app was replaced or reset.
-Apple enrollment remains on hold.
+Regular Family **47.6** and the separate Family Mailbox Test **453.1** remain
+installed on the physical iPad. The test app's personal signing profile was
+renewed through December 8 with its existing certificate. All thirteen saved
+test-app files remained byte-identical during renewal; subsequent read-only
+checks confirmed unchanged settings, preferences and identity in both Family
+installs. Regular Family was not replaced or reset. Apple enrollment remains
+on hold.
 
-The radio-restoration, bounded attachment preparation and playback-ordering
-follow-ups are implemented. Source `ce16b3f` passed all **81 native cases on each
-Family simulator**; the iPhone completed all four UI journeys, while the iPad
-failed a guardian form interaction. The retained hierarchy shows its name field
-under the navigation bar. The test-only correction in `008e88b` requires an
-unobscured form viewport and retains the original contact, signed-message,
-notification, reconnect and restart assertions. One earlier iPhone restart
-returned to setup; its original recording is retained and persistence remains
-a required check, rather than being treated as a passing upgrade.
+The complete pinned-dependency backend suite passed **985 tests**, with eight
+skips and three subtests. The shared Android/iOS repair `4a4f37b` makes repeated
+connection notices idempotent for the same still-approved call. Regression
+checks preserve buffered audio and still reject revoked or different callers.
+The published **0.6.31** APK does not yet include that repair; a subsequent signed
+release still needs its build and upgrade checks.
 
-All four unsigned device/production archives for source `2d9b532` built
-successfully in [run 46738281086](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46738281086).
-Both downloaded device IPAs passed native code/resource integrity checks and
-exact-source shared-runtime comparisons. These **483.1** packages are candidates,
-not installed or released apps. The shared asynchronous contact-QR renderer has
-four additional native checks and a real displayed-card decode journey awaiting
-qualification. The current full Family follow-up is
-[run 46742406723](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46742406723).
+Radio restoration, bounded attachment preparation and playback ordering are
+implemented, but complete current-source native/UI qualification remains open.
+The Intel follow-up passed all 85 native cases and the automatic-call UI case on
+iPhone; its messaging journey caught a missing final typed character, and two
+longer guardian journeys exceeded their deadlines. The original failures and
+persistence assertions are retained. Source `3314e92` avoids publishing identical
+decoded status snapshots every second while retaining every reconciliation
+step. Four native checks cover unchanged heartbeats, contact/location revocation,
+new messages, call transitions, connection epochs and battery changes. Full
+qualification is [run 46768213116](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46768213116);
+this is a pending check, not a demonstrated fix for every simulator failure.
 
-Actual radio cold restoration, current-build Photos/Files gestures, remaining
-location expiry/movement and interruption checks, real suspended Apple alerts
-and a physical iPhone remain release gates. Earlier dated sections below retain
-their historical evidence; they do not replace this current status.
+Both listing formats now have original opaque captures that were visually
+reviewed without changing their pixels. The iPhone capture job passed 85 native
+and two UI cases in [run 46757720602](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46757720602).
+The earlier iPad capture job separately passed the same 87 checks in
+[run 46738345509](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46738345509).
+The newer iPad attempt failed during later UI control/restart checks; the
+combined run is not qualified. No screenshot, archive or listing has been
+uploaded to Apple.
+
+All four unsigned device/production archives for source `2d9b532` passed, and
+the downloaded **483.1** candidates passed native code/resource integrity and
+exact-source runtime checks. They remain uninstalled. Actual radio cold
+restoration, current-build Photos/Files gestures, remaining location
+expiry/movement and interruption checks, real suspended Apple alerts and a
+physical iPhone remain release gates. Earlier sections retain historical
+evidence; they do not replace the current status.
 
 ## Radio restoration follow-up — historical implementation checkpoint
 
