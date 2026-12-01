@@ -10,16 +10,15 @@ struct NextMyContactQR: View {
     @State private var loading = false
     @State private var error = ""
     @State private var importing = false
-    @State private var code: UIImage?
-    @State private var renderedPayload: String?
-    @State private var preparingImage = false
-    @State private var renderError = ""
+    @StateObject private var preview = NextContactQRPreview()
+    @State private var cardRequest = UUID()
 
     private var payload: String? {
         guard address.range(of: "^[a-fA-F0-9]{32}$", options: .regularExpression) != nil else { return nil }
         return format == .lxmf ? "lxmf://" + address.lowercased() : familyPayload
     }
-    private var image: UIImage? { renderedPayload == payload ? code : nil }
+    private var image: UIImage? { preview.renderedPayload == payload ? preview.image : nil }
+    private var renderError: String { preview.problem ?? "" }
 
     var body: some View {
         NavigationStack {
@@ -51,13 +50,14 @@ struct NextMyContactQR: View {
                         ShareLink(item: payload) {
                             Label("Share contact code", systemImage: "square.and.arrow.up")
                         }
-                    } else if loading || preparingImage || (payload != nil && renderError.isEmpty) {
+                    } else if loading || preview.preparing || (payload != nil && renderError.isEmpty) {
                         ProgressView("Preparing contact card…")
                     } else {
                         ContentUnavailableView("Contact code unavailable", systemImage: "qrcode",
                             description: Text(error.isEmpty ? (renderError.isEmpty ? "Wait for your Reticulum identity, then try again." : renderError) : error))
-                        if format == .family {
-                            Button("Try again") { Task { await loadFamilyCard() } }
+                        Button("Try again") {
+                            if format == .family { Task { await loadFamilyCard() } }
+                            else { preview.load(payload) }
                         }
                     }
                 }
@@ -78,27 +78,19 @@ struct NextMyContactQR: View {
             .task(id: format) {
                 if format == .family { await loadFamilyCard() }
             }
-            .task(id: payload) { await renderCode(payload) }
+            .onAppear { preview.load(payload) }
+            .onChange(of: payload) { _, selected in preview.load(selected) }
+            .onChange(of: format) { _, selected in
+                if selected != .family { cardRequest = UUID(); loading = false }
+            }
+            .onDisappear { preview.cancel() }
         }
-    }
-
-    @MainActor private func renderCode(_ selected: String?) async {
-        code = nil; renderedPayload = nil; renderError = ""
-        preparingImage = selected != nil
-        defer { if !Task.isCancelled { preparingImage = false } }
-        guard let selected else { return }
-        let png = await FamilyContactQRRenderer.shared.image(for: selected)
-        guard !Task.isCancelled, payload == selected else { return }
-        guard let png, let image = UIImage(data: png) else {
-            renderError = "Could not generate the contact QR. Close this page and try again."
-            return
-        }
-        renderedPayload = selected; code = image
     }
 
     @MainActor private func loadFamilyCard() async {
+        let request = UUID(); cardRequest = request
         familyPayload = nil; error = ""; loading = true
-        defer { if !Task.isCancelled { loading = false } }
+        defer { if cardRequest == request { loading = false } }
         do {
             guard let base, var components = URLComponents(url: base, resolvingAgainstBaseURL: false) else {
                 throw URLError(.notConnectedToInternet)
@@ -109,10 +101,10 @@ struct NextMyContactQR: View {
             let (data, response) = try await NextHTTP.shared.data(from: endpoint)
             guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
             let card = try NextFamilyCard.payload(from: data, expectedAddress: address)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, cardRequest == request, format == .family else { return }
             familyPayload = card
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, cardRequest == request, format == .family else { return }
             self.error = "The contact card could not be loaded. Your plain Reticulum messaging code is still available."
         }
     }
