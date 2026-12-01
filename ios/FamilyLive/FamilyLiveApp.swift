@@ -214,7 +214,8 @@ final class FamilyModel: ObservableObject, FamilyCallWakeRuntime {
     }
     private var token = ""
 
-    init() {
+    init(monitorNetwork: Bool = true) {
+        guard monitorNetwork else { return }
         networkMonitor.pathUpdateHandler = { [weak self] path in
             Task { @MainActor in await self?.networkPathChanged(path) }
         }
@@ -231,6 +232,13 @@ final class FamilyModel: ObservableObject, FamilyCallWakeRuntime {
         _ = try? await request("tcp_network_changed")
     }
 
+    /// A heartbeat still reconciles calls, notifications and sharing every time.
+    /// Publish only changed values so an idle settings form is not rebuilt while
+    /// the guardian types. Synthesized equality covers every decoded field.
+    func publishSnapshot(_ updated: FamilyReply) {
+        if state != updated { state = updated }
+    }
+
     func refresh() async {
         do {
             await syncNetworkQualityContext()
@@ -238,7 +246,7 @@ final class FamilyModel: ObservableObject, FamilyCallWakeRuntime {
             if let session = updated.tcpSession, session != state?.tcpSession {
                 checkMailboxOnNextRefresh()
             }
-            state = updated
+            publishSnapshot(updated)
             FamilyCallWakeOwner.shared.refreshPolicy()
             FamilySIP.shared.reconcile(updated)
             reconcileLocationSampling()
@@ -719,7 +727,7 @@ final class FamilyModel: ObservableObject, FamilyCallWakeRuntime {
         do {
             let reply = try await request(action, payload)
             if reply.setupComplete != nil {
-                state = reply
+                publishSnapshot(reply)
                 FamilySIP.shared.reconcile(reply)
                 reconcileLocationSampling()
                 updateVoice(reply.voice)

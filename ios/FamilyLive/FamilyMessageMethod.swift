@@ -13,7 +13,7 @@ enum FamilyMessageMethod: String, CaseIterable, Identifiable, Hashable, Sendable
     var addressKey: String { self == .meshcore ? "meshcore" : "lxmf" }
 }
 
-struct FamilyMessageRoute: Decodable, Sendable {
+struct FamilyMessageRoute: Decodable, Equatable, Sendable {
     let service: String
     let reason: String
 }

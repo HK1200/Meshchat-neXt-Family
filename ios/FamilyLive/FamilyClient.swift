@@ -1,6 +1,6 @@
 import Foundation
 
-struct FamilyContact: Codable, Identifiable, Sendable {
+struct FamilyContact: Codable, Equatable, Identifiable, Sendable {
     let id: Int
     let name: String
     let addresses: [String: String]
@@ -19,13 +19,13 @@ struct FamilyContact: Codable, Identifiable, Sendable {
     }
 }
 
-struct FamilyMessageAttachment: Decodable, Sendable {
+struct FamilyMessageAttachment: Decodable, Equatable, Sendable {
     let name: String
     let size: Int
     let image: String?
 }
 
-struct FamilyMessage: Decodable, Identifiable, Sendable {
+struct FamilyMessage: Decodable, Equatable, Identifiable, Sendable {
     let id: String
     let text: String
     let status: String
@@ -38,12 +38,12 @@ struct FamilyMessage: Decodable, Identifiable, Sendable {
     var files: [FamilyMessageAttachment] { attachments ?? attachment.map { [$0] } ?? [] }
 }
 
-struct FamilyMailbox: Decodable, Sendable {
+struct FamilyMailbox: Decodable, Equatable, Sendable {
     let address: String
     let status: String
 }
 
-struct FamilyCallRoute: Decodable, Sendable, Identifiable {
+struct FamilyCallRoute: Decodable, Equatable, Sendable, Identifiable {
     let service: String
     let automatic: Bool
     let reason: String
@@ -53,13 +53,13 @@ struct FamilyCallRoute: Decodable, Sendable, Identifiable {
     var name: String { service == "sip" ? "SIP" : "Reticulum" }
 }
 
-struct FamilyPeer: Decodable, Sendable {
+struct FamilyPeer: Decodable, Equatable, Sendable {
     let host: String
     let port: Int
     let enabled: Bool
 }
 
-struct FamilyTCPConnection: Decodable, Identifiable, Sendable {
+struct FamilyTCPConnection: Decodable, Equatable, Identifiable, Sendable {
     let id: String
     let enabled: Bool
     let host: String
@@ -69,32 +69,32 @@ struct FamilyTCPConnection: Decodable, Identifiable, Sendable {
     var status: String { enabled ? (online ? "Connected" : "Offline") : "Disabled" }
 }
 
-struct FamilyDiscoveredClient: Decodable, Identifiable, Sendable {
+struct FamilyDiscoveredClient: Decodable, Equatable, Identifiable, Sendable {
     let name: String
     let service: String
     let address: String
     var id: String { address }
 }
 
-struct FamilyClientLookup: Decodable, Sendable {
+struct FamilyClientLookup: Decodable, Equatable, Sendable {
     let pending: Bool?
     let message: String?
     let client: FamilyDiscoveredClient?
 }
 
-struct FamilyContactCard: Decodable, Sendable {
+struct FamilyContactCard: Decodable, Equatable, Sendable {
     let name: String?
     let addresses: [String: String]
     let identityPublicKey: String?
 }
 
-struct FamilyLocationFix: Decodable, Sendable {
+struct FamilyLocationFix: Decodable, Equatable, Sendable {
     let latitude: Double
     let longitude: Double
     let last_update: Double
 }
 
-struct FamilyLocationState: Decodable, Sendable {
+struct FamilyLocationState: Decodable, Equatable, Sendable {
     let mapEnabled: Bool
     let userControls: Bool
     let active: Bool
@@ -104,14 +104,14 @@ struct FamilyLocationState: Decodable, Sendable {
     let locations: [String: FamilyLocationFix]
 }
 
-struct FamilyRoomCard: Decodable, Sendable {
+struct FamilyRoomCard: Decodable, Equatable, Sendable {
     let name: String
     let service: String
     let channel: String
     let key: String
 }
 
-struct FamilyRoom: Decodable, Identifiable, Sendable {
+struct FamilyRoom: Decodable, Equatable, Identifiable, Sendable {
     let service: String?
     let id: Int
     let name: String
@@ -121,7 +121,7 @@ struct FamilyRoom: Decodable, Identifiable, Sendable {
     let hasPassword: Bool?
 }
 
-struct FamilyRoomMessage: Decodable, Identifiable, Sendable {
+struct FamilyRoomMessage: Decodable, Equatable, Identifiable, Sendable {
     let participantId: String?
     let reportedName: String?
     let savedName: String?
@@ -132,7 +132,7 @@ struct FamilyRoomMessage: Decodable, Identifiable, Sendable {
     var id: Int { seq }
 }
 
-struct FamilyRoomState: Decodable, Sendable {
+struct FamilyRoomState: Decodable, Equatable, Sendable {
     let maxMessageBytes: Int?
     let joined: Bool
     let status: String
@@ -140,14 +140,14 @@ struct FamilyRoomState: Decodable, Sendable {
     let messages: [FamilyRoomMessage]
 }
 
-struct FamilyRoomHub: Decodable, Identifiable, Sendable {
+struct FamilyRoomHub: Decodable, Equatable, Identifiable, Sendable {
     let hubHash: String
     let name: String
     var id: String { hubHash }
 }
 
-struct FamilyRoomListing: Decodable, Sendable {
-    struct Channel: Decodable, Identifiable, Sendable {
+struct FamilyRoomListing: Decodable, Equatable, Sendable {
+    struct Channel: Decodable, Equatable, Identifiable, Sendable {
         let channel: String
         let hasPassword: Bool
         var id: String { channel }
@@ -157,7 +157,7 @@ struct FamilyRoomListing: Decodable, Sendable {
     let rooms: [Channel]
 }
 
-struct FamilyRNode: Decodable, Sendable {
+struct FamilyRNode: Decodable, Equatable, Sendable {
     let enabled: Bool
     let endpoint: String
     let transport: String?
@@ -168,8 +168,8 @@ struct FamilyRNode: Decodable, Sendable {
     let power: Int
 }
 
-struct FamilyRNodeRuntime: Decodable, Sendable {
-    struct Battery: Decodable, Sendable {
+struct FamilyRNodeRuntime: Decodable, Equatable, Sendable {
+    struct Battery: Decodable, Equatable, Sendable {
         let percent: Double
         let state: String
     }
@@ -179,7 +179,7 @@ struct FamilyRNodeRuntime: Decodable, Sendable {
     let error: String
 }
 
-struct FamilyVoiceState: Decodable, Sendable {
+struct FamilyVoiceState: Decodable, Equatable, Sendable {
     let enabled: Bool
     let ready: Bool
     let call_state: String
@@ -197,8 +197,8 @@ struct FamilyVoiceState: Decodable, Sendable {
     var active: Bool { call_state != "idle" && call_id?.isEmpty == false }
 }
 
-struct FamilyMapPack: Decodable, Identifiable, Sendable {
-    struct Center: Decodable, Sendable {
+struct FamilyMapPack: Decodable, Equatable, Identifiable, Sendable {
+    struct Center: Decodable, Equatable, Sendable {
         let lat: Double
         let lon: Double
     }
@@ -209,30 +209,30 @@ struct FamilyMapPack: Decodable, Identifiable, Sendable {
     let center: Center?
 }
 
-struct FamilyCallAlertRoute: Codable, Sendable {
+struct FamilyCallAlertRoute: Codable, Equatable, Sendable {
     let provider: String
     let audience: String
 }
 
-struct FamilyMailboxRoute: Codable, Sendable {
+struct FamilyMailboxRoute: Codable, Equatable, Sendable {
     let provider: String
     let audience: String
     let relay: String
 }
 
-struct FamilyMeshCoreState: Decodable, Sendable {
-    struct RoomAnnounce: Decodable, Identifiable, Sendable {
+struct FamilyMeshCoreState: Decodable, Equatable, Sendable {
+    struct RoomAnnounce: Decodable, Equatable, Identifiable, Sendable {
         let name: String
         let key: String
         var id: String { key }
     }
     let roomAnnounces: [RoomAnnounce]?
-    struct Config: Decodable, Sendable {
+    struct Config: Decodable, Equatable, Sendable {
         let enabled: Bool
         let receive: Bool
         let target: String
     }
-    struct Battery: Decodable, Sendable { let voltage_mv: Int }
+    struct Battery: Decodable, Equatable, Sendable { let voltage_mv: Int }
     let enabled: Bool
     let connected: Bool
     let name: String
@@ -241,7 +241,7 @@ struct FamilyMeshCoreState: Decodable, Sendable {
     let battery: Battery?
 }
 
-struct FamilyReply: Decodable, Sendable {
+struct FamilyReply: Decodable, Equatable, Sendable {
     let ok: Bool
     var error: String?
     var token: String?
