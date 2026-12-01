@@ -73,6 +73,7 @@ class FamilyVoice:
  def __init__(self,identity,state,lock,save,gate=None,route_context=None,autostart=True,incoming_gate=None,hints=None):
   self.identity=identity;self.state=state;self.lock=lock;self.save=save;self.gate=gate;self.incoming_gate=incoming_gate;self.background_wake=False;self.phone=None;self.error='';self.phase='idle';self.profiles=None;self.peer='';self.target='';self.call_id='';self.name='';self.generation=0;self.input=None;self.pcm=VoicePlaybackBuffer();self.sent=0;self.received=0;self.muted=False;self._setup=threading.Lock();self._dialling=False
   self.hints=hints;self._call_hint=None
+  self.repeated_establishments=0
   self.route_context=route_context or (lambda address:'reticulum');self.outgoing=False;self.connected_at=0.;self.quality_context='';self.last_rtt=None
   self.last_incoming='';self.last_playback_activity=float('-inf');self.playback_rms=0.0
   state.setdefault('voiceEnabled',False);state.setdefault('callQuality',[])
@@ -237,8 +238,14 @@ class FamilyVoice:
    self.generation+=1;self.call_id=uuid.uuid4().hex;self.phase='incoming';self.peer=identity.hash.hex();self.target=contact['addresses']['lxst'];self.name=contact['name'];self.error='';self.sent=0;self.received=0
  def _connected(self,identity):
   with self.lock:
+   # A repeated status for the same still-approved call is not a new call or
+   # an invalid transition. Revocation and a changed peer still fail closed.
+   if self.phase=='connected' and self.call_id and self.peer==identity.hash.hex() and self.allowed(identity.hash):
+    self.repeated_establishments+=1
+    return
    if self.phase not in ['calling','incoming'] or not self.call_id or not self.allowed(identity.hash):threading.Thread(target=self.hangup,daemon=True).start();return
    call=getattr(self.phone,'active_call',None)
+   self.repeated_establishments=0
    self.peer=identity.hash.hex();self.phase='connected';self.connected_at=time.time();self.last_rtt=getattr(call,'rtt',None);self.name=self._contact(identity.hash)['name']
  def _ended(self,identity=None):
   with self.lock:
@@ -343,4 +350,4 @@ class FamilyVoice:
    call=getattr(self.phone,'active_call',None)
    profile=getattr(call,'profile',None)
    profile_name=self.profiles.profile_name(profile) if self.profiles and profile is not None else ''
-   return {'enabled':self.state.get('voiceEnabled',False),'ready':self.phone is not None,'address':self.phone.destination.hash.hex() if self.phone and self.phone.destination else '', 'call_state':self.phase,'call_id':self.call_id,'caller_name':self.name,'error':self.error,'sentFrames':self.sent,'receivedFrames':self.received,'lastIncoming':self.last_incoming,'playbackUnderruns':self.pcm.underruns,'playbackDroppedMs':self.pcm.dropped_bytes//PCM_BYTES_PER_MS,'muted':self.muted,'target':self.target,'profile':profile_name}
+   return {'enabled':self.state.get('voiceEnabled',False),'ready':self.phone is not None,'address':self.phone.destination.hash.hex() if self.phone and self.phone.destination else '', 'call_state':self.phase,'call_id':self.call_id,'caller_name':self.name,'error':self.error,'sentFrames':self.sent,'receivedFrames':self.received,'repeatedEstablishmentEvents':self.repeated_establishments,'lastIncoming':self.last_incoming,'playbackUnderruns':self.pcm.underruns,'playbackDroppedMs':self.pcm.dropped_bytes//PCM_BYTES_PER_MS,'muted':self.muted,'target':self.target,'profile':profile_name}

@@ -167,6 +167,7 @@ class ReticulumVoice:
         self.pcm_call = ""
         self.pcm_ready = False
         self.sent_frames = self.received_frames = self.dropped_bytes = 0
+        self.repeated_establishments = 0
         self.capture_bytes = self.received_bytes = self.played_bytes = 0
         self.pull_calls = self.empty_pulls = 0
         self.last_announces = {}
@@ -408,6 +409,14 @@ class ReticulumVoice:
                 self.request("state", state="ringing", call_id=call.id, peer=call.peer)
         elif event == "established":
             if call.phase == "ending": return
+            if call.phase == "connected" and self.client is not None and self.client.call_id == call.id:
+                # LXST can report an established link again. Keep one consumer
+                # and its queued speech while still healing a replaced pipeline.
+                self.repeated_establishments += 1
+                if not engine.bridge.attach_client(self.client):
+                    self.error = "The native Reticulum audio bridge could not attach"
+                    self.schedule_end(call.id)
+                return
             call.phase, call.identity = "connected", identity.hash.hex()
             if not call.connected_at: call.connected_at = time.time()
             self.client = PCMClient(self, call.id)
@@ -625,6 +634,7 @@ class ReticulumVoice:
                     voicemail=dict(is_recording=False, unread_count=0, latest_id=None),
                     web_audio=dict(enabled=False, required=False, allow_fallback=False, native_audio=True),
                     sent_frames=self.sent_frames, received_frames=self.received_frames, playback_dropped_bytes=self.dropped_bytes,
+                    repeated_establishment_events=self.repeated_establishments,
                     **pcm,
                     call_targets=[{"address": key, "name": row["name"]} for key, row in self.contacts().items()])
 

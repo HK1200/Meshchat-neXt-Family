@@ -666,3 +666,29 @@ def test_native_timing_snapshot_exposes_only_the_supplied_call_health_without_ch
             assert voice.call.phase=="connected" and not voice.call.muted
         finally:await voice.close();db.close()
     asyncio.run(run())
+
+
+def test_repeated_establishment_keeps_one_audio_client_and_queued_speech():
+    async def run():
+        voice,native,db=fixture()
+        try:
+            await voice.configure(True)
+            identity,peer=connect(voice)
+            await voice.dial(peer)
+            voice.transport_event(voice.engine,"established",identity)
+            client=voice.client;identifier=voice.call.id
+            first=b"\x11\x22"*2880
+            second=b"\x33\x44"*2880
+            await client.send_bytes(first)
+            for _ in range(3):voice.transport_event(voice.engine,"established",identity)
+            assert voice.client is client, "A repeated connected status must not attach another audio consumer"
+            assert bytes(voice.received)==first, "Queued speech must survive a duplicate connection notice"
+            assert len({id(c) for c in voice.engine.clients})==1
+            for consumer in set(voice.engine.clients):await consumer.send_bytes(second)
+            assert bytes(voice.received)==first+second
+            connected=[r for r in native.requests if r["op"]=="state" and r.get("state")=="connected"]
+            assert len(connected)==1 and voice.call.id==identifier
+            assert voice.snapshot()["repeated_establishment_events"]==3
+            assert len(voice.pull(identifier))==1920
+        finally:await voice.close();db.close()
+    asyncio.run(run())

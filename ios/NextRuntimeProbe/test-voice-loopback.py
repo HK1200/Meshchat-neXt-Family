@@ -101,13 +101,19 @@ def worker(source, folder, port, server, pipe, silent_control=False):
                         from voice_runtime import address
                         contacts[address(command['address'])]={'name':'Approved private peer'}
                         voice.refresh_call_contacts()
+                    elif op == 'repeat-connected':
+                        from LXST.Primitives.Telephony import Signalling
+                        phone=voice.engine.manager.telephone
+                        if voice.call is None or voice.call.phase!='connected':raise ValueError('No connected private call')
+                        phone.signal(Signalling.STATUS_ESTABLISHED,phone.active_call)
                     elif op == 'hangup': await voice.end()
                     elif op == 'profile':
                         await voice.set_profile(command['value'], dict(call_id=voice.call.id))
                     elif op == 'stop': pipe.send(dict(ok=True)); break
                     elif op != 'status': raise ValueError('Unknown private test command')
                     state = voice.snapshot()
-                    pipe.send(dict(ok=True, state=state, samples=samples, incoming_events=incoming_events, policy_denials=policy_denials,
+                    audio_clients=len(voice.engine.bridge.clients) if voice.engine is not None else 0
+                    pipe.send(dict(ok=True, state=state, audio_clients=audio_clients, samples=samples, incoming_events=incoming_events, policy_denials=policy_denials,
                                    rms=(energy / samples) ** .5 if samples else 0, peak=peak,
                                    profiles=voice.profile_choices() if op == 'status' else None))
                 except Exception as error: pipe.send(dict(ok=False, error=str(error)))
@@ -180,6 +186,15 @@ def main():
             states = wait(pipes, lambda rows: all(r['state']['active_call'] and r['state']['active_call']['status'] == 6 for r in rows))
             assert all(row['state']['active_call']['remote_telephony_hash'] == addresses[1-i] for i, row in enumerate(states))
             assert all(row['state']['active_call']['remote_identity_hash'] == identities[1-i] for i, row in enumerate(states))
+            # Send a genuine repeated connected status across the encrypted
+            # link. It must neither replace the caller's client nor duplicate PCM.
+            call_ids=[row['state']['active_call']['call_id'] for row in states]
+            previous=states[caller]['state']['repeated_establishment_events']
+            rpc(pipes[1-caller],'repeat-connected')
+            repeated=wait(pipes,lambda rows:rows[caller]['state']['repeated_establishment_events']==previous+1)
+            assert all(row['audio_clients']==1 for row in repeated), repeated
+            assert [row['state']['active_call']['call_id'] for row in repeated]==call_ids
+            proof.setdefault('duplicate_connected_status_preserved_calls',[]).append(caller)
             profiles = [None]
             if caller == 0:
                 available = states[0]['profiles']['audio_profiles']

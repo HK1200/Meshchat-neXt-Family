@@ -208,3 +208,41 @@ def test_ios_echo_processing_precedes_capture_gain():
     bandpass, echo = object(), object()
     gain = AGC()
     assert prepare_capture_filters([bandpass, gain, echo], echo_before_gain=True) == [bandpass, echo, gain]
+
+
+def test_repeated_connected_callback_keeps_approved_call_and_playback(monkeypatch):
+    import RNS
+    import family_voice
+
+    identity=RNS.Identity()
+    address=RNS.Destination.hash_from_name_and_identity("lxst.telephony",identity.hash).hex()
+    state={"voiceEnabled":True,"contacts":[{"id":1,"name":"Private test","addresses":{"lxst":address}}]}
+    voice=FamilyVoice(None,state,threading.RLock(),lambda:None,autostart=False)
+    voice.phone=types.SimpleNamespace(active_call=types.SimpleNamespace(rtt=0.1))
+    voice.phase="calling";voice.call_id="private-connection-test"
+    voice._connected(identity)
+    first_time=voice.connected_at
+    audio=b"\x11\x22"*5760
+    voice.pcm.append(audio)
+    hangups=[]
+    voice.hangup=lambda:hangups.append(True)
+    class ImmediateThread:
+        def __init__(self,target,**kwargs):self.target=target
+        def start(self):self.target()
+    # Observe a teardown request deterministically without starting a real call.
+    threads=types.SimpleNamespace(**vars(threading));threads.Thread=ImmediateThread
+    monkeypatch.setattr(family_voice,"threading",threads)
+    for _ in range(3):voice._connected(identity)
+    assert hangups==[], "An established approved call must survive repeated connected notices"
+    assert voice.phase=="connected" and voice.connected_at==first_time
+    assert voice.call_id=="private-connection-test" and bytes(voice.pcm.pcm)==audio
+    # Revoking approval still ends the call, even for the same identified peer.
+    state["contacts"].clear()
+    voice._connected(identity)
+    assert hangups==[True]
+    other=RNS.Identity()
+    other_address=RNS.Destination.hash_from_name_and_identity("lxst.telephony",other.hash).hex()
+    state["contacts"].append({"id":2,"name":"Other approved peer","addresses":{"lxst":other_address}})
+    voice._connected(other)
+    assert hangups==[True,True], "A different approved identity must not replace the connected peer"
+    assert voice.peer==identity.hash.hex()
