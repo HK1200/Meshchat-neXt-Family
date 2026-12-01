@@ -14,6 +14,7 @@ import time
 import uuid
 
 from aiohttp import web
+from family_pcm import PCMPlaybackBuffer
 
 
 def address(value):
@@ -162,11 +163,11 @@ class ReticulumVoice:
         self.task = None
         self.ending = None
         self.pcm_lock = threading.RLock()
-        self.received = bytearray()
-        self.playing = False
+        self.playback = PCMPlaybackBuffer(minimum_start_ms=60, clock=lambda: self.clock())
+        self.received = self.playback.pcm
         self.pcm_call = ""
         self.pcm_ready = False
-        self.sent_frames = self.received_frames = self.dropped_bytes = 0
+        self.sent_frames = self.received_frames = 0
         self.repeated_establishments = 0
         self.capture_bytes = self.received_bytes = self.played_bytes = 0
         self.pull_calls = self.empty_pulls = 0
@@ -426,7 +427,7 @@ class ReticulumVoice:
                 return
             with self.pcm_lock:
                 self.pcm_call, self.pcm_ready = call.id, True
-                self.received.clear(); self.playing = False
+                self.playback.clear(reset_counters=False)
             self.request("state", state="connected", call_id=call.id, peer=call.peer)
         elif event == "ended":
             # An old link's callback cannot end a newly ringing/established
@@ -440,12 +441,7 @@ class ReticulumVoice:
         with self.pcm_lock:
             if not self.pcm_ready or self.pcm_call != call_id or self.call is None or self.call.receive_muted: return
             self.received_bytes += len(data)
-            self.dropped_bytes += max(0, len(data) - 48_000)
-            self.received.extend(data[-48_000:])
-            excess = len(self.received) - 48_000
-            if excess > 0:
-                del self.received[:excess]
-                self.dropped_bytes += excess
+            self.playback.append(data)
             self.received_frames += 1
 
     def push(self, call_id, data, native_processing=False):
@@ -471,18 +467,16 @@ class ReticulumVoice:
         with self.pcm_lock:
             if not self.pcm_ready or call_id != self.pcm_call or self.call is None or self.call.receive_muted: return b""
             self.pull_calls += 1
-            if not self.playing:
-                if len(self.received) < 5_760:
-                    self.empty_pulls += 1
-                    return b""
-                self.playing = True
-            if len(self.received) < 1_920:
-                self.playing = False
+            result = self.playback.pull()
+            if not result:
                 self.empty_pulls += 1
                 return b""
-            result = bytes(self.received[:1_920]); del self.received[:1_920]
             self.played_bytes += len(result)
             return result
+
+    @property
+    def dropped_bytes(self):
+        return self.playback.dropped_bytes
 
     def schedule_end(self, call_id):
         if self.call is not None and self.call.id == call_id and self.ending is None:
@@ -502,7 +496,7 @@ class ReticulumVoice:
             with contextlib.suppress(Exception): self.on_call_end(call)
         self.client = None
         with self.pcm_lock:
-            self.pcm_ready = False; self.pcm_call = ""; self.received.clear(); self.playing = False
+            self.pcm_ready = False; self.pcm_call = ""; self.playback.clear(reset_counters=False)
         with contextlib.suppress(RuntimeError):
             self.request("state", state="ended", call_id=call.id, peer=call.peer)
         engine, self.engine = self.engine, None
@@ -606,7 +600,9 @@ class ReticulumVoice:
         with self.pcm_lock:
             pcm = dict(pcm_capture_bytes=self.capture_bytes, pcm_received_bytes=self.received_bytes,
                        pcm_played_bytes=self.played_bytes, playback_queued_bytes=len(self.received),
-                       playback_pull_calls=self.pull_calls, playback_empty_pulls=self.empty_pulls)
+                       playback_pull_calls=self.pull_calls, playback_empty_pulls=self.empty_pulls,
+                       playback_underruns=self.playback.underruns, playback_start_delay_ms=self.playback.start_delay_ms,
+                       playback_capacity_bytes=self.playback.capacity_bytes)
         phone = self.engine.manager.telephone if self.engine else None
         active = None
         if call is not None and call.phase != "ending":
@@ -766,7 +762,7 @@ class ReticulumVoice:
         call = self.require_call(payload)
         call.receive_muted = muted
         with self.pcm_lock:
-            self.received.clear(); self.playing = False
+            self.playback.clear(reset_counters=False)
         method = self.engine.manager.mute_receive if muted else self.engine.manager.unmute_receive
         await asyncio.to_thread(method)
         return {"message": "ok"}

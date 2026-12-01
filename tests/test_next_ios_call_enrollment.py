@@ -5,6 +5,7 @@ import sys
 import pytest
 import RNS
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app/src/main/python"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ios/NextRuntimeProbe"))
 from push_receiving import call_snapshot
 

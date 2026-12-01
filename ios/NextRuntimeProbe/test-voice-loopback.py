@@ -26,6 +26,7 @@ def worker(source, folder, port, server, pipe, silent_control=False):
     folder.mkdir(parents=True)
     # Isolate backend code from the staged iOS-only NumPy binaries.
     (folder / 'meshchatnext').symlink_to(Path(source) / 'meshchatnext', target_is_directory=True)
+    (folder / 'family_pcm.py').symlink_to(Path(source) / 'family_pcm.py')
     sys.path.insert(0, str(folder))
     adapter_path = Path(__file__).resolve().parents[1] / 'VoiceRuntime/pycodec2.py'
     library = ctypes.CDLL(ctypes.util.find_library('codec2'))

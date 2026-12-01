@@ -1,5 +1,6 @@
 """Call/PCM ownership, native permission gating and route-local voice scheduling."""
 import asyncio
+import json
 from collections import deque
 from pathlib import Path
 import sqlite3
@@ -9,6 +10,7 @@ from types import SimpleNamespace
 import pytest
 import RNS
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app/src/main/python"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ios/NextRuntimeProbe"))
 from voice_runtime import ReticulumVoice, PCMClient, address
 
@@ -691,4 +693,40 @@ def test_repeated_establishment_keeps_one_audio_client_and_queued_speech():
             assert voice.snapshot()["repeated_establishment_events"]==3
             assert len(voice.pull(identifier))==1920
         finally:await voice.close();db.close()
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("sample", [0, 1])
+def test_large_codec_frames_survive_recorded_jitter_on_a_fixed_playback_clock(sample):
+    timings = json.loads((Path(__file__).parent / "data/codec2-jitter-timing.json").read_text())["arrivals_seconds"][sample]
+    async def run():
+        voice, native, db = fixture()
+        now = [0.0]
+        voice.clock = lambda: now[0]
+        try:
+            await voice.configure(True)
+            identity, peer = connect(voice)
+            await voice.dial(peer)
+            voice.transport_event(voice.engine, "established", identity)
+            identifier = voice.call.id
+            ticks = [(index * .02, 1) for index in range(int(timings[-1] / .02) + 1)]
+            events = sorted([(arrival, 0) for arrival in timings] + ticks)
+            empty_after_settling = 0
+            for stamp, operation in events:
+                now[0] = stamp
+                if operation == 0:
+                    await voice.client.send_bytes(b"\x01\x00" * 19_195)
+                else:
+                    chunk = voice.pull(identifier)
+                    if stamp >= 1.0 and not chunk:
+                        empty_after_settling += 1
+                    assert not chunk or len(chunk) == 1_920
+            state = voice.snapshot()
+            assert state["playback_dropped_bytes"] == 0
+            assert empty_after_settling == 0
+            assert state["playback_queued_bytes"] <= 76_800
+            assert state["pcm_received_bytes"] == state["pcm_played_bytes"] + state["playback_queued_bytes"]
+        finally:
+            await voice.close()
+            db.close()
     asyncio.run(run())

@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import shutil
 from pathlib import Path, PurePosixPath
 import zipfile
 
@@ -92,8 +93,8 @@ def stage(wheel, destination, family_ios, *, voice_only=False, cbor_wheel=None):
                     raise ValueError("The pinned SIP discovery source changed")
                 payload = payload.replace(before, after)
             target.write_bytes(payload)
+    shutil.copyfile(family_ios.parent / "app/src/main/python/family_pcm.py", destination / "family_pcm.py")
     if not voice_only:
-        import shutil
         shutil.copyfile(family_ios.parent / "app/src/main/python/family_ios_meshcore_crypto.py",
                         destination / "family_ios_meshcore_crypto.py")
 

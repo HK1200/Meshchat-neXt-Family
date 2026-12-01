@@ -1,5 +1,6 @@
 """Approved LXST calls with native Android PCM; no host audio or auto-answer."""
 import sys,threading,time,uuid
+from family_pcm import PCMPlaybackBuffer
 
 PCM_BYTES_PER_MS = 96
 PLAYBACK_CHUNK = 20 * PCM_BYTES_PER_MS
@@ -17,36 +18,11 @@ def ios_transmit_gain(now, last_playback, microphone_rms, playback_rms):
  return 1.0
 
 
-class VoicePlaybackBuffer:
- """Bounded 48 kHz mono PCM buffer. The Android audio clock paces playback."""
+class VoicePlaybackBuffer(PCMPlaybackBuffer):
+ """The existing 120 ms Family reserve, paced by the native audio clock."""
 
  def __init__(self):
-  self.clear()
-
- def clear(self):
-  self.pcm=bytearray()
-  self.playing=False
-  self.underruns=0
-  self.dropped_bytes=0
-
- def append(self,pcm):
-  self.pcm.extend(pcm)
-  excess=len(self.pcm)-500*PCM_BYTES_PER_MS
-  if excess>0:
-   del self.pcm[:excess]
-   self.dropped_bytes+=excess
-
- def pull(self):
-  if not self.playing:
-   if len(self.pcm)<120*PCM_BYTES_PER_MS:return b''
-   self.playing=True
-  if len(self.pcm)<PLAYBACK_CHUNK:
-   self.playing=False
-   self.underruns+=1
-   return b''
-  chunk=bytes(self.pcm[:PLAYBACK_CHUNK])
-  del self.pcm[:PLAYBACK_CHUNK]
-  return chunk
+  super().__init__(minimum_start_ms=120)
 
 
 def check_default_codec(profiles):
