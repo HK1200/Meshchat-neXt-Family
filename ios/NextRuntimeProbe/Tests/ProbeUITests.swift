@@ -75,7 +75,9 @@ final class ProbeUITests: XCTestCase {
             XCTAssertGreaterThanOrEqual(control.frame.minX, app.frame.minX, identifier)
             XCTAssertLessThanOrEqual(control.frame.maxX, app.frame.maxX, identifier)
         }
-        let header = XCTAttachment(screenshot: app.screenshot())
+        // This is a full-display diagnostic, not an element snapshot. Capture
+        // through the system service without asking WebKit's app to snapshot.
+        let header = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         header.name = "Compact native header"
         header.lifetime = .keepAlways
         add(header)

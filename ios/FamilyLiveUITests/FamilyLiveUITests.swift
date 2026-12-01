@@ -133,6 +133,10 @@ final class FamilyLiveUITests: XCTestCase {
             app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: value.count))
         }
         app.typeText(deviceName)
+        let enteredName = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", deviceName), object: nameField
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [enteredName], timeout: 10), .completed, app.debugDescription)
         XCTAssertEqual(nameField.value as? String, deviceName)
         app.buttons["Save device name"].tap()
         XCTAssertTrue(app.staticTexts["Device name saved"].waitForExistence(timeout: 10))
