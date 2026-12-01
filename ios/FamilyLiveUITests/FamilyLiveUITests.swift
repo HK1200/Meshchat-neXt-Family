@@ -497,44 +497,54 @@ final class FamilyLiveUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
     }
 
-    private func formViewport(_ form: XCUIElement, in app: XCUIApplication) -> CGRect {
-        let area = form.frame.intersection(app.frame)
+    private func formViewport(_ form: XCUIElement, in app: XCUIApplication, appFrame: CGRect) -> CGRect {
+        let area = form.frame.intersection(appFrame)
         guard !area.isNull, !area.isEmpty else { return .zero }
         var top = area.minY
         var bottom = area.maxY
-        for bar in app.navigationBars.allElementsBoundByIndex where bar.exists {
-            if bar.frame.intersects(area) { top = max(top, bar.frame.maxY) }
+        for bar in app.navigationBars.allElementsBoundByIndex {
+            let frame = bar.frame
+            if frame.intersects(area) { top = max(top, frame.maxY) }
         }
         let keyboard = app.keyboards.firstMatch
-        if keyboard.exists && keyboard.frame.intersects(area) { bottom = min(bottom, keyboard.frame.minY) }
+        if keyboard.exists {
+            let frame = keyboard.frame
+            if frame.intersects(area) { bottom = min(bottom, frame.minY) }
+        }
         return CGRect(x: area.minX, y: top + 8, width: area.width, height: max(0, bottom - top - 16))
     }
 
     private func reveal(_ element: XCUIElement, in form: XCUIElement, up: Bool = true, app: XCUIApplication) {
         XCTAssertTrue(form.waitForExistence(timeout: 10))
-        func visible() -> Bool {
-            element.exists && !element.frame.isEmpty && element.isHittable && formViewport(form, in: app).contains(element.frame)
+        // Scrolling changes the content, not this sheet's navigation bar or
+        // keyboard. Read those fixed bounds once, rather than resolving every
+        // window and bar repeatedly through the slower Intel XCTest service.
+        let appFrame = app.frame
+        let viewport = formViewport(form, in: app, appFrame: appFrame)
+        guard viewport.height >= 80, viewport.width > 0 else {
+            XCTFail("No usable form area above the keyboard: \(app.debugDescription)"); return
         }
+        let origin = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+        let x = viewport.midX - appFrame.minX
         for _ in 0..<10 {
-            if visible() { break }
-            let viewport = formViewport(form, in: app)
-            guard viewport.height >= 80, viewport.width > 0 else {
-                XCTFail("No usable form area above the keyboard: \(app.debugDescription)"); return
-            }
             var scrollUp = up
-            if element.exists && !element.frame.isEmpty {
-                if element.frame.minY < viewport.minY { scrollUp = false }
-                else if element.frame.maxY > viewport.maxY { scrollUp = true }
+            if element.exists {
+                let frame = element.frame
+                if !frame.isEmpty {
+                    if viewport.contains(frame) && element.isHittable { return }
+                    if frame.minY < viewport.minY { scrollUp = false }
+                    else if frame.maxY > viewport.maxY { scrollUp = true }
+                }
             }
             // Keep both ends inside the form's visible content. A full swipe
             // can drag the sheet or type on the keyboard instead of scrolling.
-            let origin = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
-            let x = viewport.midX - app.frame.minX
-            let start = origin.withOffset(CGVector(dx: x, dy: viewport.minY - app.frame.minY + viewport.height * (scrollUp ? 0.72 : 0.30)))
-            let end = origin.withOffset(CGVector(dx: x, dy: viewport.minY - app.frame.minY + viewport.height * (scrollUp ? 0.30 : 0.72)))
+            let start = origin.withOffset(CGVector(dx: x, dy: viewport.minY - appFrame.minY + viewport.height * (scrollUp ? 0.72 : 0.30)))
+            let end = origin.withOffset(CGVector(dx: x, dy: viewport.minY - appFrame.minY + viewport.height * (scrollUp ? 0.30 : 0.72)))
             start.press(forDuration: 0.05, thenDragTo: end)
         }
-        XCTAssertTrue(visible(), "Target must be clear of navigation and keyboard: \(app.debugDescription)")
+        let frame = element.frame
+        XCTAssertTrue(element.exists && !frame.isEmpty && viewport.contains(frame) && element.isHittable,
+            "Target must be clear of navigation and keyboard: \(app.debugDescription)")
     }
 
     private func fill(_ field: XCUIElement, _ value: String, in app: XCUIApplication) {
