@@ -90,6 +90,25 @@ def run_outbound_http(folder, ready, settings, recipient_public, pipe):
     import RNS
     from messaging_probe import MessagingProbe
     from loopback_probe import serve
+    import LXMF
+    import outbound_mailbox
+    # This child owns only the private loopback fixture. Use two genuine SDK
+    # attempts to reach failure deterministically, rather than racing the full
+    # five-attempt retry policy against the test's old 60-second deadline.
+    # Production timers and retry limits are unchanged.
+    peers = json.loads(settings.read_text())["peers"]
+    assert peers and all(row["host"] == "127.0.0.1" for row in peers)
+    LXMF.LXMRouter.MAX_DELIVERY_ATTEMPTS = 2
+    original_retry = outbound_mailbox.retry_via_mailbox
+    def observed_retry(message, *args, **kwargs):
+        before = {"state": message.state, "method": message.desired_method,
+            "attempts": message.delivery_attempts, "hash": message.hash.hex()}
+        result = original_retry(message, *args, **kwargs)
+        if result:
+            with (folder / "direct-failures.jsonl").open("a") as stream:
+                stream.write(json.dumps(before) + "\n")
+        return result
+    outbound_mailbox.retry_via_mailbox = observed_retry
     original = MessagingProbe.__init__
     def initialize(self,*args,**kwargs):
         original(self,*args,**kwargs)
@@ -144,6 +163,7 @@ def test_real_http_message_and_attachment_are_relayed_while_recipient_offline(tm
     from test_ios_tcp_runtime import run_mailbox,start_process
     from test_next_ios_mailbox_commit import run_recipient,rpc,wait as wait_recipient
     from test_next_ios_tcp_integration import api,backend,start,wait
+    original_attempt_limit = LXMF.LXMRouter.MAX_DELIVERY_ATTEMPTS
     root=Path(__file__).resolve().parents[1]
     monkeypatch.setenv('PYTHONPATH',os.pathsep.join([str(root/'ios/NextRuntimeProbe'),str(root/'app/src/main/python'),os.environ.get('PYTHONPATH','')]))
     source_identity=RNS.Identity()
@@ -186,8 +206,15 @@ def test_real_http_message_and_attachment_are_relayed_while_recipient_offline(tm
         def accepted():
             rows=api(base,'lxmf-messages/conversation/'+recipient_address)[1]['lxmf_messages']
             return next((row for row in rows if row['hash']==message_hash and row['state']=='sent'),None)
-        sent=wait(accepted,timeout=60)
+        sent=wait(accepted,timeout=120)
         assert sent['method']=='propagated' and sent['state']!='delivered'
+        failures = sender_folder / 'direct-failures.jsonl'
+        if delivery_method is None:
+            rows = [json.loads(line) for line in failures.read_text().splitlines()]
+            assert rows == [{'state': LXMF.LXMessage.FAILED,
+                'method': LXMF.LXMessage.DIRECT, 'attempts': 2, 'hash': message_hash}]
+        else:
+            assert not failures.exists()
         wait(lambda:(sender_folder/'mock-alerts.jsonl').exists())
         hints=[json.loads(line) for line in (sender_folder/'mock-alerts.jsonl').read_text().splitlines()]
         assert len(hints)==1 and hints[0]['token']=='mock-device'
@@ -222,3 +249,4 @@ def test_real_http_message_and_attachment_are_relayed_while_recipient_offline(tm
             assert future.result(timeout=10)[0]==400
         rows=api(base,'lxmf-messages/conversation/'+recipient_address)[1]['lxmf_messages']
         assert len(rows)==1 and rows[0]['hash']==message_hash
+    assert LXMF.LXMRouter.MAX_DELIVERY_ATTEMPTS == original_attempt_limit
