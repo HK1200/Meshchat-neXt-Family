@@ -238,3 +238,92 @@ def test_room_or_unapproved_path_event_does_not_enable_direct_routing(monkeypatc
     radio.contacts[PEER]["type"] = 3
     radio._path_update(SimpleNamespace(payload={"public_key": PEER}))
     assert not radio._direct_routes
+
+
+LOCATION_FIX = {"latitude": 48.75, "longitude": -122.48, "accuracy": 10}
+
+
+def location_manager(monkeypatch, *, direct=False):
+    from family_location import FamilyLocation
+    radio, calls = manager(monkeypatch, route=0 if direct else 1)
+    radio._location_write = None
+    radio._location_pending = {}
+    radio.location_status = ""
+    target = "meshcore:" + OWNER + ":" + PEER
+    radio.state["location_policy"] = {"mapEnabled": True, "userControls": False,
+        "recipients": [target], "until": time.time() + 900}
+    radio.locations = FamilyLocation(radio.state, radio.lock, radio.save, Mock())
+    return radio, calls, target
+
+
+@pytest.mark.parametrize("age", [None, 301, 1])
+def test_location_uses_flood_unless_an_approved_route_was_recently_learned(monkeypatch, age):
+    async def run():
+        radio, calls, target = location_manager(monkeypatch, direct=age == 1)
+        if age is not None:
+            radio._direct_routes[PEER] = time.monotonic() - age
+        await radio._send_location(target, LOCATION_FIX, 0, radio.revision)
+        assert [call[0] for call in calls] == (["send"] if age == 1 else ["reset", "send"])
+        assert radio.location_status == "Private location accepted by radio · awaiting receipt"
+        assert radio._location_write is None
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("change", ["stopped", "recipient", "owner", "session", "disabled", "revision", "contact"])
+def test_location_rechecks_consent_after_waiting_for_the_local_route_reset(monkeypatch, change):
+    async def run():
+        radio, calls, target = location_manager(monkeypatch)
+        original_reset = radio.session._client.commands.reset_path
+        async def reset_then_revoke(peer):
+            result = await original_reset(peer)
+            if change == "stopped": radio.locations.stop()
+            elif change == "recipient": radio.state["location_policy"]["recipients"].clear()
+            elif change == "owner": radio.owner = "12" * 32
+            elif change == "session": radio.session = SimpleNamespace(_lock=asyncio.Lock(), is_connected=True)
+            elif change == "revision": radio.revision += 1
+            elif change == "contact": radio.state["contacts"].clear()
+            else: radio.state["meshcore"]["enabled"] = False
+            return result
+        radio.session._client.commands.reset_path = AsyncMock(side_effect=reset_then_revoke)
+        await radio._send_location(target, LOCATION_FIX, 0, radio.revision)
+        assert [call[0] for call in calls] == ["reset"]
+        assert radio.location_status.startswith("Location not sent or unconfirmed:")
+        assert radio._location_write is None
+    asyncio.run(run())
+
+
+def test_stopped_location_session_never_resets_a_route_or_transmits(monkeypatch):
+    async def run():
+        radio, calls, target = location_manager(monkeypatch)
+        radio.locations.stop()
+        await radio._send_location(target, LOCATION_FIX, 0, radio.revision)
+        assert calls == []
+        assert not radio._location_pending
+    asyncio.run(run())
+
+
+def test_location_refuses_an_unconfirmed_flood_route_reset(monkeypatch):
+    async def run():
+        radio, calls, target = location_manager(monkeypatch)
+        radio.session._client.commands.reset_path = AsyncMock(return_value=SimpleNamespace(type=TYPES.ERROR))
+        await radio._send_location(target, LOCATION_FIX, 0, radio.revision)
+        assert calls == []
+        assert not radio._location_pending
+        assert radio.location_status.startswith("Location not sent or unconfirmed:")
+    asyncio.run(run())
+
+
+def test_old_location_completion_does_not_clear_a_newer_operation_permit(monkeypatch):
+    async def run():
+        radio, calls, target = location_manager(monkeypatch)
+        original_send = radio.session._client.commands.send_msg
+        replacement = ("newer operation",)
+        async def send_then_replace(*args, **kwargs):
+            result = await original_send(*args, **kwargs)
+            radio._location_write = replacement
+            return result
+        radio.session._client.commands.send_msg = AsyncMock(side_effect=send_then_replace)
+        await radio._send_location(target, LOCATION_FIX, 0, radio.revision)
+        assert [call[0] for call in calls] == ["reset", "send"]
+        assert radio._location_write is replacement
+    asyncio.run(run())

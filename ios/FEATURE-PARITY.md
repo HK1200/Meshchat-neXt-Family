@@ -57,6 +57,24 @@ regressions exercise those cases and receipt ambiguity; native archive and
 new-build physical verification remain separate gates. This follow-up is not
 claimed as a diagnosis of the earlier fifty-second delay.
 
+The exact-source Android radio fixture subsequently sent two approved private
+messages using the new sender: default-flood receipt completed in 1.933 seconds,
+and a genuine acknowledgement held past the local deadline repaired the second
+message's timed-out state. It consumed no queued radio messages, changed no
+pairings and removed both disposable Android packages. The iPad's saved inbox
+for these later frames still needs a USB unlock; a radio ACK alone is not an
+inbox or notification check.
+
+Private MeshCore location packets now use that same fresh-route rule. A stale
+or absent route is reset locally before sending, while a direct route learned
+within five minutes is retained. Guardian consent, recipient approval, session
+and companion identity are rechecked after that asynchronous reset. An older
+operation cannot clear a newer location-send permit. Thirteen additional
+mock-radio cases and the full local suite passed: **1,056 tests and six
+subtests**, with the same eight platform skips. No real coordinates were sent
+and no sharing session was enabled by these tests. Updated archive and physical
+qualification remain pending.
+
 The current radio adapter waits for Core Bluetooth's initial system-state
 callback before opening a saved radio. It also keeps MeshCore's receive pump
 from polling a session before that session opens. Permission denial and disabled

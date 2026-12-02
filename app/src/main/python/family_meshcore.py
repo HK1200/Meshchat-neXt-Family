@@ -620,24 +620,39 @@ class FamilyMeshCore:
             from family_meshcore_location import encode
             _,owner,peer=target.split(':');peer=key(peer);frame=encode(fix)
             if not self.connected or not self.session:raise ValueError('MeshCore is disconnected')
-            async with self.session._lock:
+            session = self.session
+            async with session._lock:
                 with self.lock:
                     if revision!=self.revision or owner!=self.owner or not self.locations or not self.locations.can_send(target,generation):raise ValueError('Location permission changed')
                     if peer not in self.allowed():raise ValueError('Location contact is not approved')
                     contact=self.allowed()[peer]
                 if peer not in self.contacts:
                     name=contact['name'].encode()[:31].decode('utf-8','ignore') or 'Approved contact'
-                    self.session._payload(await self.session._client.commands.add_contact({'public_key':peer,'type':1,'flags':0,'out_path':'','out_path_len':-1,'out_path_hash_mode':-1,'adv_name':name,'last_advert':0,'adv_lat':0,'adv_lon':0}))
+                    session._payload(await session._client.commands.add_contact({'public_key':peer,'type':1,'flags':0,'out_path':'','out_path_len':-1,'out_path_hash_mode':-1,'adv_name':name,'last_advert':0,'adv_lat':0,'adv_lon':0}))
                     await self._contacts()
                 with self.lock:
                     if revision!=self.revision or owner!=self.owner or not self.locations.can_send(target,generation):raise ValueError('Location permission changed')
                     if self.contacts.get(peer,{}).get('type')!=1:raise ValueError('Location recipient is not a messaging client')
                     if len([p for p in self.contacts if p.startswith(peer[:12])])!=1:raise ValueError('Location contact is ambiguous')
-                    self._location_write=(peer,frame.encode(),generation,revision,owner)
+                learned = self._direct_routes.get(peer)
+                if learned is None or not 0 <= time.monotonic() - learned <= self.DIRECT_ROUTE_MAX_AGE:
+                    await self._reset_private_path(peer, revision, owner, session)
+                # The local command can wait. Stopping sharing, changing the
+                # companion or removing approval during that wait must prevent RF.
+                with self.lock:
+                    if (session is not self.session or not session.is_connected
+                            or not self.connected or revision != self.revision or owner != self.owner
+                            or not (self.state.get('meshcore') or {}).get('enabled')
+                            or (self.state.get('meshcore') or {}).get('publicKey') != owner
+                            or not self.locations or not self.locations.can_send(target, generation)
+                            or peer not in self.allowed() or self.contacts.get(peer, {}).get('type') != 1):
+                        raise ValueError('Location permission or companion changed')
+                    permit = (peer, frame.encode(), generation, revision, owner)
+                    self._location_write = permit
                 try:
                     from meshcore import EventType
                     started=time.time()
-                    event=await self.session._client.commands.send_msg(peer,frame,timestamp=int(started),attempt=0)
+                    event=await session._client.commands.send_msg(peer,frame,timestamp=int(started),attempt=0)
                     if event is None or event.type!=EventType.MSG_SENT:raise ValueError('Radio did not confirm acceptance')
                     ack=event.payload.get('expected_ack')
                     if not isinstance(ack,bytes) or len(ack)!=4:raise ValueError('Invalid location receipt token')
@@ -646,7 +661,10 @@ class FamilyMeshCore:
                         early=self._acks.get(code,0)>=started-.5
                         self.location_status='Private location delivered · MeshCore receipt' if early else 'Private location accepted by radio · awaiting receipt'
                         if not early:self._location_pending[code]=time.time()+60
-                finally:self._location_write=None
+                finally:
+                    with self.lock:
+                        if self._location_write is permit:
+                            self._location_write = None
         except Exception as exc:
             with self.lock:self.location_status='Location not sent or unconfirmed: '+str(exc)[:120]
 
