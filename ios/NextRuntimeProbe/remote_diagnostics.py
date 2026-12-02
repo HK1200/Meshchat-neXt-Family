@@ -37,8 +37,15 @@ class ManagementIdentities:
         return os.path.basename(value)
 
     def load_at(self, directory, name):
-        name = self.name(name)
-        file = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=directory)
+        requested = self.name(name)
+        # A request selects an existing directory entry, never a filesystem
+        # path. Keep this boundary independent of the display-name validator.
+        # listdir returns direct children only; O_NOFOLLOW and fstat below
+        # still reject symlink/hardlink substitution before the key is read.
+        saved = next((entry for entry in os.listdir(directory) if entry == requested), None)
+        if saved is None:
+            raise FileNotFoundError('The selected management identity is not saved')
+        file = os.open(saved, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=directory)
         try:
             info = os.fstat(file)
             if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size != 64:

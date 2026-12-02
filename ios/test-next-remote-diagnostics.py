@@ -63,6 +63,28 @@ def test_identity_store_rejects_symlinks_hardlinks_and_oversize_without_changing
     assert store.list() == [created]
 
 
+@pytest.mark.parametrize('requested', ['../outside', '../../outside', '/outside', 'missing'])
+def test_existing_entry_selection_never_opens_a_request_path(tmp_path, monkeypatch, requested):
+    store = ManagementIdentities(tmp_path)
+    store.create('valid')
+    outside = tmp_path/'outside'
+    outside.write_bytes((store.root/'valid').read_bytes())
+    # Even if a later display-name edit weakens validation, reads must still
+    # select a direct child returned by the private directory itself.
+    monkeypatch.setattr(store, 'name', lambda value: value)
+    opened = []
+    actual_open = os.open
+    def record_open(path, *args, **kwargs):
+        opened.append(path)
+        return actual_open(path, *args, **kwargs)
+    monkeypatch.setattr(os, 'open', record_open)
+    with pytest.raises(FileNotFoundError):
+        store.resolve(name=requested)
+    assert opened == [store.root]
+    assert store.resolve(name='valid').get_private_key() == outside.read_bytes()
+    assert opened[-1] == 'valid'
+
+
 def test_private_identity_directory_is_not_followed(tmp_path):
     store = ManagementIdentities(tmp_path)
     outside = tmp_path/'outside'; outside.mkdir()
