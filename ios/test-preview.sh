@@ -54,7 +54,7 @@ print(max(candidates)[1])
 # Require a completed simulator OS boot and retain its diagnostics separately
 # from app assertions. This target is from simctl, never a physical device.
 mkdir -p RuntimeBuild/results
-python3 NextRuntimeProbe/boot-simulator.py "$destination" "$PWD/RuntimeBuild/results/$scheme-$device_family-boot.json"
+python3 NextRuntimeProbe/boot-simulator.py "$destination" "$PWD/RuntimeBuild/results/$scheme-$device_family-$(uuidgen)-boot.json"
 xcodegen generate --spec "$specification"
 result="$PWD/RuntimeBuild/results/$scheme-$device_family-$(uuidgen).xcresult"
 test_status=0

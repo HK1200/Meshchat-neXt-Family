@@ -33,7 +33,7 @@ then cold-started with the same unescaped Unicode data and displayed its normal
 home screen. All original saved fields and radio settings were restored.
 
 Current radio hardware qualification remains incomplete. RNode 2250 still
-timed out, and Fairside J remained offline. Independent passive scans on the 9
+timed out, and Fairside J remained offline. Independent Bluetooth discovery scans on the 9
 heard hundreds of other advertisements but none matching the expected names;
 a further scan also matched the saved radio addresses and found neither radio.
 The scan-only diagnostic apps were removed and existing pairings preserved.
