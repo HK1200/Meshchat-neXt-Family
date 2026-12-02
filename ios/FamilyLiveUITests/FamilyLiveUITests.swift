@@ -114,8 +114,11 @@ final class FamilyLiveUITests: XCTestCase {
         XCTAssertEqual(enablePeer.label, "Disable Reticulum TCP peer")
         savePeer.tap()
         let connected = peerForm.staticTexts["guardian-peer-connected"]
-        XCTAssertTrue(connected.waitForExistence(timeout: 25), app.debugDescription)
+        // Saving can leave this status above the visible, virtualized rows.
+        // Reveal it first; the home status in the failed iPad recording was
+        // already connected while this form row was absent from its snapshot.
         reveal(connected, in: peerForm, up: false, app: app)
+        XCTAssertTrue(connected.waitForExistence(timeout: 25), app.debugDescription)
         #if FAMILY_STORE_SCREENSHOTS
         let deviceName = "Our Family"
         #else
