@@ -505,12 +505,40 @@ select a different nearby radio. Disabled or removed profiles cannot retain a
 connection through restoration. A failed or overflowing restored stream reports
 an error and reconnects through the ordinary saved-profile path.
 
+If a saved radio remains offline, check its power and Bluetooth mode, then
+check other phones that may have reconnected automatically. One companion can
+be occupied by another app even while Family shows it offline. Keep existing
+pairings. If a new pairing is necessary, put the radio itself into its PIN or
+pairing mode before responding to iOS; Bluetooth merely being enabled is not
+the same as accepting a new pairing.
+
 This path still needs native and physical qualification. iOS decides when to
 relaunch a terminated app, and force-quitting an app can prevent background
 reception until it is opened again. Bluetooth restoration does not make an
 ordinary internet TCP connection or SIP registration a permanent background
 service. See [Apple’s Bluetooth background guide](https://developer.apple.com/library/archive/documentation/NetworkingInternetWeb/Conceptual/CoreBluetooth_concepts/CoreBluetoothBackgroundProcessingForIOSApps/PerformingTasksWhileYourAppIsInTheBackground.html).
 
+
+### Recovering an iOS startup or interface error
+
+Keep the app installed so its identity, contacts and conversations remain
+available. Close it completely from the app switcher and reopen it. Check the
+installed build and any signing-expiry or developer-trust message before
+changing connection settings.
+
+A native Reticulum startup error and a web-interface load failure are separate
+problems. Family's development runtime now reports the startup exception type
+without putting private exception values in the visible error. If it persists,
+record that type and the build number for support; do not delete or rewrite the
+saved profile as a repair.
+
+In the separate neXt preview, **Retry interface** reloads the authenticated
+local interface without replacing the messaging identity or conversations.
+The latest development source also recognizes a page that finishes rendering
+after the fallback appears, retaining its unsent draft. That follow-up is still
+under native qualification. An open TCP connection alone does not prove that a
+contact's route is available; check the individual peer and radio status if
+messaging also fails.
 
 ### neXt remote RNS diagnostics (development source)
 

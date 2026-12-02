@@ -6,9 +6,10 @@ The separate physical iPad neXt preview is the full-source Xcode build
 **506.1 / 0.1.31**, source `93cfbf7`. Its same-key upgrade from 504.1 preserved
 all **333 current non-cache files**, thirteen messages, two contacts, Reticulum
 identity and native preferences. Both Family installations remain intact:
-regular Family **47.6**, and Family Mailbox Test **504.1 / 0.6.32**. A final
-post-test comparison confirmed both Family apps' saved state, identity and
-preferences were byte-identical to their pre-upgrade copies. Personal signing
+regular Family **47.6**, and Family Mailbox Test **516.1 / 0.6.32**. The later
+Family test-only upgrade preserved its seven contacts, fifteen messages and
+all fifteen saved files. Its separate Unicode startup check also restored every
+original saved field and left regular Family unchanged. Personal signing
 expires December 8. Apple enrollment stays on hold.
 
 The actual iPad exchanged signed text, a **75,000-byte file** and a **67-byte
@@ -42,9 +43,30 @@ Both simulators passed all **291 cases each**, without failures or skips, in
 The same-source unsigned neXt device and App Store archives both passed.
 All 54 shared runtime modules and 90 native framework/resource checks matched;
 the installed iPad uses the complete Xcode binary. Both archives use Xcode
-26.6, the iOS 26.5 SDK and an iOS 17 deployment minimum. That meets Apple's
-current submission toolchain requirement, independently of signing, hardware
-qualification or App Store approval.
+26.6, the iOS 26.5 SDK and an iOS 17 deployment minimum. These recorded build
+inputs are separate from signing, hardware qualification and App Store approval;
+recheck Apple's submission SDK requirement when preparing the actual submission.
+
+The newer UTF-8 runtime passed all **292 cases** on the ARM iPad simulator in
+[run 46870833406](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46870833406).
+Its iPhone and device-archive jobs were not acquired by hosted runners; no
+application cases ran in those canceled jobs. Exact-source host checks verify
+both native C entrypoints under an ASCII process locale with Unicode state.
+The same repair passed a real cold start in the separate Family iPad app.
+
+A subsequent interface repair accepts a constant, isolated-world readiness
+hint only from the exact local main frame and rechecks the rendered page. It
+lets a late-completing page clear the native fallback without reloading its
+draft. All **281 native iPhone cases** passed in
+[run 46877171750](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46877171750),
+including actual WebKit late-render/draft preservation and exact-origin/main-frame
+policy checks. Its Intel iPad job was canceled; it does not qualify that device.
+Both complete simulator messaging journeys are running in
+[run 46874795531](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46874795531).
+The matching unsigned device and App Store archives **517.1** already passed;
+all 55 packaged runtime modules match source `24e3256`, and both archives pass
+90 native framework/resource-seal checks and tamper controls. These archives
+have not replaced the physical preview.
 
 Both directions of private Reticulum calls between the preceding full-source
 iPad 504.1 and the exact signed Android **0.1.31** connected and ended remotely.
@@ -83,9 +105,11 @@ messaging key and cannot overwrite existing keys. Read-only status, paths and
 announce rates use two bounded request slots and close links on timeout,
 cancellation, blocking or shutdown. Local diagnostic refreshes remain passive.
 Host checks pass against Reticulum's unmodified server with an explicit identity
-allowlist, including rejection of an unapproved identity. The new bundled iOS
-identity-store test and updated archive still need Xcode qualification; this
-follow-up has not replaced the physical 506.1 build.
+allowlist, including rejection of an unapproved identity. The bundled iOS
+identity-store check passed in the complete iPad suite and the newer iPhone
+native suite. The unsafe-path CodeQL alert is fixed by selecting an actual
+entry from the private key directory before opening it. Both updated unsigned
+archives are verified; this follow-up has not replaced physical build 506.1.
 
 Reliable real APNs/suspended SIP delivery, a physical iPhone, acoustic hardware
 audio and remaining radio/route/picker/recovery checks still prevent public iOS
@@ -334,7 +358,7 @@ and the installed-build baseline above state the current qualification level.
 | Relay Chat | Actual released RRC services, signed discovery, public/password rooms, hub receipts and automatic rejoining are integrated. Private real-link tests pass both directions against the unmodified desktop hub; keys remain encrypted and rooms/history survive restart | Actual iPad backend passed bidirectional open/password-room messages, hub receipts and saved-key rejoin against the standard desktop hub. Native room UI, mentions and prolonged network-loss recovery remain |
 | RNCP file transfers | Development source connects the released RNCP send/fetch/listener contracts, streaming Files imports and native Share/Save exports. Private standard-engine tests prove send, fetch and approved reverse receive with exact bytes. Sender identities, path confinement, size/disk bounds, cancellation before saving and shutdown are tested. Chat attachment limits are unchanged | A physical 2 MiB send exposed premature completion after the first resource segment. The development repair now waits for the standard final callback, passes a paced real three-segment exchange and preserves cancellation. The pinned iOS backport passed actual iPad send/fetch/approved reverse-receive checks with 2 MiB files and exact-byte downloads on builds 383.1 and 384.1. The separate receiver repair also prevents later segments from reserving the same file repeatedly; cancellation and link closure release the reservation. Native export-policy checks, picker/share gestures, long-radio transfers and suspension/reconnect remain unqualified. The listener is off at startup and remote fetching exposes only explicitly imported shared files |
 | RNSh remote terminals | The released controls use standard encrypted RNSh with the app identity and interfaces. On November 27, the actual iPad backend authenticated to the standard private listener, exchanged 622 bytes of ordered Unicode across packets, resized, received the reported exit status, stopped a second session and preserved stopped history after process restart without replaying commands. Temporary sessions and peer settings were restored. Local subprocesses and command listeners are unavailable on iOS; the page explains this | Physical native-page interaction and fully suspended sessions remain unqualified. The unmodified upstream listener reported exit 0 for a worker asked to exit 7; the client preserves the status actually received |
-| Reticulum diagnostics | Local RNStatus, RNPath tables/rates, interface statistics and saved interface metadata are wired to the actual desktop handlers. Conversation path snapshots and explicit path request/drop controls use the released HTTP contracts. Fifty-three tests against the checksum-pinned iOS backend verify filtering, bounds, blocked requests, read-only GETs, cancellation, truthful radio battery state and the conversation header’s explicit path request/drop/wait actions | Both simulators passed all 98 native/UI checks. Actual iPad build 358.1 passed read-only status/path/interface checks, local zero-hop lookup and rejection of five invalid or transmitting GETs. Development source now also returns read-only route traces with unknown intermediate hops explicitly labelled; it does not broadcast when the page refreshes. Development source also connects RNProbe to standard bounded encrypted packets and receipt proofs, with Stop cancellation and contact-block checks; two private loopback probes passed real standard-RNS delivery proofs. The local transport-blackhole snapshot now uses the standard Reticulum getter through the released read-only endpoint; the diagnostics suite passed 54 private HTTP checks, including this snapshot without transmissions, list fetching or settings changes. Remote management and the remaining tool services still need integration; bundled menus do not qualify them |
+| Reticulum diagnostics | Local RNStatus, RNPath tables/rates, interface statistics and saved interface metadata are wired to the actual desktop handlers. Conversation path snapshots and explicit path request/drop controls use the released HTTP contracts. Fifty-three tests against the checksum-pinned iOS backend verify filtering, bounds, blocked requests, read-only GETs, cancellation, truthful radio battery state and the conversation header’s explicit path request/drop/wait actions | Both simulators passed all 98 native/UI checks. Actual iPad build 358.1 passed read-only status/path/interface checks, local zero-hop lookup and rejection of five invalid or transmitting GETs. Development source now also returns read-only route traces with unknown intermediate hops explicitly labelled; it does not broadcast when the page refreshes. Development source also connects RNProbe to standard bounded encrypted packets and receipt proofs, with Stop cancellation and contact-block checks; two private loopback probes passed real standard-RNS delivery proofs. The local transport-blackhole snapshot now uses the standard Reticulum getter through the released read-only endpoint; the diagnostics suite passed 54 private HTTP checks, including this snapshot without transmissions, list fetching or settings changes. Remote management is now integrated and has passed standard-server, authenticated rejection and native identity-store checks. Physical remote-query UI and any remaining tool services still need qualification; bundled menus alone do not qualify them |
 | Offline mailbox and push | Optional native relay-address editor and periodic receiving while running are integrated. Real encrypted relay tests prove failed writes retain messages and recovery saves once. Explicitly opted-in manual/Automatic outbound propagation now passes a real offline-recipient/file test; relay acceptance is shown as Sent | Verify the native editor; qualify opted-in outbound propagation, then qualify the new native recipient-route editor and signed sender hints. Native receiving-side enrollment, token rotation, explicit sender approvals and alert-tap retrieval are integrated in development source and await Xcode qualification. Personal-signed previews leave Apple enrollment disabled. Real suspended APNs delivery needs Apple signing entitlements, a deployed provider and device tests |
 | Recovery and distribution | Unsigned arm64 device packages build; same-account personal upgrades preserve the separate preview | Finish identity/settings backup and restore paths, release configuration, signing, TestFlight and store listing/review |
 

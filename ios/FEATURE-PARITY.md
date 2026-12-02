@@ -2,62 +2,85 @@
 
 ## Current device and qualification status — December 2, 2026 (UTC)
 
-Regular Family **47.6** remains unchanged on the physical iPad. The separate
-Family Mailbox Test is now the full-source Xcode build **504.1 / 0.6.32**, source
-`f9a8fb1`. Its same-key upgrade from 501.1 preserved all **17 saved files**,
-seven contacts, fifteen messages, identity and native preferences. The separate
-neXt preview is now 506.1 / 0.1.31, with its thirteen messages and two contacts intact.
-The current personal profiles expire December 8. Apple enrollment stays on hold.
+Regular Family **47.6** remains unchanged on the physical iPad. Family Mailbox
+Test is now full-source Xcode build **516.1 / 0.6.32**, source `df68404`. Its
+same-key upgrade from 513.1 preserved all **15 saved files** byte for byte before
+first launch, including seven contacts, fifteen messages, identity and native
+preferences. Regular Family's state, identity and preferences were also
+byte-identical. The separate neXt preview remains **506.1 / 0.1.31**, with its
+thirteen messages and two contacts intact. Personal signing profiles expire
+December 8; Apple enrollment stays on hold.
 
-An actual-iPad private LAN check on **504.1** saved two approved signed messages,
-showed the native **New Family message** banner, and verified a 1,024-byte file
-and 67-byte synthetic photo byte for byte. An unapproved sender reached the
-transport but never entered Family's inbox. The temporary contact, messages and
-unreferenced synthetic attachment files were removed; every original saved
-field and regular Family remained intact. This test used a prepared isolated
-contact and an awake app; it does not qualify contact-editor gestures, real
-Photos/Files pickers or fully suspended delivery.
+The current radio adapter waits for Core Bluetooth's initial system-state
+callback before opening a saved radio. It also keeps MeshCore's receive pump
+from polling a session before that session opens. Permission denial and disabled
+Bluetooth retain their specific errors; this does not add repeated pairing
+attempts. [Exact-source CI](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46874009698)
+passed **1,011 backend tests and six subtests**, with eight skips. The actual C
+bootstrap passed six checks on each of Python 3.11 and 3.14. Security and
+Scorecard also passed. Both Family device and App Store archives passed in
+[run 46874008643](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46874008643);
+all 24 shared Python modules match source and all 90 native framework seals
+verified. The isolated candidate's 92 signed native binaries and ordinary
+resource digests verified with the existing device key and profile.
+
+A test fixture exposed a separate startup failure: it wrote valid, unescaped
+UTF-8 JSON while embedded Python used an ASCII process locale. Both iOS C
+entrypoints now explicitly initialize UTF-8, and Family reads and writes state
+with an explicit encoding. The regression failed before the fix and passed
+through both actual C entrypoints afterward. On the physical iPad, build 516.1
+then cold-started with the same unescaped Unicode data and displayed its normal
+home screen. All original saved fields and radio settings were restored.
+
+Current radio hardware qualification remains incomplete. RNode 2250 still
+timed out, and Fairside J remained offline. Independent passive scans on the 9
+heard hundreds of other advertisements but none matching the expected names;
+a further scan also matched the saved radio addresses and found neither radio.
+The scan-only diagnostic apps were removed and existing pairings preserved.
+An earlier **504.1** LoRa test saved one approved signed message and obtained
+native notification-center acceptance; an unapproved sender reached the
+transport but did not enter the inbox. That is historical evidence, not proof
+that the current radios have reconnected or that a current lock-screen alert
+has been observed.
+
+The actual neXt iPad 506.1 has passed private signed text, file and photo exchange,
+six TCP disconnect/reconnect cycles, a one-megabyte interrupted file retry,
+and a public Chicago-peer exchange. Original contacts, messages and saved
+connections were restored. Private iPad/9 Reticulum calls passed transport and
+PCM continuity checks, including live profile changes; those numeric checks do
+not substitute for listening, headset or interruption tests. The newer UTF-8
+runtime passed all **292 native and messaging checks** on the ARM iPad simulator
+in [run 46870833406](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46870833406).
+Its iPhone job was not acquired by a runner. A separate late-WebKit-render
+recovery change and its new native checks are still under qualification.
+
+The latest Family iPhone run passed 92 cases and then recorded a wrong dummy
+password during a Guardian UI journey. The repair verifies the exact entered
+password through the existing visibility control and requires unlock before
+scrolling. It retains every contact, permission, messaging and call-route
+assertion. The corrected iPhone run passed all **93 cases**, without failures
+or skips, in [run 46876509758](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46876509758).
+The iPad journey and remaining sample-preview check are still running. Older
+failures and recordings remain retained.
 
 [Family 0.6.32](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.32)
-is published with its existing Android signing key. The public updater offers
-code **46**, while the older package's **0.6.21 transfer** route is unchanged.
-The exact GitHub and Play candidates upgraded the OnePlus 9 in place and
-preserved settings, contacts, history, Reticulum identity and SIP credentials.
-The installed release's real HTTPS updater check passed. Play internal testing
-has code 46 available; the closed-test update is also available to selected testers.
-Both apps currently show twelve testers opted in continuously for nine days;
-Play production access remains disabled until its fourteen-day requirement is met.
-Public GitHub builds retain rooms and Relay Chat; store builds exclude them.
+and [neXt 0.1.31](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.31)
+are published with their existing Android signing keys. Family's public updater
+offers code **46**; neXt's supported platform downloads all use **0.1.31** and
+Android code **36**. Exact GitHub and Play candidates passed in-place upgrade
+checks on the OnePlus 9, retaining settings, contacts, history, identity and SIP
+credentials. Public HTTPS updater checks passed. Both closed-test updates are
+available to selected testers. The latest Play check showed twelve testers
+continuously opted in for nine days per app; production access remains disabled
+until the fourteen-day requirement is met. GitHub Family builds retain rooms
+and Relay Chat; store builds exclude them.
 
-All **101** Android first-party Python modules match source `0fc748a`. The
-GitHub APK and Play candidates contain the same runtime assets and native
-libraries; all **140** nested native ELF payloads pass their page-layout checks.
-Packaged Expat matches the pinned security backport. The Android source passed
-999 tests, eight skips and three subtests, plus live encrypted media, Security
-and Scorecard. Day/night typing and the dark Android status bar were checked
-on the physical 9; the original theme and empty drafts were restored afterward.
-
-The newer iOS-only audio follow-up accounts for PCM already leased to the three
-native playback slots before deciding that the playback queue is empty. It
-keeps the existing 60 ms native limit and does not add a larger playback reserve.
-Source `f9a8fb1` passed 1,002 local pinned-dependency tests, with eight skips and
-three subtests. Two subsequent fixes changed only test input targeting and
-scrolling, retaining every behavior assertion. Source `52a1a41` then passed all
-**93 live cases on each simulator** and both separate sample-preview checks in
-[run 46818676902](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46818676902).
-Original failure logs and recordings remain retained.
-
-Both unsigned Family archives **504.1** and the separate neXt archives passed
-[run 46813367519](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46813367519).
-All 24 Family shared Python modules match source, and all 90 native framework
-and resource seals passed verification. The App Store edition still excludes
-rooms and Relay Chat. No archive or listing was uploaded to Apple.
-
-Current-build Photos/Files gestures, real radio cold restoration, location
-expiry/movement and interruption checks, reliable suspended Apple alerts and
-a physical iPhone remain release gates. Both saved radios were offline during
-the latest check; earlier successful radio and locked-screen tests below remain
-historical evidence, rather than current-build requalification.
+Current-build Photos/Files gestures, radio cold restoration and long idle
+reception, location expiry/movement, listening/headset/interruption checks,
+reliable suspended Apple alerts and a physical iPhone remain release gates.
+No archive or listing has been uploaded to Apple. Historical sections below
+record what was implemented and verified at each earlier checkpoint; they do
+not replace these current release gates.
 
 ## Radio restoration follow-up — historical implementation checkpoint
 

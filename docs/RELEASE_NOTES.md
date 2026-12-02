@@ -1,3 +1,14 @@
+# neXt Family v0.6.32
+
+- Keep the Reticulum playback queue intact when the same approved call reports another connection notice. Match the bounded playback reserve to the codec frame length and re-prime when switching to a longer profile.
+- Preserve the Android package ID and release signing key. The exact GitHub and Play builds passed in-place upgrade checks on the OnePlus 9, retaining guardian settings, contacts, messages, Reticulum identity, SIP credentials and boot controls. Android version code is 46.
+- Verify day and night message entry on the phone. Keep existing radio profiles, individual TCP peers, location controls and attachments.
+- Retain guardian-approved rooms and Relay Chat in GitHub builds; omit them from store builds.
+
+Install the regular ARM64 APK over the current public app, or use its updater. Android 8.0 or later is required. Older preview-package installs retain the original v0.6.21 transfer through their existing updater. The iPhone/iPad port remains in development; this Android release does not provide an App Store build or claim verified suspended Apple push delivery.
+
+---
+
 # neXt Family v0.6.31
 
 - Include the tested, signed private call-alert hint used when an approved Reticulum call starts. Guardian opt-in, recipient approval and provider configuration are required; call audio and message content are not included in the hint.
