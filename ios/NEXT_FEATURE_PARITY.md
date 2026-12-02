@@ -2,92 +2,75 @@
 
 ## Current device and qualification status — December 2, 2026 (UTC)
 
-The separate physical iPad neXt preview is **481.3 / 0.1.29**, a local audio
-experiment with runtime source `1c997c1` and the previously qualified native
-binary from `ce16b3f`. This is not a new full-source Xcode build or a public
-release candidate. Its same-key upgrade preserved all **1,359 non-cache files**,
-thirteen messages, two contacts, the Reticulum identity and native preferences.
+The separate physical iPad neXt preview is now the full-source Xcode build
+**495.1 / 0.1.29**, source `63a9c69`. It replaces the local **481.3** audio
+experiment. The same-key upgrade preserved all **2,446 non-cache files**,
+thirteen messages, two contacts, Reticulum identity and native preferences.
 Actual signed text, a 75,000-byte file and a synthetic photo passed in both
 directions, survived a full process restart and were followed by a fresh signed
-reply. A transient USB metadata-read failure during the first restart attempt
-was retained; the bounded retry preserved the expected-process check and passed.
+reply. The ordinary conversation and composer rendered normally afterward.
 
-Fresh signed text and 8,192-byte attachments passed separately through
-**WashMesh 7242, Chicago 4242 and RMAP 4343**, with the iPad's recorded route
-matching the tested provider. The first RMAP attempt received the outbound
-message but timed out on return; the original negative result is retained.
-A fresh RMAP retry passed both directions without a manual announce. These
-bounded successes do not establish uninterrupted provider availability.
+Fresh signed text and 8,192-byte attachments also passed separately through
+**WashMesh 7242, Chicago 4242 and RMAP**, without changing saved peer controls.
+The successful RMAP provider test recorded the actual iPad route through
+**4343**. An earlier strict 4343-only route gate timed out before sending any
+message because the iPad was using its saved RMAP 4242 path. That original
+negative is retained; it is not evidence of a failed message exchange. These
+bounded tests do not establish uninterrupted provider availability.
 
-A private actual-iPad TCP interruption test also passed: the saved peer stayed
-enabled while its Mint service was stopped, then automatically reconnected in
-about five seconds after the service returned. The queued signed message,
-75,000-byte file and synthetic photo arrived without an app restart or peer
-edit. All temporary contacts and peers were removed afterward. This is not a
-locked-screen or cellular-handover qualification.
-
-The native baseline passed all **281 cases per device** in
-[run 46161044619](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46161044619).
-The new runtime passed **999 pinned-dependency backend tests**, eight skips and
-three subtests, plus twelve actual encrypted Opus/Codec2 audio checks. A
-silence-only negative control failed at its intended assertion. CI, Security
-and Scorecard passed for `1c997c1`.
-
-Both Family installs remain unchanged: regular Family **47.6** and Family
-Mailbox Test **453.1**. Their saved settings, preferences and identity files
-were byte-identical across the neXt upgrade. Both personal signing profiles
-were renewed with the existing certificate and expire on December 8. No Apple
-enrollment or paid entitlement was introduced.
-
-**Audio remains a release gate.** The runtime now uses a bounded, frame-aware
-playback reserve and primes it when changing to longer frames. It never grows
-beyond 800 ms; native scheduled playback remains bounded to 60 ms. The profile
-transition regression failed before `1c997c1` and passes afterward. This fixes
-a specific transition, not every pause on the actual phones.
-
-The subsequent two private-LAN calls still recorded playback drops. Metadata
-from the owned relay showed some packets from the 9 arriving more than 2.5
-seconds apart, while packets from the iPad were much steadier. The iPad's
-native exchange clock did not show matching multi-second stalls. This narrows
-the remaining investigation to the sender path; it does not establish whether
-capture, processing, Wi-Fi or another connection caused those gaps. Temporary
-contacts, peers and quality preferences were restored, and speech was not
-recorded. The LAN-only comparison had much smaller drops, but still one
-underrun per direction. After restoring the saved peers, a confirming 90-second
-call recorded no playback drops or underruns. These variable observations do
-not prove that public peers caused the earlier pauses. Numeric-only sender
-diagnostics in neXt `9301ab8` add a way to compare input gaps and processing
-time without retaining audio; actual sender qualification is still pending.
-
-Source `63a9c69` passed all **291 cases on iPhone** in
+Source `63a9c69` passed all **291 cases on each simulator** in
 [run 46783539478](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46783539478):
 278 native cases and all thirteen interface journeys, including displayed QR
-decoding, restart and signed messaging. The iPad job remains pending. The
-loading indicator now stays in the native header, leaving the web surface
-uncovered; the test waits for that label to disappear before checking the
-exact ready value. The previous failed recordings remain retained.
+decoding, restart and live signed messaging. Every expected source test name
+passed exactly once. The native header loading indicator leaves the web
+surface uncovered. Earlier failed recordings remain retained.
 
-All four unsigned device/production archives for the same source passed.
-The **495.1** neXt artifacts match all 54 first-party runtime modules and pass
-all 90 native framework/resource seal checks. They have not replaced the
-physical iPad's local 481.3 audio experiment. Full iPad simulator qualification
-and signed hardware upgrade checks remain necessary.
+All four unsigned Family/neXt device and App Store archives for the same source
+passed. The **495.1** neXt artifacts match all 54 first-party runtime modules and
+pass all 90 native framework/resource seal checks. The signed actual-iPad
+upgrade, messaging and restart results above use that full-source binary, not
+a runtime-only repack.
 
-The public desktop/Android neXt release remains **0.1.29** across supported
-platforms, with Family **0.6.31**. The next candidates are neXt **0.1.30** and
-Family **0.6.32**. neXt's main CI, Security, Android and Scorecard checks passed;
-its coordinated tagged build is still running. GitHub produced its Android
-APK with the existing release certificate, and the API 36 emulator smoke check
-passed. No public updater feed has changed. The compatible tar 7.x build
-dependency still has an open advisory;
-[its asynchronous consumer assessment](https://github.com/HK1200/Meshchat-neXt/blob/main/SECURITY.md#build-dependency-assessment-node-tar)
+Regular Family **47.6** was preserved throughout. The separate Family Mailbox
+Test subsequently upgraded to **498.1 / 0.6.32**, preserving all thirteen saved
+files, seven contacts and fifteen messages. Both personal signing profiles
+expire December 8. No Apple enrollment or paid entitlement was introduced.
+
+**Audio remains a release gate.** The bounded, frame-aware playback reserve
+re-primes on longer frames and never exceeds 800 ms; native scheduled playback
+remains bounded to 60 ms. The specific transition regression fails before the
+repair and passes afterward. Twelve actual encrypted Opus/Codec2 tone checks
+pass, with a silence-only negative control rejected. This does not qualify
+every pause or acoustic level on actual phones.
+
+Earlier **481.3** private-LAN calls still recorded playback drops. Owned-relay
+metadata showed some packets from the 9 arriving more than 2.5 seconds apart,
+while the iPad's packets were steadier and its native exchange clock had no
+matching multi-second stall. A later 90-second call recorded no drops or
+underruns. These variable results do not prove a Wi-Fi or public-peer cause.
+Numeric-only Android sender diagnostics are in neXt `0.1.30`; the actual sender
+comparison awaits the unlocked 9. No speech is recorded.
+
+The earlier **481.3** automatic TCP outage test and six-cycle reconnect soak
+remain useful historical evidence: queued signed text, a 75,000-byte file and
+a synthetic photo arrived without restarting or editing the enabled peer.
+They do not qualify **495.1** locked-screen or cellular-handover recovery.
+
+Public desktop/Android neXt remains **0.1.29** across supported platforms, with
+Family **0.6.31**. All matching **0.1.30** desktop/Android packages built from one
+tagged source, and main CI, Security, Scorecard, the native matrix and Android
+API 36 smoke passed. GitHub signed the Android APK with the existing key.
+The full mutation run and signed hardware upgrade gates remain pending; no
+public updater feed has changed. The compatible tar 7.x build dependency has
+an open advisory; [its asynchronous-consumer assessment](https://github.com/HK1200/Meshchat-neXt/blob/main/SECURITY.md#build-dependency-assessment-node-tar)
 is not a claim that the dependency is fully patched.
 
-Play Console reports twelve continuously opted-in testers and eight completed
-days for each app; production access is still unavailable. Reliable real
-APNs/suspended SIP delivery, a physical iPhone, clean hardware audio and the
-remaining radio/route/picker/recovery checks still prevent public iOS launch.
-Apple enrollment remains on hold. The dated sections below are historical.
+Play Console was last checked **December 1**: twelve continuously opted-in
+testers and eight completed days for each app, with production access still
+unavailable. Reliable real APNs/suspended SIP delivery, a physical iPhone,
+clean hardware audio and the remaining radio/route/picker/recovery checks
+prevent public iOS launch. Apple enrollment remains on hold. The dated
+sections below retain historical evidence.
 
 ## Historical device baseline — November 28, 2026
 
