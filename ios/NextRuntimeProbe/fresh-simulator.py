@@ -1,4 +1,4 @@
-"""Create a clean disposable UI simulator matching the native-test target."""
+"""Create a fresh test-only simulator with the selected runtime and device type."""
 import json
 import re
 import subprocess
@@ -25,10 +25,11 @@ def descriptor(inventory, source_id, family):
     return kind,runtime
 
 
-def main(source_id,family):
+def main(source_id,family,purpose="UI"):
     inventory=json.loads(subprocess.check_output(['xcrun','simctl','list','devices','available','--json'],text=True))
     kind,runtime=descriptor(inventory,source_id,family)
-    name='neXt-UI-'+family+'-'+uuid.uuid4().hex[:12]
+    if purpose not in ('UI', 'native'): raise ValueError('Choose a test-only simulator purpose')
+    name='neXt-'+purpose+'-'+family+'-'+uuid.uuid4().hex[:12]
     created=subprocess.check_output(['xcrun','simctl','create',name,kind,runtime],text=True).strip()
     uuid.UUID(created)
     if created==source_id: raise RuntimeError('UI tests require a new disposable simulator')

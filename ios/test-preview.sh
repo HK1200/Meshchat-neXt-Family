@@ -51,11 +51,11 @@ if not candidates:
 print(max(candidates)[1])
 ' "$device_family" "$store_capture")"
 
-# Complete first boot before the test runner connects. This destination comes
-# only from simctl's hosted simulator inventory, never a physical device.
-xcrun simctl bootstatus "$destination" -b
-xcodegen generate --spec "$specification"
+# Require a completed simulator OS boot and retain its diagnostics separately
+# from app assertions. This target is from simctl, never a physical device.
 mkdir -p RuntimeBuild/results
+python3 NextRuntimeProbe/boot-simulator.py "$destination" "$PWD/RuntimeBuild/results/$scheme-$device_family-boot.json"
+xcodegen generate --spec "$specification"
 result="$PWD/RuntimeBuild/results/$scheme-$device_family-$(uuidgen).xcresult"
 test_status=0
 xcodebuild test -project "$scheme.xcodeproj" -scheme "$scheme" \

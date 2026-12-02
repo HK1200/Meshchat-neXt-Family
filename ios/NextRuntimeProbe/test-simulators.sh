@@ -29,7 +29,7 @@ sip_pid=
 sip_incoming_pid=
 sip_outgoing_pid=
 location_pid=
-owned_ui_simulators=("")
+owned_simulators=("")
 cleanup() {
     if [[ -n "$location_pid" ]]; then kill "$location_pid" 2>/dev/null || true; wait "$location_pid" 2>/dev/null || true; fi
     for call_pid in "$sip_incoming_pid" "$sip_outgoing_pid"; do
@@ -39,10 +39,9 @@ cleanup() {
     done
     if [[ -n "$peer_pid" ]]; then kill "$peer_pid" 2>/dev/null || true; wait "$peer_pid" 2>/dev/null || true; fi
     if [[ -n "$sip_pid" ]]; then kill "$sip_pid" 2>/dev/null || true; wait "$sip_pid" 2>/dev/null || true; fi
-    for simulator in "${owned_ui_simulators[@]}"; do
+    for simulator in "${owned_simulators[@]}"; do
         [[ -n "$simulator" ]] || continue
-        xcrun simctl shutdown "$simulator" 2>/dev/null || true
-        xcrun simctl delete "$simulator" 2>/dev/null || true
+        python3 "$probe/boot-simulator.py" "$simulator" --cleanup-owned 2>/dev/null || true
     done
     rm -rf -- "$scratch"
 }
@@ -303,11 +302,11 @@ run_device_tests() {
     # host on iPad. Use a clean simulator of the same runtime and device type.
     # This never clones/erases app data and never targets a USB device.
     local ui_destination
-    ui_destination="$(python3 "$probe/fresh-simulator.py" "$destination" "$device")" || return $?
-    owned_ui_simulators+=("$ui_destination")
+    ui_destination="$(python3 "$probe/fresh-simulator.py" "$template_destination" "$device")" || return $?
+    owned_simulators+=("$ui_destination")
     xcrun simctl shutdown "$destination" || return $?
     destination="$ui_destination"
-    xcrun simctl bootstatus "$destination" -b || return $?
+    python3 "$probe/boot-simulator.py" "$destination" "$result_set/$device-ui-boot.json" || return $?
     # GPS is synthetic only inside this disposable simulator. The UI test
     # explicitly approves the first-use prompt; the checkup never grants it.
     # Keep its timestamp fresh even when the preceding message UI checks are long.
@@ -369,10 +368,12 @@ for runtime in sorted(devices, key=lambda k: tuple(int(v) for v in k.split("iOS-
 else:
     raise SystemExit(f"No {family.strip()} simulator available")
 ' "$device")"
-    # A simulator can expose the app's accessibility tree while its boot
-    # overlay still intercepts touches. Complete OS boot before XCTest starts;
-    # the failed recording and all original assertions remain retained.
-    xcrun simctl bootstatus "$destination" -b
+    # Hosted devices can hang migrating old template data before any test runs.
+    # Use a fresh simulator; preserve the original template for the UI sibling.
+    template_destination="$destination"
+    destination="$(python3 "$probe/fresh-simulator.py" "$template_destination" "$device" native)"
+    owned_simulators+=("$destination")
+    python3 "$probe/boot-simulator.py" "$destination" "$result_set/$device-native-boot.json"
     if run_device_tests; then
         if [[ -f "$scratch/sip/observed.json" ]]; then cp "$scratch/sip/observed.json" "$result_set/$device-sip-observed.json"; fi
         proof_arguments=("$result_set/$device-summary.json" "$result_set/$device-tests.json" "$scratch/Tests")

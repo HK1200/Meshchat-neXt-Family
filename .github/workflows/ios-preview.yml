@@ -182,6 +182,7 @@ jobs:
             ios/RuntimeBuild/results/*-summary.json
             ios/RuntimeBuild/results/*-tests.json
             ios/RuntimeBuild/results/*-failed-attachments
+            ios/RuntimeBuild/results/*-boot.*
           if-no-files-found: ignore
           retention-days: 7
 
