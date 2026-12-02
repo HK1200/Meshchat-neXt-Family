@@ -174,8 +174,10 @@ final class FamilyLiveUITests: XCTestCase {
             app.navigationBars["My contact QR"].buttons.element(boundBy: 0).tap()
             XCTAssertTrue(peerForm.waitForExistence(timeout: 10))
         }
-        let addContact = app.buttons["Add approved contact"]
-        if !addContact.isHittable { app.swipeDown() }
+        let addContact = peerForm.buttons["Add approved contact"]
+        // A row can be reported hittable while it is behind the sheet's
+        // navigation bar. Use the same unobscured viewport check as other rows.
+        reveal(addContact, in: peerForm, up: false, app: app)
         XCTAssertTrue(addContact.waitForExistence(timeout: 10))
         addContact.tap()
         #if FAMILY_STORE_SCREENSHOTS

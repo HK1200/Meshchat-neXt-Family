@@ -107,7 +107,9 @@ final class FamilyAutomaticCallUITests: XCTestCase {
         let app = XCUIApplication()
         if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { field.tap() }
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), app.debugDescription)
-        app.typeText(value)
+        // Target the intended field rather than the application's current
+        // responder; a visible keyboard alone does not identify that target.
+        field.typeText(value)
         if field.elementType != .secureTextField {
             let entered = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: field)
             let result = XCTWaiter.wait(for: [entered], timeout: 10)
