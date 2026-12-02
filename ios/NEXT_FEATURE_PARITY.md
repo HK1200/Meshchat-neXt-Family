@@ -16,6 +16,14 @@ all fifteen saved files. Its separate Unicode startup check also restored every
 original saved field and left regular Family unchanged. Personal signing
 expires December 8. Apple enrollment stays on hold.
 
+The separate **Family Mailbox Test 516.1** later connected RNode 2250 and
+Fairside J together. Its RNode answered a signed LoRa path request from Mint;
+the fixture used no TCP interface or recipient private key. Fairside connected
+during a temporary Bluetooth-off comparison on the 9, and both iPad links
+remained up after restoring that phone. Saved data and profiles were preserved.
+These are Family radio results; they do not qualify neXt's radio controls or
+its current locked-screen messaging.
+
 On the preceding 506.1 build, a six-cycle test stopped the real private TCP
 server for thirty seconds per cycle. Every queued text/file/photo exchange completed after automatic
 reconnection, without restarting the app or editing the saved connection.

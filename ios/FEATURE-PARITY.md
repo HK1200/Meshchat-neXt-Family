@@ -12,6 +12,24 @@ all 1,172 non-cache files, thirteen messages and two contacts. Its signed Unicod
 text/file/photo and complete process-restart checks passed. Personal signing profiles expire
 December 8; Apple enrollment stays on hold.
 
+A later live session connected **RNode 2250 and Fairside J simultaneously**
+in this same 516.1 app. The RNode reported 100% battery; Fairside reported
+4.20–4.21 V. A signed response to Mint's path request arrived through the
+physical LoRa interface in one hop, with no TCP interface or recipient private
+key in the fixture. The 9 had an old Fairside GATT connection entry; Fairside
+connected during a brief Bluetooth-off comparison on that phone. Both iPad
+links remained connected after the 9's Bluetooth was restored. Its saved
+pairings were unchanged. The test app's entire saved state, contacts, messages,
+identity and radio profiles were preserved, and regular Family's state,
+identity and preferences remained byte-identical.
+
+This verifies the current BLE handshakes and signed LoRa path response, not
+current private-message or locked-screen delivery. A subsequent private
+MeshCore probe could not connect the 9 to the approved Myelbowhertz sender;
+no message was sent, and the 9's prior disconnected selection was restored.
+The underlying failure is not diagnosed. Retain that negative separately from
+the successful Fairside connection.
+
 The current radio adapter waits for Core Bluetooth's initial system-state
 callback before opening a saved radio. It also keeps MeshCore's receive pump
 from polling a session before that session opens. Permission denial and disabled
@@ -54,8 +72,10 @@ app-to-app configuration, not every third-party sender or suspended delivery.
 The live preference-file snapshot also lagged notification acceptance; the
 settled ledger was checked after stopping the test process.
 
-Current radio hardware qualification remains incomplete. RNode 2250 still
-timed out, and Fairside J remained offline. Independent Bluetooth discovery scans on the 9
+Earlier in this qualification window, RNode 2250
+timed out, and Fairside J remained offline. The later live session above
+restored both connections; full radio delivery qualification remains incomplete.
+Independent Bluetooth discovery scans on the 9
 heard hundreds of other advertisements but none matching the expected names;
 a further scan also matched the saved radio addresses and found neither radio.
 Another scan checked the shared UART service and cached names as well; none
