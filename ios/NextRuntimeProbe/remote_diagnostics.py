@@ -32,7 +32,9 @@ class ManagementIdentities:
     def name(self, value):
         if not isinstance(value, str) or not self.NAME.fullmatch(value):
             raise ValueError('Identity name must be 1–64 letters, digits, dots, underscores or hyphens')
-        return value
+        # Keep the filesystem boundary a direct basename independently of
+        # the stricter display-name validation above.
+        return os.path.basename(value)
 
     def load_at(self, directory, name):
         name = self.name(name)
