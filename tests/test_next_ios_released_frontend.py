@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import re
 import runpy
+import subprocess
 import zipfile
 
 import pytest
@@ -11,7 +12,7 @@ import pytest
 ROOT=Path(__file__).resolve().parents[1]
 PROBE=ROOT/'ios/NextRuntimeProbe'
 ADAPTERS=('sip_frontend.py','voice_frontend.py','audio_frontend.py','location_frontend.py',
-          'rncp_frontend.py','terminal_frontend.py','nomad_frontend.py','nomad_accessibility.py')
+          'rncp_frontend.py','terminal_frontend.py','network_frontend.py','nomad_frontend.py','nomad_accessibility.py')
 
 
 def test_actual_released_frontend_stages_all_native_adapters(tmp_path):
@@ -41,3 +42,4 @@ def test_actual_released_frontend_stages_all_native_adapters(tmp_path):
     for file in app+calls:
         assert 'const __nextVoiceCall=this.activeCall?.call_id;' in file.read_text()
     assert (frontend/'index.html').is_file()
+    subprocess.run(['node', str(PROBE/'test-network-frontend.mjs'), str(frontend)], check=True)

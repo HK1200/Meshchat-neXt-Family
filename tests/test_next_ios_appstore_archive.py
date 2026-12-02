@@ -31,7 +31,7 @@ def archive(tmp_path):
     (app / 'PrivacyInfo.xcprivacy').write_bytes(plistlib.dumps(dict(NSPrivacyAccessedAPITypes=[dict(NSPrivacyAccessedAPIType='UserDefaults')])) )
     for name in ('NextRuntimeProbe', 'Frameworks/Python.framework/Python',
                  'Frameworks/FamilyVoiceCodecs.framework/FamilyVoiceCodecs',
-                 'staged/frontend/index.html', 'staged/network_runtime.py',
+                 'staged/frontend/index.html', 'staged/network_runtime.py', 'staged/remote_diagnostics.py',
                  'staged/voice_runtime.py', 'staged/lxmf_reconnect.py', 'staged/file_runtime.py', 'staged/mobile_rncp_guard.py', 'staged/terminal_runtime.py', 'SIP-NOTICES.txt',
                  'staged/voice-notices/Opus-COPYING', 'staged/voice-notices/Codec2-COPYING',
                  'staged/voice-notices/audioop-LICENSE'):
@@ -90,4 +90,10 @@ def test_rejects_older_missing_or_malformed_submission_toolchain(archive, key, v
     else: info[key]=value
     target.write_bytes(plistlib.dumps(info))
     with pytest.raises(AssertionError, match='SDK|Xcode'):
+        module.verify(archive[0])
+
+
+def test_rejects_missing_mobile_remote_diagnostics(archive):
+    (archive[1] / 'staged/remote_diagnostics.py').unlink()
+    with pytest.raises(AssertionError, match='remote_diagnostics'):
         module.verify(archive[0])

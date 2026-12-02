@@ -6,7 +6,7 @@ Regular Family **47.6** remains unchanged on the physical iPad. The separate
 Family Mailbox Test is now the full-source Xcode build **504.1 / 0.6.32**, source
 `f9a8fb1`. Its same-key upgrade from 501.1 preserved all **17 saved files**,
 seven contacts, fifteen messages, identity and native preferences. The separate
-neXt preview is also 504.1, with its thirteen messages and two contacts intact.
+neXt preview is now 506.1 / 0.1.31, with its thirteen messages and two contacts intact.
 The current personal profiles expire December 8. Apple enrollment stays on hold.
 
 An actual-iPad private LAN check on **504.1** saved two approved signed messages,
@@ -24,7 +24,9 @@ code **46**, while the older package's **0.6.21 transfer** route is unchanged.
 The exact GitHub and Play candidates upgraded the OnePlus 9 in place and
 preserved settings, contacts, history, Reticulum identity and SIP credentials.
 The installed release's real HTTPS updater check passed. Play internal testing
-has code 46 available; the closed-test update has been submitted for review.
+has code 46 available; the closed-test update is also available to selected testers.
+Both apps currently show twelve testers opted in continuously for nine days;
+Play production access remains disabled until its fourteen-day requirement is met.
 Public GitHub builds retain rooms and Relay Chat; store builds exclude them.
 
 All **101** Android first-party Python modules match source `0fc748a`. The

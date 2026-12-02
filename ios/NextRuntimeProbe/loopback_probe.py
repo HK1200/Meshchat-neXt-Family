@@ -1187,7 +1187,9 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
     organization = ConversationOrganization(history, cancel_outbound=probe.router.cancel_outbound)
     organization.register(app.router)
     if network_factory:
-        network_factory(probe, blocks.denies).register(app.router)
+        network = network_factory(probe, blocks.denies)
+        network.register(app.router)
+        app.on_shutdown.append(network.close)
     if file_factory:
         async def file_event(value):
             for client in tuple(clients):

@@ -88,8 +88,12 @@ jobs:
       - name: Verify local network diagnostics and blocked path requests
         run: |
           NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
-            python -m pytest -q ios/test-next-network-runtime.py \
+            python -m pytest -q ios/test-next-network-runtime.py ios/test-next-remote-diagnostics.py \
             --basetemp=temp-tests/network-diagnostics
+      - name: Verify authenticated read-only tools against standard Reticulum
+        run: |
+          NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
+            python ios/test-next-remote-diagnostics-wire.py --folder temp-tests/remote-diagnostics-wire
       - name: Verify native file import, sender approval and cancellation
         run: |
           NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \

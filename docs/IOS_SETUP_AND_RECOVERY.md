@@ -510,3 +510,24 @@ relaunch a terminated app, and force-quitting an app can prevent background
 reception until it is opened again. Bluetooth restoration does not make an
 ordinary internet TCP connection or SIP registration a permanent background
 service. See [Apple’s Bluetooth background guide](https://developer.apple.com/library/archive/documentation/NetworkingInternetWeb/Conceptual/CoreBluetooth_concepts/CoreBluetoothBackgroundProcessingForIOSApps/PerformingTasksWhileYourAppIsInTheBackground.html).
+
+
+### neXt remote RNS diagnostics (development source)
+
+In the RNS status or RNS path tool, open **Remote query**. Select a saved
+management identity, or use **Create identity** and choose a name. Give the
+remote transport's owner the displayed public identity hash so they can add it
+to Reticulum's `remote_management_allowed` list. Enter that transport's
+32-character identity hash, choose the timeout, and refresh the tool. Remote
+status, path tables and announce rates use Reticulum's standard authenticated
+management protocol.
+
+Management keys stay in the app's private storage and remain separate from
+your messaging identity. The current Identity backup exports the messaging
+key; management keys remain with this installation. Existing management keys
+are preserved when a duplicate name is entered. Local diagnostic refreshes
+use the local runtime. Switching back to the local view clears the selected
+remote node.
+
+The development implementation has passed private host/protocol checks; its
+new bundled-runtime check and physical iPad verification are still pending.

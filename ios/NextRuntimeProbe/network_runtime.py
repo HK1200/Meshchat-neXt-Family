@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: 0BSD
-"""Local Reticulum diagnostics using the same handlers as the desktop app."""
+"""Reticulum diagnostics using the same local handlers and remote wire protocol as desktop."""
 import asyncio
 import json
 import math
@@ -7,6 +7,7 @@ import os
 import re
 
 from aiohttp import web
+from remote_diagnostics import ManagementIdentities, RemoteDiagnostics, RemoteDiagnosticsError
 import RNS
 from meshchatnext.src.backend.rnpath_handler import RNPathHandler
 from meshchatnext.src.backend.rnstatus_handler import RNStatusHandler
@@ -31,8 +32,78 @@ class NetworkRuntime:
         self.waits = asyncio.Semaphore(2)
         self.probe_slots = asyncio.Semaphore(1)
         self.prepare_request = lambda destination: prepare_fresh_path_request(probe.reticulum, destination)
+        self.remote = RemoteDiagnostics(blocked, lambda destination: self.prepare_request(destination))
+
+    async def close(self, app=None):
+        await self.remote.close()
+
+    def management(self):
+        root = getattr(self.probe.reticulum, 'configdir', None)
+        if not isinstance(root, str) or not root:
+            raise RuntimeError('The management identity store is unavailable')
+        if not hasattr(self, '_management'):
+            self._management = ManagementIdentities(root)
+        return self._management
+
+    async def identities_api(self, request):
+        try:
+            store = self.management()
+            if request.method == 'GET':
+                result = {'identities': store.list()}
+            else:
+                body = bytearray()
+                async for chunk in request.content.iter_chunked(1024):
+                    body.extend(chunk)
+                    if len(body) > 1024: raise ValueError('Request is too large')
+                data = json.loads(body)
+                if not isinstance(data, dict) or set(data) != {'name'}:
+                    raise ValueError('Choose a name for the new management identity')
+                result = {'identity': store.create(data['name'])}
+            return web.json_response(result, headers={'Cache-Control': 'no-store'})
+        except FileExistsError:
+            return web.json_response({'message': 'That management identity already exists'}, status=409)
+        except (ValueError, TypeError, FileNotFoundError) as error:
+            return web.json_response({'message': str(error)}, status=400)
+        except (OSError, RuntimeError):
+            return web.json_response({'message': 'The saved management identity could not be opened safely'}, status=503)
+
+    async def remote_api(self, request, path):
+        remote = self.address(request.query.get('remote'))
+        identity = self.management().resolve(path=request.query.get('identity_path'), name=request.query.get('identity_name'))
+        timeout = self.number(request.query, 'timeout', 15, 1, 600)
+        cancelled = lambda: request.transport is None or request.transport.is_closing()
+        if path == 'rnstatus':
+            include = self.flag(request.query, 'include_link_stats')
+            options = dict(include_link_stats=include, sorting=request.query.get('sorting'),
+                           sort_reverse=self.flag(request.query, 'sort_reverse'),
+                           show_all=self.flag(request.query, 'show_all'), include_local_blackhole=False)
+            response = await self.remote.request(remote, identity, '/status', [include], timeout, cancelled=cancelled)
+            if not isinstance(response, list) or not response or not isinstance(response[0], dict):
+                raise RuntimeError('Invalid remote status response')
+            links = response[1] if len(response) > 1 and type(response[1]) is int else None
+            result = await self.read(self.status.get_status, stats=response[0], link_count=links, **options)
+        elif path == 'rnpath/table':
+            options = dict(max_hops=self.number(request.query, 'max_hops'), hops=self.number(request.query, 'hops'),
+                           page=self.number(request.query, 'page', 1, 1, 100000),
+                           limit=self.number(request.query, 'limit', 50, 0, 1000),
+                           search=request.query.get('search'), interface=request.query.get('interface'))
+            response = await self.remote.request(remote, identity, '/path', ['table', None, options['max_hops']], timeout, cancelled=cancelled)
+            if not isinstance(response, list) or any(not isinstance(row, dict) for row in response):
+                raise RuntimeError('Invalid remote path response')
+            result = await self.read(self.paths.get_path_table, raw_table=response, **options)
+        else:
+            response = await self.remote.request(remote, identity, '/path', ['rates', None], timeout, cancelled=cancelled)
+            if not isinstance(response, list) or any(not isinstance(row, dict) for row in response):
+                raise RuntimeError('Invalid remote rate response')
+            result = {'rates': await self.read(self.paths.get_rate_table, raw_table=response)}
+        destination = RNS.Destination.hash_from_name_and_identity('rnstransport.remote.management', bytes.fromhex(remote))
+        if self.blocked(remote) or self.blocked(destination.hex()):
+            raise ValueError('This remote destination is blocked')
+        return {**result, 'remote': remote}
 
     def register(self, router):
+        router.add_get('/api/v1/reticulum/management-identities', self.identities_api)
+        router.add_post('/api/v1/reticulum/management-identities', self.identities_api)
         router.add_post('/api/v1/rnprobe', self.probe_api)
         for path in ('rnstatus', 'interface-stats', 'reticulum/interfaces', 'reticulum/blackhole', 'rnpath/table', 'rnpath/rates'):
             router.add_get('/api/v1/' + path, self.api)
@@ -257,10 +328,16 @@ class NetworkRuntime:
 
     async def api(self, request):
         try:
-            # Do not silently perform a local query when the user requested a remote node.
-            if any(request.query.get(key) for key in ('remote', 'identity_path', 'identity_name')):
-                raise ValueError('Remote diagnostics are not available in this iOS build')
             path = request.path.removeprefix('/api/v1/')
+            if any(request.query.get(key) for key in ('remote', 'identity_path', 'identity_name')):
+                if request.method != 'GET' or path not in ('rnstatus', 'rnpath/table', 'rnpath/rates'):
+                    raise ValueError('Remote diagnostics only support status, path table and rates')
+                try:
+                    result = await self.remote_api(request, path)
+                except (TimeoutError, RemoteDiagnosticsError) as error:
+                    return web.json_response({'message': str(error)}, status=504 if isinstance(error, TimeoutError) else 503,
+                                             headers={'Cache-Control': 'no-store'})
+                return web.json_response(jsonable(result), headers={'Cache-Control': 'no-store'})
             if request.method == 'POST':
                 body = bytearray()
                 async for part in request.content.iter_chunked(4096):
