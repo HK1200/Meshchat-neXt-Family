@@ -2,21 +2,22 @@
 
 ## Current device and qualification status — December 2, 2026 (UTC)
 
-The separate physical iPad neXt preview is the full-source Xcode build
-**506.1 / 0.1.31**, source `93cfbf7`. Its same-key upgrade from 504.1 preserved
-all **333 current non-cache files**, thirteen messages, two contacts, Reticulum
-identity and native preferences. Both Family installations remain intact:
+The separate physical iPad neXt preview is now the full-source Xcode build
+**517.1 / 0.1.31**, source `24e3256`. Its same-key upgrade from 506.1 preserved
+all **1,172 current non-cache files**, thirteen messages, two contacts, Reticulum
+identity and native preferences. Signed Unicode text, a 75,000-byte file and a
+67-byte synthetic photo then passed in both directions, survived a complete
+process restart and were followed by a fresh signed exchange. The original
+conversation and visible composer rendered normally after restoration.
+Both Family installations remain intact:
 regular Family **47.6**, and Family Mailbox Test **516.1 / 0.6.32**. The later
 Family test-only upgrade preserved its seven contacts, fifteen messages and
 all fifteen saved files. Its separate Unicode startup check also restored every
 original saved field and left regular Family unchanged. Personal signing
 expires December 8. Apple enrollment stays on hold.
 
-The actual iPad exchanged signed text, a **75,000-byte file** and a **67-byte
-synthetic photo** in both directions. Every attachment remained byte-exact
-after a complete process restart, followed by a fresh signed reply. A separate
-six-cycle test stopped the real private TCP server for thirty seconds per
-cycle. Every queued text/file/photo exchange completed after automatic
+On the preceding 506.1 build, a six-cycle test stopped the real private TCP
+server for thirty seconds per cycle. Every queued text/file/photo exchange completed after automatic
 reconnection, without restarting the app or editing the saved connection.
 Measured reconnects ranged from **0.255 to 5.214 seconds**. Original messages,
 contacts, identity and saved peers were restored after each check. These were
@@ -38,7 +39,8 @@ results remain retained. All four saved iPad peers were restored. Earlier
 successful RMAP/WashMesh exchanges below remain historical observations,
 rather than proof of continuing availability.
 
-Both simulators passed all **291 cases each**, without failures or skips, in
+The preceding 506.1 candidate passed all **291 cases each** on both simulators,
+without failures or skips, in
 [run 46829978385](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46829978385).
 The same-source unsigned neXt device and App Store archives both passed.
 All 54 shared runtime modules and 90 native framework/resource checks matched;
@@ -61,21 +63,39 @@ draft. All **281 native iPhone cases** passed in
 [run 46877171750](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46877171750),
 including actual WebKit late-render/draft preservation and exact-origin/main-frame
 policy checks. Its Intel iPad job was canceled; it does not qualify that device.
-Both complete simulator messaging journeys are running in
+Both complete ARM simulator messaging journeys passed all **294 cases each**,
+without failures or skips, in
 [run 46874795531](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46874795531).
-The matching unsigned device and App Store archives **517.1** already passed;
+Every expected case was matched to its actual result. The matching unsigned
+device and App Store archives **517.1** passed;
 all 55 packaged runtime modules match source `24e3256`, and both archives pass
-90 native framework/resource-seal checks and tamper controls. These archives
-have not replaced the physical preview.
+90 native framework/resource-seal checks and tamper controls. The personal
+preview was signed with its existing key and profile; all **92 native binaries**
+and **5,657 ordinary resource digests** verified before its data-preserving
+installation. Neither Family app was updated or reconfigured.
 
-Both directions of private Reticulum calls between the preceding full-source
-iPad 504.1 and the exact signed Android **0.1.31** connected and ended remotely.
-Each direction passed twelve five-second steady ultra-low-bandwidth samples
-with zero playback drops and underruns. Four live profile changes between 16
-and 64 matched at both ends and audio frames continued. Those results qualify
-queue continuity on that source, not acoustic speech, echo, headset,
-interruption or locked-call behavior. Profile changes can discard old-format
-queued bytes. No speech recording was retained.
+Simulator OS startup is now independently bounded to eight minutes, with a
+fresh, test-owned native simulator and a retained per-attempt boot report.
+The Intel iPhone boot completed in **348.292 seconds** and all **281 native
+cases** passed in
+[run 46886617379](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46886617379).
+The Intel iPad's OS boot also completed within its bound (**317.816 seconds**);
+a later private WebKit HTTP fixture timed out before its late-render assertions.
+Its other 280 native cases passed. The original log and result bundle are
+retained, and only that failed job is being retried unchanged. This separate
+negative remains distinct from the complete passing ARM suites.
+
+Both directions of private Reticulum calls between full-source iPad **517.1**
+and the exact signed Android **0.1.31** connected and ended remotely. Each
+direction passed twelve five-second steady ultra-low-bandwidth samples with
+zero playback drops and underruns. Four live profile changes between 16 and 64
+matched at both ends and audio frames continued. The original contacts, peers,
+calling preference and quality settings were restored, and the configured
+public TCP peers remained enabled throughout. Both Family apps' state,
+identity and native preferences remained byte-identical afterward. These
+results qualify queue continuity on this source, not acoustic speech, echo,
+headset, interruption or locked-call behavior. Profile changes can discard
+old-format queued bytes. No speech recording was retained.
 
 [Coordinated neXt **0.1.31**](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.31)
 and [Family **0.6.32**](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.32)
@@ -109,7 +129,8 @@ allowlist, including rejection of an unapproved identity. The bundled iOS
 identity-store check passed in the complete iPad suite and the newer iPhone
 native suite. The unsafe-path CodeQL alert is fixed by selecting an actual
 entry from the private key directory before opening it. Both updated unsigned
-archives are verified; this follow-up has not replaced physical build 506.1.
+archives are verified, and the same-source follow-up is now included in physical
+preview 517.1. Physical remote-query controls still need verification.
 
 Reliable real APNs/suspended SIP delivery, a physical iPhone, acoustic hardware
 audio and remaining radio/route/picker/recovery checks still prevent public iOS

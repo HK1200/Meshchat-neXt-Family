@@ -7,8 +7,9 @@ Test is now full-source Xcode build **516.1 / 0.6.32**, source `df68404`. Its
 same-key upgrade from 513.1 preserved all **15 saved files** byte for byte before
 first launch, including seven contacts, fifteen messages, identity and native
 preferences. Regular Family's state, identity and preferences were also
-byte-identical. The separate neXt preview remains **506.1 / 0.1.31**, with its
-thirteen messages and two contacts intact. Personal signing profiles expire
+byte-identical. The separate neXt preview is now **517.1 / 0.1.31**; its upgrade preserved
+all 1,172 non-cache files, thirteen messages and two contacts. Its signed Unicode
+text/file/photo and complete process-restart checks passed. Personal signing profiles expire
 December 8; Apple enrollment stays on hold.
 
 The current radio adapter waits for Core Bluetooth's initial system-state
@@ -32,10 +33,33 @@ through both actual C entrypoints afterward. On the physical iPad, build 516.1
 then cold-started with the same unescaped Unicode data and displayed its normal
 home screen. All original saved fields and radio settings were restored.
 
+On the physical iPad, the separate 516.1 app also saved two approved signed
+private messages and byte-exact file/photo attachments. An unapproved sender
+obtained a transport receipt but was excluded from the inbox. Native notification
+acceptance was verified separately from physical banner visibility. A further
+awake-app check passed three fifteen-second TCP outages: four signed text
+messages and four synthetic map updates arrived, with ten transport receipts
+including stale-location and unapproved-sender controls. Only the four text
+messages entered the native notification ledger. Delivery after each reconnect
+command took **5.429 to 7.513 seconds**. Location sharing was never started;
+the received test coordinates were synthetic. Temporary contacts, messages and
+map pins were removed, every original saved field was restored, and regular
+Family's state, identity and preferences were unchanged.
+
+The successful outage sender used the same committed LXMF recovery as the apps.
+A separate unmodified-sender trial retained a sending text after disconnect even
+though its telemetry arrived; that negative is retained. The app recovery
+released one such packet in the successful trial. This qualifies the controlled
+app-to-app configuration, not every third-party sender or suspended delivery.
+The live preference-file snapshot also lagged notification acceptance; the
+settled ledger was checked after stopping the test process.
+
 Current radio hardware qualification remains incomplete. RNode 2250 still
 timed out, and Fairside J remained offline. Independent Bluetooth discovery scans on the 9
 heard hundreds of other advertisements but none matching the expected names;
 a further scan also matched the saved radio addresses and found neither radio.
+Another scan checked the shared UART service and cached names as well; none
+matched, despite receiving 724 other advertisements.
 The scan-only diagnostic apps were removed and existing pairings preserved.
 An earlier **504.1** LoRa test saved one approved signed message and obtained
 native notification-center acceptance; an unapproved sender reached the
@@ -43,25 +67,28 @@ transport but did not enter the inbox. That is historical evidence, not proof
 that the current radios have reconnected or that a current lock-screen alert
 has been observed.
 
-The actual neXt iPad 506.1 has passed private signed text, file and photo exchange,
+The preceding neXt iPad 506.1 passed private signed text, file and photo exchange,
 six TCP disconnect/reconnect cycles, a one-megabyte interrupted file retry,
 and a public Chicago-peer exchange. Original contacts, messages and saved
 connections were restored. Private iPad/9 Reticulum calls passed transport and
-PCM continuity checks, including live profile changes; those numeric checks do
+PCM continuity checks again on 517.1, including live profile changes and remote
+hangup in both directions; those numeric checks do
 not substitute for listening, headset or interruption tests. The newer UTF-8
 runtime passed all **292 native and messaging checks** on the ARM iPad simulator
 in [run 46870833406](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46870833406).
-Its iPhone job was not acquired by a runner. A separate late-WebKit-render
-recovery change and its new native checks are still under qualification.
+Its iPhone job was not acquired by a runner. The subsequent late-WebKit-render
+recovery passed all **294 native and interface checks on each ARM simulator** in
+[run 46874795531](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46874795531).
 
-The latest Family iPhone run passed 92 cases and then recorded a wrong dummy
+An earlier Family iPhone run passed 92 cases and then recorded a wrong dummy
 password during a Guardian UI journey. The repair verifies the exact entered
 password through the existing visibility control and requires unlock before
 scrolling. It retains every contact, permission, messaging and call-route
-assertion. The corrected iPhone run passed all **93 cases**, without failures
-or skips, in [run 46876509758](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46876509758).
-The iPad journey and remaining sample-preview check are still running. Older
-failures and recordings remain retained.
+assertion. The corrected iPhone and iPad live runs each passed all **93 cases**,
+without failures or skips, in [run 46876509758](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46876509758).
+Both separate sample-preview checks also passed. Every expected case was matched
+to its actual result, rather than relying only on the job badge. Older failures
+and recordings remain retained.
 
 [Family 0.6.32](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.32)
 and [neXt 0.1.31](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.31)
