@@ -25,7 +25,7 @@ final class WebPreferencesBridgeTests: XCTestCase {
         }
     }
     private var pages: [(view: WKWebView, window: UIWindow, navigation: Navigation)] = []
-    private func loopbackPage() async throws -> (NWListener, URL) {
+    private func loopbackPage(body: String = "<!doctype html><html><body>Private preference bridge</body></html>") async throws -> (NWListener, URL) {
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
         let listener = try NWListener(using: parameters)
@@ -34,7 +34,6 @@ final class WebPreferencesBridgeTests: XCTestCase {
         listener.newConnectionHandler = { connection in
             connection.start(queue: DispatchQueue(label: "next-preferences-private-http"))
             connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { _, _, _, _ in
-                let body = "<!doctype html><html><body>Private preference bridge</body></html>"
                 let response = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n" + body
                 connection.send(content: Data(response.utf8), completion: .contentProcessed { _ in connection.cancel() })
             }
@@ -44,11 +43,12 @@ final class WebPreferencesBridgeTests: XCTestCase {
         let port = try XCTUnwrap(listener.port)
         return (listener, try XCTUnwrap(URL(string: "http://127.0.0.1:\(port.rawValue)/")))
     }
-    private func page(_ url: URL, folder: URL) async throws -> WKWebView {
+    private func page(_ url: URL, folder: URL, readiness: NextWebReadinessBridge? = nil) async throws -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         let bridge = NextWebPreferencesBridge(base: url, folder: folder, onError: {})
         try bridge.install(in: configuration)
+        readiness?.install(in: configuration)
         let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 480, height: 640), configuration: configuration)
         let loaded = expectation(description: "Private page loaded")
         let navigation = Navigation(loaded)
@@ -80,6 +80,66 @@ final class WebPreferencesBridgeTests: XCTestCase {
             }
         }
     }
+    func testLateRenderedPageClearsFallbackWithoutReloadingItsDraft() async throws {
+        executionTimeAllowance = 240
+        let previousWindow = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows).first(where: \.isKeyWindow)
+        defer {
+            for page in pages {
+                page.view.stopLoading()
+                page.view.configuration.userContentController.removeScriptMessageHandler(forName: "nextPreferences", contentWorld: .page)
+                page.view.configuration.userContentController.removeScriptMessageHandler(forName: NextWebReadinessBridge.handler, contentWorld: .defaultClient)
+                page.view.navigationDelegate = nil
+                page.window.isHidden = true; page.window.rootViewController = nil
+            }
+            pages.removeAll(); previousWindow?.makeKey()
+        }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let body = "<!doctype html><html><body><div id='meshchatnext-boot-splash'>Loading</div><div id='app'><textarea id='draft'>Unsent private draft</textarea></div></body></html>"
+        let (listener, url) = try await loopbackPage(body: body)
+        defer { listener.cancel() }
+        let state = NextWebLoadState()
+        let generation = state.begin()
+        let recovered = expectation(description: "Late rendered document notifies native fallback")
+        var signals = 0
+        let readiness = NextWebReadinessBridge(base: url) { _ in
+            signals += 1
+            state.ready(generation)
+            recovered.fulfill()
+        }
+        let view = try await page(url, folder: folder, readiness: readiness)
+        XCTAssertEqual(signals, 0, "A visible startup splash is not a ready interface")
+        state.failed(generation)
+        XCTAssertEqual(state.accessibilityValue, "Interface unavailable")
+        let privateBridge = try await javascript(view, "return typeof globalThis.webkit?.messageHandlers?.nextPageReady === 'undefined';")
+        XCTAssertEqual(privateBridge as? Bool, true, "The page world cannot forge the isolated readiness hint")
+        _ = try await javascript(view, "document.getElementById('draft').value = 'Preserved after slow startup'; document.getElementById('meshchatnext-boot-splash').remove(); return true;")
+        await fulfillment(of: [recovered], timeout: 30)
+        XCTAssertEqual(state.accessibilityValue, "Interface ready")
+        XCTAssertNil(state.problem)
+        XCTAssertEqual(view.url, url)
+        let draft = try await javascript(view, "document.getElementById('app').className = 'ready'; return document.getElementById('draft').value;")
+        XCTAssertEqual(draft as? String, "Preserved after slow startup")
+        XCTAssertEqual(signals, 1)
+    }
+
+    func testReadinessSignalRequiresTheExactLocalMainFrame() throws {
+        let base = try XCTUnwrap(URL(string: "http://127.0.0.1:17893/"))
+        func accepts(_ main: Bool = true, _ scheme: String = "http", _ host: String = "127.0.0.1",
+                     _ port: Int = 17893, _ body: Any = "ready") -> Bool {
+            NextWebReadinessBridge.accepts(mainFrame: main, scheme: scheme, host: host,
+                                          port: port, base: base, body: body)
+        }
+        XCTAssertTrue(accepts())
+        XCTAssertFalse(accepts(false))
+        XCTAssertFalse(accepts(true, "https"))
+        XCTAssertFalse(accepts(true, "http", "localhost"))
+        XCTAssertFalse(accepts(true, "http", "127.0.0.1", 17894))
+        XCTAssertFalse(accepts(true, "http", "127.0.0.1", 17893, ["ready": true]))
+        XCTAssertFalse(accepts(true, "http", "127.0.0.1", 17893, true))
+    }
+
     func testRealWebKitBridgePersistsRestoresAndRejectsChildFrames() async throws {
         executionTimeAllowance = 240
         let previousWindow = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }

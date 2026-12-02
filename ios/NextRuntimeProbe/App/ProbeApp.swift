@@ -559,6 +559,7 @@ private struct ProbeWebView: UIViewRepresentable {
             WKUserScript(source: NextWebLoadState.diagnosticsInstallScript, injectionTime: .atDocumentStart,
                          forMainFrameOnly: true, in: .page)
         )
+        context.coordinator.readiness.install(in: configuration)
         let view = WKWebView(frame: .zero, configuration: configuration)
         #if DEBUG
         // Explicit, per-launch development opt-in. The device must separately
@@ -592,6 +593,7 @@ private struct ProbeWebView: UIViewRepresentable {
         coordinator.cancelLoadWatchdog()
         coordinator.downloads.cancel()
         view.configuration.userContentController.removeScriptMessageHandler(forName: "nextPreferences", contentWorld: .page)
+        view.configuration.userContentController.removeScriptMessageHandler(forName: NextWebReadinessBridge.handler, contentWorld: .defaultClient)
     }
 
     @MainActor
@@ -609,6 +611,25 @@ private struct ProbeWebView: UIViewRepresentable {
         private var currentNavigation: WKNavigation?
         private var renderWait: Task<Void, Never>?
         private var loadRequest = 0
+        lazy var readiness = NextWebReadinessBridge(base: url) { [weak self] view in
+            guard let self else { return }
+            let generation = self.loadState.generation
+            view.callAsyncJavaScript(NextWebLoadState.pageReadyScript, arguments: [:], in: nil, in: .page) { [weak self, weak view] result in
+                guard let self, let view, self.loadState.generation == generation,
+                      ((try? result.get()) as? Bool) == true else { return }
+                self.rendered(generation, in: view)
+            }
+        }
+
+        private func rendered(_ generation: Int, in view: WKWebView) {
+            guard loadState.generation == generation,
+                  loadState.loading || loadState.problem != nil else { return }
+            // Also invalidate a recovery load queued just before this signal.
+            cancelLoadWatchdog()
+            loadState.ready(generation)
+            view.accessibilityElementsHidden = modalPresented
+            applyModal(to: view)
+        }
 
         func cancelLoadWatchdog() {
             loadRequest += 1
@@ -736,10 +757,7 @@ private struct ProbeWebView: UIViewRepresentable {
                     }
                     guard !Task.isCancelled, self.loadState.generation == generation else { return }
                     if rendered {
-                        self.loadWatchdog?.cancel(); self.loadWatchdog = nil
-                        self.loadState.ready(generation)
-                        webView.accessibilityElementsHidden = self.modalPresented
-                        self.applyModal(to: webView)
+                        self.rendered(generation, in: webView)
                         return
                     }
                     do { try await Task.sleep(for: .milliseconds(250)) } catch { return }

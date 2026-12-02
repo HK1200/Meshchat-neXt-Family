@@ -91,6 +91,7 @@ targets:
       - path: App/NextNomadFramePolicy.swift
       - path: App/NextModalPage.swift
       - path: App/NextWebLoadState.swift
+      - path: App/NextWebReadinessBridge.swift
       - path: App/NextRuntimeStartup.swift
       - path: App/NextRuntimeCallWake.swift
       - path: App/NextHTTP.swift
