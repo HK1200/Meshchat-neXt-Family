@@ -81,9 +81,10 @@ cases** passed in
 [run 46886617379](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46886617379).
 The Intel iPad's OS boot also completed within its bound (**317.816 seconds**);
 a later private WebKit HTTP fixture timed out before its late-render assertions.
-Its other 280 native cases passed. The original log and result bundle are
-retained, and only that failed job is being retried unchanged. This separate
-negative remains distinct from the complete passing ARM suites.
+Its other 280 native cases passed. The failed-only, unchanged iPad retry then
+passed all **281 cases**, with no failures or skips. The original timeout log
+and result bundle are retained separately. Both Intel native suites and both
+complete ARM suites now have verified passing results.
 
 Both directions of private Reticulum calls between full-source iPad **517.1**
 and the exact signed Android **0.1.31** connected and ended remotely. Each
@@ -130,7 +131,14 @@ identity-store check passed in the complete iPad suite and the newer iPhone
 native suite. The unsafe-path CodeQL alert is fixed by selecting an actual
 entry from the private key directory before opening it. Both updated unsigned
 archives are verified, and the same-source follow-up is now included in physical
-preview 517.1. Physical remote-query controls still need verification.
+preview 517.1. On the actual iPad, authenticated remote status, path-table and
+announce-rate requests passed against an owned, unmodified standard Reticulum
+server. An unapproved management identity was rejected; the next approved
+request still succeeded. Private keys never crossed the API. Only the two
+newly created synthetic keys and temporary peer were removed afterward,
+preserving existing keys, peers and regular Family. This qualifies the actual
+device backend and key store; physical picker/button interaction still needs
+verification.
 
 Reliable real APNs/suspended SIP delivery, a physical iPhone, acoustic hardware
 audio and remaining radio/route/picker/recovery checks still prevent public iOS

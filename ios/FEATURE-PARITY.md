@@ -61,6 +61,9 @@ a further scan also matched the saved radio addresses and found neither radio.
 Another scan checked the shared UART service and cached names as well; none
 matched, despite receiving 724 other advertisements.
 The scan-only diagnostic apps were removed and existing pairings preserved.
+A later retry using the unchanged saved profiles again reached the specific
+“Bluetooth connection timed out” RNode error while MeshCore stayed offline;
+the native home screen and saved contacts remained usable.
 An earlier **504.1** LoRa test saved one approved signed message and obtained
 native notification-center acceptance; an unapproved sender reached the
 transport but did not enter the inbox. That is historical evidence, not proof
