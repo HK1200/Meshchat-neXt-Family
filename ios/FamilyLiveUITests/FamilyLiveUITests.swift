@@ -99,8 +99,7 @@ final class FamilyLiveUITests: XCTestCase {
         let guardian = app.buttons["guardian-settings"]
         XCTAssertTrue(guardian.waitForExistence(timeout: 20))
         guardian.tap()
-        fill(app.secureTextFields["unlock-password"], password, in: app)
-        app.buttons["Unlock"].tap()
+        unlockGuardian(password, in: app)
         // The home form remains behind the Guardian sheet. Address the
         // visible settings form before scrolling; firstMatch can scroll home.
         let peerForm = app.collectionViews["guardian-settings-form"]
@@ -397,8 +396,7 @@ final class FamilyLiveUITests: XCTestCase {
         if !locked.waitForExistence(timeout: 5), guardian.isHittable { guardian.tap() }
         XCTAssertTrue(locked.waitForExistence(timeout: 10), app.debugDescription)
         if localTest && journey != .messages {
-            fill(locked, password, in: app)
-            app.buttons["Unlock"].tap()
+            unlockGuardian(password, in: app)
             if journey == .callRoute {
                 verifyRecipientCallRoute(app, contactName: contactName, address: peer.address)
             } else {
@@ -496,6 +494,24 @@ final class FamilyLiveUITests: XCTestCase {
         XCTAssertEqual(app.textFields["edit-contact-name"].value as? String, contactName)
         app.navigationBars["Edit contact"].buttons.element(boundBy: 0).tap()
         XCTAssertTrue(guardian.waitForExistence(timeout: 10))
+    }
+
+    private func unlockGuardian(_ password: String, in app: XCUIApplication) {
+        // The retained failure recording shows an incorrect password, followed
+        // by the test scrolling the still-locked form. Verify the exact dummy
+        // input using the real visibility control before submitting it.
+        let show = app.buttons["Show password"]
+        XCTAssertTrue(show.waitForExistence(timeout: 10), app.debugDescription)
+        show.tap()
+        let field = app.textFields["unlock-password"]
+        fill(field, password, in: app)
+        XCTAssertEqual(field.value as? String, password, app.debugDescription)
+        app.buttons["Hide password"].tap()
+        XCTAssertTrue(app.secureTextFields["unlock-password"].exists)
+        let unlock = app.buttons["Unlock"]
+        unlock.tap()
+        XCTAssertTrue(unlock.waitForNonExistence(timeout: 15), app.debugDescription)
+        XCTAssertFalse(app.secureTextFields["unlock-password"].exists)
     }
 
     private func finishTyping(_ identifier: String, in app: XCUIApplication) {
