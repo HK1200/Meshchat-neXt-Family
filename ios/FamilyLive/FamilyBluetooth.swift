@@ -58,6 +58,20 @@ final class FamilyBluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDel
         return result
     }
 
+    /// Keep guardian recovery instructions specific to the system's actual state.
+    /// This reads state only; it never scans, prompts, or changes radio selection.
+    private var availabilityError: String? {
+        switch central.state {
+        case .poweredOn: return nil
+        case .poweredOff: return "Bluetooth is off. Turn it on in Settings."
+        case .unauthorized: return "Bluetooth access is off for this app. Allow it in Settings."
+        case .unsupported: return "This device does not support Bluetooth LE radios."
+        case .resetting: return "Bluetooth is restarting. Saved radios will retry."
+        case .unknown: return "Bluetooth is starting. Saved radios will retry."
+        @unknown default: return "Bluetooth is unavailable. Check Bluetooth in Settings."
+        }
+    }
+
     private func perform(_ request: [String: Any]) -> [String: Any] {
         let operation = request["operation"] as? String ?? ""
         if operation == "devices" {
@@ -66,7 +80,7 @@ final class FamilyBluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDel
             }]
         }
         if operation == "scan" {
-            guard central.state == .poweredOn else { return ["error": "Enable Bluetooth and allow radio access in the system prompt"] }
+            guard central.state == .poweredOn else { return ["error": availabilityError ?? "Bluetooth is starting. Try again shortly."] }
             central.scanForPeripherals(withServices: [service])
             queue.asyncAfter(deadline: .now() + 8) { self.central.stopScan() }
             return ["ok": true]
@@ -75,7 +89,7 @@ final class FamilyBluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDel
             return ["error": "Select a Bluetooth radio"]
         }
         if operation == "open" {
-            guard central.state == .poweredOn else { return ["error": "Bluetooth is unavailable"] }
+            guard central.state == .poweredOn else { return ["error": availabilityError ?? "Bluetooth is starting. Try again shortly."] }
             guard sessions[id] == nil else { return ["error": "Radio is already in use"] }
             guard let peripheral = devices[id] ?? central.retrievePeripherals(withIdentifiers: [id]).first else {
                 return ["error": "Radio was not found. Scan again nearby."]
@@ -210,7 +224,7 @@ final class FamilyBluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDel
 
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         if central.state != .poweredOn {
-            for session in sessions.values { fail(session, "Bluetooth is unavailable") }
+            for session in sessions.values { fail(session, availabilityError ?? "Bluetooth is starting. Try again shortly.") }
         }
     }
 
