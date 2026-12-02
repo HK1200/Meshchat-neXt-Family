@@ -66,7 +66,7 @@ _mailbox_lock=threading.Lock()
 _mailbox_tcp_session=None
 
 def _save():
-    p=_root/'state.json';tmp=p.with_suffix('.tmp');tmp.write_text(json.dumps(_state));os.chmod(tmp,0o600);tmp.replace(p)
+    p=_root/'state.json';tmp=p.with_suffix('.tmp');tmp.write_text(json.dumps(_state),encoding='utf-8');os.chmod(tmp,0o600);tmp.replace(p)
 
 def initialize(folder,*,tcp_only=False,ios_voice=False, store_build=False):
     global _rooms_enabled
@@ -79,7 +79,7 @@ def initialize(folder,*,tcp_only=False,ios_voice=False, store_build=False):
         _root=Path(folder);_root.mkdir(parents=True,exist_ok=True)
         p=_root/'state.json'
         existing=p.exists()
-        _state=json.loads(p.read_text()) if existing else {'contacts':[],'messages':[],'peer':{'host':'rmap.world','port':4343,'enabled':False}}
+        _state=json.loads(p.read_text(encoding='utf-8')) if existing else {'contacts':[],'messages':[],'peer':{'host':'rmap.world','port':4343,'enabled':False}}
         migrate_tcp = 'tcpPeers' not in _state
         if migrate_tcp:
             _set_tcp_peers(_legacy_tcp_peers(_state['peer']))

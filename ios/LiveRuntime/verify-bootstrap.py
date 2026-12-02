@@ -26,8 +26,10 @@ class BootstrapTests(unittest.TestCase):
         driver.write_text('''#include "FamilyRuntime.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <locale.h>
 int main(int argc, char **argv) {
     if (argc != 4) return 2;
+    setlocale(LC_ALL, "C");
     int first = family_runtime_start(argv[1], argv[2], argv[3]);
     int second = family_runtime_start(argv[1], argv[2], argv[3]);
     printf("first=%d\\nsecond=%d\\nerror=%s\\n", first, second, family_runtime_startup_error());
@@ -62,12 +64,14 @@ int main(int argc, char **argv) {
     def tearDownClass(cls):
         cls.folder.cleanup()
 
-    def bootstrap(self, name, body):
+    def bootstrap(self, name, body, *, files=None):
         modules = self.work/name
         modules.mkdir()
         (modules/'family_backend.py').write_text(body)
         state = modules/'state'
         state.mkdir()
+        for filename, data in (files or {}).items():
+            (state/filename).write_text(data, encoding='utf-8')
         result = subprocess.run([str(self.binary), sys.base_prefix, str(modules), str(state)],
                                 capture_output=True, text=True, timeout=20, check=True)
         values = dict(line.split('=', 1) for line in result.stdout.splitlines() if '=' in line)
@@ -127,6 +131,24 @@ def voice_pull(*args): return None
         self.assertIn('ValueError: private-request-value', stderr)
         self.assertEqual(json.loads(values['response2']), {'recovered': True})
         self.assertEqual(values['request_error2'], '')
+
+    def test_utf8_state_loads_in_the_actual_c_locale_runtime(self):
+        expected = 'Família 家族 🌲'
+        values, stderr = self.bootstrap('utf8-state', """import json, sys
+from pathlib import Path
+name = None
+def initialize(path, **options):
+    global name
+    name = json.loads((Path(path)/'fixture.json').read_text())['name']
+    return object()
+def request(value): return json.dumps({'name': name, 'utf8_mode': sys.flags.utf8_mode})
+def voice_push(*args): return None
+def voice_pull(*args): return None
+""", files={'fixture.json': json.dumps({'name': expected}, ensure_ascii=False)})
+        self.assertEqual(values['first'], '1', values['error'])
+        self.assertEqual(values['second'], '1')
+        self.assertEqual(json.loads(values['response']), {'name': expected, 'utf8_mode': 1})
+        self.assertEqual(stderr, '')
 
     def test_missing_request_handler_cannot_masquerade_as_ready(self):
         values, stderr = self.bootstrap('missing-handler', '''def initialize(path, **options): return object()

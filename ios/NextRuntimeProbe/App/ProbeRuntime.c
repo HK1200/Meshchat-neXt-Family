@@ -265,13 +265,22 @@ void next_probe_run(const char *home, const char *modules, const char *ready_fil
     if (PyImport_AppendInittab("_next_voice", init_voice) != 0) return;
     if (PyImport_AppendInittab("_next_location", init_location) != 0) return;
     if (PyImport_AppendInittab("_next_lifecycle", init_lifecycle) != 0) return;
+    /* Match native iOS strings even when a worker starts in the C locale. */
+    PyPreConfig preconfig;
+    PyPreConfig_InitIsolatedConfig(&preconfig);
+    preconfig.utf8_mode = 1;
+    PyStatus status = Py_PreInitialize(&preconfig);
+    if (PyStatus_Exception(status)) {
+        fprintf(stderr, "Could not prepare UTF-8 text handling\n");
+        return;
+    }
     PyConfig config;
     PyConfig_InitIsolatedConfig(&config);
     config.install_signal_handlers = 0;
     config.site_import = 0;
     config.write_bytecode = 0;
     config.module_search_paths_set = 1;
-    PyStatus status = PyConfig_SetBytesString(&config, &config.home, home);
+    status = PyConfig_SetBytesString(&config, &config.home, home);
     if (!PyStatus_Exception(status)) status = append_bundle_path(&config, home, "lib/python3.14");
     if (!PyStatus_Exception(status)) status = append_bundle_path(&config, home, "lib/python3.14/lib-dynload");
     if (!PyStatus_Exception(status)) status = append_bundle_path(&config, modules, ".");

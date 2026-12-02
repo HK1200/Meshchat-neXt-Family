@@ -209,13 +209,22 @@ bool family_runtime_start(const char *python_home, const char *modules, const ch
     /* Keep Python's normal broken-pipe behavior without installing its other signal handlers. */
     if (signal(SIGPIPE, SIG_IGN) == SIG_ERR) return false;
 
+    /* iOS can start a background worker in the C locale. Keep default text
+       I/O UTF-8 so saved nicknames, settings and third-party files round-trip. */
+    PyPreConfig preconfig;
+    PyPreConfig_InitIsolatedConfig(&preconfig);
+    preconfig.utf8_mode = 1;
+    PyStatus status = Py_PreInitialize(&preconfig);
+    if (PyStatus_Exception(status)) {
+        snprintf(startup_error, sizeof(startup_error), "Family could not prepare text handling. Close the app completely and reopen it.");
+        return false;
+    }
     PyConfig config;
     PyConfig_InitIsolatedConfig(&config);
     config.install_signal_handlers = 0;
     config.site_import = 0;
     config.write_bytecode = 0;
 
-    PyStatus status = PyStatus_Ok();
     if (python_home) status = PyConfig_SetBytesString(&config, &config.home, python_home);
 #if defined(TARGET_OS_IOS) && TARGET_OS_IOS
     if (!python_home) status = PyStatus_Error("Missing bundled Python home");
