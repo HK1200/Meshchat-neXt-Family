@@ -15,6 +15,7 @@ class PCMPlaybackBuffer:
         self.pcm = bytearray()
         self.underruns = 0
         self.dropped_bytes = 0
+        self.profile_reprimes = 0
         self.clear()
 
     def clear(self, *, reset_counters=True):
@@ -28,6 +29,7 @@ class PCMPlaybackBuffer:
         if reset_counters:
             self.underruns = 0
             self.dropped_bytes = 0
+            self.profile_reprimes = 0
 
     @classmethod
     def _large_frame_ms(cls, length):
@@ -42,6 +44,12 @@ class PCMPlaybackBuffer:
             return False
         frame_ms = self._large_frame_ms(len(pcm))
         if frame_ms != self.frame_ms:
+            if frame_ms > self.frame_ms and self.playing:
+                # A short-frame stream has no reserve for a newly selected
+                # long-frame profile. Prime once at that transition, rather
+                # than waiting for its first audible underrun to recover.
+                self.playing = False
+                self.profile_reprimes += 1
             self.frame_ms = frame_ms
             self.start_delay_ms = frame_ms * 3 // 5
             self.capacity_bytes = min(self.MAX_CAPACITY,

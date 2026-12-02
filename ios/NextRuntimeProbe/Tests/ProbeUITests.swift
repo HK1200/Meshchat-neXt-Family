@@ -65,15 +65,17 @@ final class ProbeUITests: XCTestCase {
         let own = app.staticTexts["my-lxmf-address"].label
         let connectionControl = app.buttons["tcp-connections"]
         XCTAssertEqual(connectionControl.label, "TCP connections")
+        let headerViewport = app.frame
         for identifier in ["next-message-alerts", "next-rnode-settings", "next-meshcore-settings",
                            "next-calling-menu", "tcp-connections", "next-mailbox-settings",
                            "next-location-settings", "show-my-contact-qr", "share-my-lxmf-address"] {
             let control = app.buttons[identifier]
             XCTAssertTrue(control.exists && control.isHittable, identifier)
-            XCTAssertGreaterThanOrEqual(control.frame.width, 44, identifier)
-            XCTAssertGreaterThanOrEqual(control.frame.height, 44, identifier)
-            XCTAssertGreaterThanOrEqual(control.frame.minX, app.frame.minX, identifier)
-            XCTAssertLessThanOrEqual(control.frame.maxX, app.frame.maxX, identifier)
+            let headerFrame = control.frame
+            XCTAssertGreaterThanOrEqual(headerFrame.width, 44, identifier)
+            XCTAssertGreaterThanOrEqual(headerFrame.height, 44, identifier)
+            XCTAssertGreaterThanOrEqual(headerFrame.minX, headerViewport.minX, identifier)
+            XCTAssertLessThanOrEqual(headerFrame.maxX, headerViewport.maxX, identifier)
         }
         // This is a full-display diagnostic, not an element snapshot. Capture
         // through the system service without asking WebKit's app to snapshot.

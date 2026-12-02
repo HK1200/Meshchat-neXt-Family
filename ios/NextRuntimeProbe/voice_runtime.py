@@ -601,7 +601,8 @@ class ReticulumVoice:
             pcm = dict(pcm_capture_bytes=self.capture_bytes, pcm_received_bytes=self.received_bytes,
                        pcm_played_bytes=self.played_bytes, playback_queued_bytes=len(self.received),
                        playback_pull_calls=self.pull_calls, playback_empty_pulls=self.empty_pulls,
-                       playback_underruns=self.playback.underruns, playback_start_delay_ms=self.playback.start_delay_ms,
+                       playback_underruns=self.playback.underruns, playback_profile_reprimes=self.playback.profile_reprimes,
+                       playback_start_delay_ms=self.playback.start_delay_ms,
                        playback_capacity_bytes=self.playback.capacity_bytes)
         phone = self.engine.manager.telephone if self.engine else None
         active = None

@@ -93,3 +93,23 @@ def test_clear_rejects_old_audio_and_deadlines_while_optionally_retaining_health
     queue.clear()
     assert queue.dropped_bytes == queue.underruns == 0
     assert queue.ready_at is None and not queue.playing
+
+
+def test_switching_a_playing_stream_to_larger_frames_applies_its_jitter_reserve():
+    now = [0.0]
+    queue = PCMPlaybackBuffer(minimum_start_ms=60, clock=lambda: now[0])
+    short = b"\x11\x22" * 2_880
+    large = b"\x33\x44" * 19_200
+    queue.append(short)
+    assert queue.pull() == short[:1920]
+    assert queue.playing
+    now[0] = .02
+    queue.append(large)
+    assert queue.pull() == b"", "An already-playing stream must apply the newly needed reserve"
+    now[0] = .259
+    assert queue.pull() == b""
+    now[0] = .261
+    assert queue.pull() == short[1920:3840]
+    assert bytes(queue.pcm) == short[3840:] + large
+    assert queue.profile_reprimes == 1
+    assert queue.dropped_bytes == queue.underruns == 0
