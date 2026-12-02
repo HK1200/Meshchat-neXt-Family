@@ -28,8 +28,32 @@ static char request_error[256];
 const char *family_runtime_startup_error(void) { return startup_error; }
 const char *family_runtime_request_error(void) { return request_error; }
 
+/* The app bundles Python 3.14; host audio/bridge checks also compile on 3.11.
+   Keep the same owned-exception/traceback semantics on both C APIs. */
+static PyObject *take_python_error(void) {
+#if PY_VERSION_HEX >= 0x030C0000
+    return PyErr_GetRaisedException();
+#else
+    PyObject *type = NULL, *value = NULL, *traceback = NULL;
+    PyErr_Fetch(&type, &value, &traceback);
+    if (type) PyErr_NormalizeException(&type, &value, &traceback);
+    if (value && traceback) PyException_SetTraceback(value, traceback);
+    Py_XDECREF(type);
+    Py_XDECREF(traceback);
+    return value;
+#endif
+}
+
+static void restore_python_error(PyObject *error) {
+#if PY_VERSION_HEX >= 0x030C0000
+    PyErr_SetRaisedException(error);
+#else
+    PyErr_Restore(Py_NewRef((PyObject *)Py_TYPE(error)), error, PyException_GetTraceback(error));
+#endif
+}
+
 static void python_bridge_failure(char *summary, size_t capacity, const char *phase, const char *fallback, const char *recovery) {
-    PyObject *error = PyErr_GetRaisedException();
+    PyObject *error = take_python_error();
     const char *kind = error ? Py_TYPE(error)->tp_name : fallback;
     char next[256];
     /* Values/private configuration stay out of the visible error. Preserve
@@ -39,7 +63,7 @@ static void python_bridge_failure(char *summary, size_t capacity, const char *ph
     snprintf(summary, capacity, "%s", next);
     if (error) {
         if (changed) {
-            PyErr_SetRaisedException(error);
+            restore_python_error(error);
             PyErr_PrintEx(0);
         } else { Py_DECREF(error); }
     }

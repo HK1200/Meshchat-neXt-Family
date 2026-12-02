@@ -12,16 +12,20 @@ permissions:
 
 jobs:
   native-bootstrap:
-    name: iOS native bootstrap recovery
+    name: iOS native bootstrap recovery / Python ${{ matrix.python }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"]
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
-          python-version: "3.14"
+          python-version: ${{ matrix.python }}
       - name: Compile the real runtime and verify separate bootstrap processes
         run: python ios/LiveRuntime/verify-bootstrap.py
 

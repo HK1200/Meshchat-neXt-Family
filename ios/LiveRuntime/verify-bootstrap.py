@@ -16,8 +16,8 @@ ROOT = HERE.parents[1]
 class BootstrapTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        if sys.version_info < (3, 12):
-            raise RuntimeError('Use Python 3.12+ for the bundled-runtime C API checks')
+        if sys.version_info < (3, 11):
+            raise RuntimeError('Use Python 3.11+ for the runtime C API checks')
         base = ROOT/'temp-tests'
         base.mkdir(exist_ok=True)
         cls.folder = tempfile.TemporaryDirectory(prefix='native-bootstrap-', dir=base)
