@@ -22,7 +22,7 @@ class VoicePlaybackBuffer(PCMPlaybackBuffer):
  """The existing 120 ms Family reserve, paced by the native audio clock."""
 
  def __init__(self):
-  super().__init__(minimum_start_ms=120)
+  super().__init__(minimum_start_ms=120, native_prefetch=sys.platform == "ios")
 
 
 def check_default_codec(profiles):

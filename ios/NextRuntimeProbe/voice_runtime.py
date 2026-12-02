@@ -163,7 +163,7 @@ class ReticulumVoice:
         self.task = None
         self.ending = None
         self.pcm_lock = threading.RLock()
-        self.playback = PCMPlaybackBuffer(minimum_start_ms=60, clock=lambda: self.clock())
+        self.playback = PCMPlaybackBuffer(minimum_start_ms=60, native_prefetch=True, clock=lambda: self.clock())
         self.received = self.playback.pcm
         self.pcm_call = ""
         self.pcm_ready = False

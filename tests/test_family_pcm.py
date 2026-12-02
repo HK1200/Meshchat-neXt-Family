@@ -113,3 +113,71 @@ def test_switching_a_playing_stream_to_larger_frames_applies_its_jitter_reserve(
     assert bytes(queue.pcm) == short[3840:] + large
     assert queue.profile_reprimes == 1
     assert queue.dropped_bytes == queue.underruns == 0
+
+
+def test_native_prefetch_bridges_a_late_frame_without_restarting_playback():
+    import heapq
+
+    def replay(native_prefetch):
+        now = [0.0]
+        queue = PCMPlaybackBuffer(minimum_start_ms=60, native_prefetch=native_prefetch, clock=lambda: now[0])
+        arrivals = [0.0, .4, 1.0] + [1.2 + .4 * index for index in range(15)]
+        leases = []
+        index = played = incoming = 0
+        for tick in range(680):
+            now[0] = tick * .01
+            while index < len(arrivals) and arrivals[index] <= now[0] + 1e-7:
+                # The standard decoder can shorten a 400 ms frame by five
+                # samples; the final partial chunk joins the next packet.
+                assert queue.append(b"\x12\x34" * 19_195)
+                incoming += 38_390
+                index += 1
+            while leases and leases[0] <= now[0] + 1e-7:
+                heapq.heappop(leases)
+            while len(leases) < 3:
+                chunk = queue.pull()
+                if not chunk:
+                    break
+                assert chunk == b"\x12\x34" * 960
+                played += len(chunk)
+                heapq.heappush(leases, max(now[0], max(leases, default=now[0])) + .02)
+            assert len(queue.pcm) <= queue.capacity_bytes <= 76_800
+            assert incoming == played + len(queue.pcm) + queue.dropped_bytes
+        return queue
+
+    # The same 600 ms interarrival fits the 240 ms jitter reserve. The native
+    # consumer asks ahead while its last two buffers are still playing.
+    assert replay(False).underruns > 0
+    corrected = replay(True)
+    assert corrected.underruns == corrected.dropped_bytes == 0
+    assert corrected.start_delay_ms == 240, "Do not add latency to mask prefetch"
+
+
+def test_native_prefetch_still_reprimes_after_a_real_hardware_gap():
+    now = [0.0]
+    queue = PCMPlaybackBuffer(minimum_start_ms=60, native_prefetch=True, clock=lambda: now[0])
+    queue.append(b"\x23\x45" * 19_200)
+    now[0] = .24
+    for _ in range(20):
+        assert len(queue.pull()) == 1_920
+    assert queue.pull() == b"" and queue.playing and queue.underruns == 0
+    now[0] = .301  # Never pretend more than three native chunks are queued.
+    assert queue.pull() == b"" and not queue.playing and queue.underruns == 1
+    queue.append(b"\x23\x45" * 19_200)
+    assert queue.pull() == b""
+    now[0] += .241
+    assert queue.pull() == b"\x23\x45" * 960
+    assert queue.underruns == 1
+
+
+def test_clear_removes_the_native_prefetch_deadline_from_a_retired_call():
+    now = [0.0]
+    queue = PCMPlaybackBuffer(minimum_start_ms=60, native_prefetch=True, clock=lambda: now[0])
+    queue.append(b"\x11\x22" * 2_880)
+    assert queue.pull()
+    assert queue.played_through is not None
+    queue.clear(reset_counters=False)
+    assert queue.played_through is None and queue.pull() == b""
+    queue.append(b"\x33\x44" * 2_880)
+    assert queue.pull() == b"\x33\x44" * 960
+    assert queue.start_delay_ms == 0

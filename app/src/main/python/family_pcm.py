@@ -9,9 +9,12 @@ class PCMPlaybackBuffer:
     DEFAULT_CAPACITY = 500 * BYTES_PER_MS
     MAX_CAPACITY = 800 * BYTES_PER_MS
 
-    def __init__(self, *, minimum_start_ms=120, clock=time.monotonic):
+    def __init__(self, *, minimum_start_ms=120, native_prefetch=False, clock=time.monotonic):
         self.minimum_start_bytes = minimum_start_ms * self.BYTES_PER_MS
         self.clock = clock
+        # iOS leases three 20 ms native buffers. Asking for the next chunk
+        # before those buffers finish must not reset the jitter reserve.
+        self.prefetch_seconds = .060 if native_prefetch else 0.0
         self.pcm = bytearray()
         self.underruns = 0
         self.dropped_bytes = 0
@@ -26,6 +29,7 @@ class PCMPlaybackBuffer:
         self.start_delay_ms = 0
         self.capacity_bytes = self.DEFAULT_CAPACITY
         self.ready_at = None
+        self.played_through = None
         if reset_counters:
             self.underruns = 0
             self.dropped_bytes = 0
@@ -76,10 +80,16 @@ class PCMPlaybackBuffer:
                 return b""
             self.playing = True
         if len(self.pcm) < self.CHUNK:
+            if self.played_through is not None and self.clock() < self.played_through:
+                return b""
             self.playing = False
             self.ready_at = None
             self.underruns += 1
             return b""
         result = bytes(self.pcm[:self.CHUNK])
         del self.pcm[:self.CHUNK]
+        if self.prefetch_seconds:
+            now = self.clock()
+            self.played_through = min(now + self.prefetch_seconds,
+                                      max(now, self.played_through or now) + .020)
         return result
