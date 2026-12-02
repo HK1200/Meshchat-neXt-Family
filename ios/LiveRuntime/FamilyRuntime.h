@@ -26,6 +26,10 @@ void family_runtime_set_inbox_changed(FamilyInboxChanged callback);
 /* Start once before serving requests. NULL python_home uses the default stdlib. */
 bool family_runtime_start(const char *python_home, const char *modules, const char *state);
 
+/* Borrowed UTF-8 startup summary. Contains the exception type, never its value. */
+const char *family_runtime_startup_error(void);
+const char *family_runtime_request_error(void);
+
 /* Returns owned UTF-8 JSON, or NULL on a bridge failure. Free with free(). */
 char *family_runtime_request(const char *json);
 

@@ -321,16 +321,29 @@ actor FamilyClient {
                 return strdup(FamilyBluetooth.shared.request(String(cString: request)))
             }
             started = family_runtime_start(home, modules, folder.path)
-            guard started else { throw BridgeError.unavailable }
+            guard started else {
+                let detail = family_runtime_startup_error().map { String(cString: $0) } ?? ""
+                throw BridgeError.startup(detail.isEmpty ? "The embedded Reticulum runtime could not start." : detail)
+            }
         }
-        guard let response = family_runtime_request(json) else { throw BridgeError.unavailable }
+        guard let response = family_runtime_request(json) else {
+            let detail = family_runtime_request_error().map { String(cString: $0) } ?? ""
+            throw BridgeError.request(detail.isEmpty ? "Family could not complete this request. Please try again." : detail)
+        }
         defer { free(response) }
         return try JSONDecoder().decode(FamilyReply.self, from: Data(String(cString: response).utf8))
     }
 
     private enum BridgeError: LocalizedError {
         case unavailable
+        case startup(String)
+        case request(String)
 
-        var errorDescription: String? { "The embedded Reticulum runtime could not start." }
+        var errorDescription: String? {
+            switch self {
+            case .unavailable: "The embedded Reticulum runtime is unavailable. Close Family completely and reopen it."
+            case .startup(let detail), .request(let detail): detail
+            }
+        }
     }
 }

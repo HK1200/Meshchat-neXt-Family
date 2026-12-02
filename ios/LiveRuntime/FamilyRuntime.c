@@ -22,6 +22,28 @@
 static PyObject *request_handler;
 static PyObject *voice_push;
 static PyObject *voice_pull;
+static char startup_error[256];
+static char request_error[256];
+
+const char *family_runtime_startup_error(void) { return startup_error; }
+const char *family_runtime_request_error(void) { return request_error; }
+
+static void python_bridge_failure(char *summary, size_t capacity, const char *phase, const char *fallback, const char *recovery) {
+    PyObject *error = PyErr_GetRaisedException();
+    const char *kind = error ? Py_TYPE(error)->tp_name : fallback;
+    char next[256];
+    /* Values/private configuration stay out of the visible error. Preserve
+       the original exception in the process console once per failure type. */
+    snprintf(next, sizeof(next), "%s failed (%s). %s", phase, kind, recovery);
+    bool changed = strcmp(summary, next) != 0;
+    snprintf(summary, capacity, "%s", next);
+    if (error) {
+        if (changed) {
+            PyErr_SetRaisedException(error);
+            PyErr_PrintEx(0);
+        } else { Py_DECREF(error); }
+    }
+}
 
 static FamilyHTTPSPost https_post;
 
@@ -146,7 +168,14 @@ static PyStatus append_path(PyConfig *config, const char *home, const char *suff
 #endif
 
 bool family_runtime_start(const char *python_home, const char *modules, const char *state) {
-    if (!modules || !state || Py_IsInitialized()) return false;
+    if (!modules || !state) {
+        snprintf(startup_error, sizeof(startup_error), "Family's runtime configuration is unavailable. Reopen the app.");
+        return false;
+    }
+    /* Reattach to an already-ready process; never initialize a second VM or
+       reuse a partially failed bootstrap. Its original error remains intact. */
+    if (Py_IsInitialized()) return request_handler != NULL;
+    startup_error[0] = '\0';
     if (PyImport_AppendInittab("_family_native_calls", init_call_wake) != 0) return false;
     if (https_post && PyImport_AppendInittab("_family_native_https", init_https) != 0) return false;
     if (inbox_changed && PyImport_AppendInittab("_family_native_events", init_inbox) != 0) return false;
@@ -172,7 +201,11 @@ bool family_runtime_start(const char *python_home, const char *modules, const ch
 #endif
     if (!PyStatus_Exception(status)) status = Py_InitializeFromConfig(&config);
     PyConfig_Clear(&config);
-    if (PyStatus_Exception(status)) return false;
+    if (PyStatus_Exception(status)) {
+        snprintf(startup_error, sizeof(startup_error), "Family's bundled Python runtime could not start. Reopen the app.");
+        fprintf(stderr, "Family Python initialization failed: %s\n", status.err_msg ? status.err_msg : "unknown error");
+        return false;
+    }
 
     PyObject *path = PyUnicode_DecodeFSDefault(modules);
     PyObject *sys_path = PySys_GetObject("path");
@@ -209,6 +242,7 @@ bool family_runtime_start(const char *python_home, const char *modules, const ch
             Py_XDECREF(handler);
         }
     }
+    if (!request_handler) python_bridge_failure(startup_error, sizeof(startup_error), "Reticulum startup", "Missing request handler", "Close Family completely and reopen it.");
     Py_XDECREF(result);
     Py_XDECREF(options);
     Py_XDECREF(args);
@@ -237,6 +271,8 @@ char *family_runtime_request(const char *json) {
             if (copy) memcpy(copy, utf8, (size_t)size + 1);
         }
     }
+    if (copy) request_error[0] = '\0';
+    else python_bridge_failure(request_error, sizeof(request_error), "Family request", "Invalid response", "Please try again.");
     Py_XDECREF(result);
     Py_XDECREF(input);
     PyErr_Clear();
