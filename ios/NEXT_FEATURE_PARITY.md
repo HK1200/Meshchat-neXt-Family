@@ -1,6 +1,6 @@
 # neXt iOS completion status
 
-## Current device and qualification status — December 1, 2026
+## Current device and qualification status — December 2, 2026 (UTC)
 
 The separate physical iPad neXt preview is **481.3 / 0.1.29**, a local audio
 experiment with runtime source `1c997c1` and the previously qualified native
@@ -11,6 +11,20 @@ Actual signed text, a 75,000-byte file and a synthetic photo passed in both
 directions, survived a full process restart and were followed by a fresh signed
 reply. A transient USB metadata-read failure during the first restart attempt
 was retained; the bounded retry preserved the expected-process check and passed.
+
+Fresh signed text and 8,192-byte attachments passed separately through
+**WashMesh 7242, Chicago 4242 and RMAP 4343**, with the iPad's recorded route
+matching the tested provider. The first RMAP attempt received the outbound
+message but timed out on return; the original negative result is retained.
+A fresh RMAP retry passed both directions without a manual announce. These
+bounded successes do not establish uninterrupted provider availability.
+
+A private actual-iPad TCP interruption test also passed: the saved peer stayed
+enabled while its Mint service was stopped, then automatically reconnected in
+about five seconds after the service returned. The queued signed message,
+75,000-byte file and synthetic photo arrived without an app restart or peer
+edit. All temporary contacts and peers were removed afterward. This is not a
+locked-screen or cellular-handover qualification.
 
 The native baseline passed all **281 cases per device** in
 [run 46161044619](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46161044619).
@@ -45,24 +59,28 @@ not prove that public peers caused the earlier pauses. Numeric-only sender
 diagnostics in neXt `9301ab8` add a way to compare input gaps and processing
 time without retaining audio; actual sender qualification is still pending.
 
-The QR lifecycle repair passed all six new native cases, alongside the other
-272 native cases on iPhone. That attempt's interface phase failed at a
-diagnostic screenshot; the iPad runner failed before initializing its first
-UI case. Neither failure proves the QR behavior passed. All four unsigned
-archives for `f660192` passed. Its iPad interface attempt in
-[run 46775108612](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46775108612)
-failed before opening the QR: the retained recording shows startup and then the
-loading interface while the readiness query times out. The follow-up moves the
-loading indicator into the native header, leaving the web surface uncovered,
-and waits on that native label before checking the exact ready value. Its
-**291-case** native/UI qualification still needs Xcode; every QR decoding,
-restart and signed-message assertion is retained.
+Source `63a9c69` passed all **291 cases on iPhone** in
+[run 46783539478](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46783539478):
+278 native cases and all thirteen interface journeys, including displayed QR
+decoding, restart and signed messaging. The iPad job remains pending. The
+loading indicator now stays in the native header, leaving the web surface
+uncovered; the test waits for that label to disappear before checking the
+exact ready value. The previous failed recordings remain retained.
+
+All four unsigned device/production archives for the same source passed.
+The **495.1** neXt artifacts match all 54 first-party runtime modules and pass
+all 90 native framework/resource seal checks. They have not replaced the
+physical iPad's local 481.3 audio experiment. Full iPad simulator qualification
+and signed hardware upgrade checks remain necessary.
 
 The public desktop/Android neXt release remains **0.1.29** across supported
-platforms, with Family **0.6.31**. neXt source `f3fc75a`'s dependency and
-package-runner repairs passed CI, Security, Android and the complete Windows/macOS native
-matrix. The compatible tar 7.x build dependency still has an open advisory;
-[its current asynchronous consumer assessment](https://github.com/HK1200/Meshchat-neXt/blob/main/SECURITY.md#build-dependency-assessment-node-tar)
+platforms, with Family **0.6.31**. The next candidates are neXt **0.1.30** and
+Family **0.6.32**. neXt's main CI, Security, Android and Scorecard checks passed;
+its coordinated tagged build is still running. GitHub produced its Android
+APK with the existing release certificate, and the API 36 emulator smoke check
+passed. No public updater feed has changed. The compatible tar 7.x build
+dependency still has an open advisory;
+[its asynchronous consumer assessment](https://github.com/HK1200/Meshchat-neXt/blob/main/SECURITY.md#build-dependency-assessment-node-tar)
 is not a claim that the dependency is fully patched.
 
 Play Console reports twelve continuously opted-in testers and eight completed

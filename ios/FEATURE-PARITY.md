@@ -1,55 +1,58 @@
 # Family iOS / Android parity audit
 
-## Current device and qualification status — December 1, 2026
+## Current device and qualification status — December 2, 2026 (UTC)
 
 Regular Family **47.6** and the separate Family Mailbox Test **453.1** remain
 installed on the physical iPad. The test app's personal signing profile was
 renewed through December 8 with its existing certificate. All thirteen saved
-test-app files remained byte-identical during renewal; subsequent read-only
-checks confirmed unchanged settings, preferences and identity in both Family
-installs. Regular Family was not replaced or reset. Apple enrollment remains
-on hold.
+test-app files remained byte-identical during renewal. Subsequent checks
+confirmed unchanged settings, preferences and identity in both Family installs.
+Regular Family was not replaced or reset. Apple enrollment remains on hold.
 
-The complete pinned-dependency backend suite passed **999 tests**, with eight
-skips and three subtests. The shared Android/iOS repair `4a4f37b` makes repeated
-connection notices idempotent for the same still-approved call. Regression
-checks preserve buffered audio and still reject revoked or different callers.
-The shared playback queue also has a bounded reserve for long codec frames and
-re-primes when changing to a longer profile. The published **0.6.31** APK does
-not yet include these repairs; a subsequent signed release still needs its
-build and upgrade checks. This does not establish clean hardware audio.
+The **0.6.32** Android candidates are built and signed with Family's existing
+release key. All **101** packaged first-party Python modules match source
+`0fc748a`; the GitHub APK, Play test APK and Play bundle contain identical runtime
+assets and native libraries. All **140** nested native ELF payloads pass their
+page-layout checks, and the packaged Expat bytes match the pinned security
+backport. CI passed **999 tests**, with eight skips and three subtests. Security
+and Scorecard passed. The signed device upgrade checks are still pending;
+**0.6.31 remains the public release** and no update feed has been advanced.
 
-Radio restoration, bounded attachment preparation and playback ordering are
-implemented, but complete current-source native/UI qualification remains open.
-The Intel follow-up passed all 85 native cases and the automatic-call UI case on
-iPhone; its messaging journey caught a missing final typed character, and two
-longer guardian journeys exceeded their deadlines. The original failures and
-persistence assertions are retained. Source `3314e92` avoids publishing identical
-decoded status snapshots every second while retaining every reconciliation
-step. Four native checks cover unchanged heartbeats, contact/location revocation,
-new messages, call transitions, connection epochs and battery changes. Full
-qualification in [run 46768213116](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46768213116)
-passed every one of the 89 native cases and four interface journeys on iPhone.
-The iPad remains pending. The newer complete run, including an exact-name wait
-for keyboard input, is [46775113311](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46775113311).
-Neither pending result is a demonstrated fix for every simulator failure.
+The shared repair preserves audio when the same approved call reports another
+connection notice. The bounded playback reserve handles longer codec frames
+and re-primes when switching to a longer profile. Twelve private encrypted
+Opus/Codec2 tone checks passed, and a silence-only negative control failed as
+intended. These results do not establish clean hardware audio; the separate
+neXt physical comparison still shows intermittent sender-side packet gaps.
 
-Both listing formats now have original opaque captures that were visually
-reviewed without changing their pixels. The iPhone capture job passed 85 native
-and two UI cases in [run 46757720602](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46757720602).
-The earlier iPad capture job separately passed the same 87 checks in
-[run 46738345509](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46738345509).
-The newer iPad attempt failed during later UI control/restart checks; the
-combined run is not qualified. No screenshot, archive or listing has been
-uploaded to Apple.
+Source `63a9c69` passed every **89 native cases and four interface journeys** on
+iPhone in [run 46786626708](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46786626708).
+The iPad journey failed while querying an offscreen Guardian connection row;
+the retained hierarchy already showed an active TCP connection on home.
+Repair `ff0ca90` reveals that virtualized row before the unchanged connection
+assertion. The complete **0.6.32** follow-up is
+[46789897253](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46789897253).
+It must pass before both-device UI qualification is claimed.
 
-All four unsigned device/production archives for source `f660192` passed. The
-earlier downloaded **483.1** candidates also passed native code/resource
-integrity and exact-source runtime checks, but remain uninstalled. Actual radio cold
-restoration, current-build Photos/Files gestures, remaining location
-expiry/movement and interruption checks, real suspended Apple alerts and a
-physical iPhone remain release gates. Earlier sections retain historical
-evidence; they do not replace the current status.
+All four unsigned Family/neXt device and App Store archives for `63a9c69`
+passed. The **495.1** artifacts match all 24 Family or 54 neXt first-party runtime
+modules, and each passes verification of its 90 ad-hoc native framework seals.
+The newer Family **0.6.32** archive run is
+[46789905448](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46789905448).
+These checks neither enroll an Apple account nor qualify suspended push delivery.
+
+Both listing formats have original opaque captures reviewed without changing
+their pixels. The iPhone job passed 85 native and two UI cases in
+[46757720602](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46757720602);
+the earlier iPad job separately passed the same 87 checks in
+[46738345509](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46738345509).
+The later combined capture run failed during additional iPad UI checks. No
+archive, screenshot or listing has been uploaded to Apple.
+
+Current-build Photos/Files gestures, real radio cold restoration, the remaining
+location expiry/movement and interruption checks, reliable suspended Apple
+alerts and a physical iPhone remain release gates. Earlier sections below
+retain historical evidence and do not replace this status.
 
 ## Radio restoration follow-up — historical implementation checkpoint
 
