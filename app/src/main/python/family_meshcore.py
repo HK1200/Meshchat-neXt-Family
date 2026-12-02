@@ -21,9 +21,18 @@ def validate_config(raw):
     return {'enabled':raw['enabled'],'receive':raw.get('receive',False),'transport':kind,'target':target}
 
 class FamilyMeshCore:
+    DIRECT_ROUTE_MAX_AGE = 300
+    RECEIPT_RETENTION = 300
+
     def __init__(self,state,lock,save,session_factory=None,context=None,rooms_enabled=True):
         self.state=state;self.lock=lock;self.save=save;self.context=context;self.session_factory=session_factory
         state.setdefault('meshcore',None);self.session=None;self.connected=False;self.error='';self.name='';self.model='';self.owner='';self.contacts={};self.devices=[];self.scanning=False;self.announces={};self.receive_count=0;self.receive_status='No private messages received';self.revision=0;self._acks={};self._pending={};self._subscriptions=[]
+        self._direct_routes = {}
+        self._direct_retries = {}
+        self._receipt_history = {}
+        self._ambiguous_receipts = set()
+        self._flood_tasks = set()
+        self._path_write = None
         self._advert_pending = False
         self._advert_status = ''
         self._advert_write = None
@@ -69,13 +78,19 @@ class FamilyMeshCore:
                 with self.lock:self.scanning=False
         self._submit(operation())
     async def _close(self):
+        retries = tuple(self._flood_tasks)
+        for task in retries:
+            task.cancel()
+        if retries:
+            await asyncio.gather(*retries, return_exceptions=True)
+        self._flood_tasks.clear()
         if self.rooms:self.rooms.disconnected()
         self.connected=False;self.contacts={};self.announces={};self.owner='';self.name='';self.model=''
         with self.lock:
             self._battery = None
             self._battery_attempt = None
-            pending=list(self._pending.values())
-            self._pending.clear();self._acks.clear();self._location_write=None;self._location_pending={};self.save()
+            pending=list({entry[0]: entry for entry in self._pending.values()}.values())
+            self._pending.clear();self._acks.clear();self._direct_routes.clear();self._direct_retries.clear();self._receipt_history.clear();self._ambiguous_receipts.clear();self._path_write=None;self._location_write=None;self._location_pending={};self.save()
         for mid,_,on_failure in pending:
             self._send_failed(mid,'Not confirmed · MeshCore companion disconnected',on_failure)
         for subscription in self._subscriptions:
@@ -110,6 +125,9 @@ class FamilyMeshCore:
                 await self._contacts()
                 from meshcore import EventType
                 self._subscriptions=[self.session._client.subscribe(EventType.ACK,self._ack),self.session._client.subscribe(EventType.CONTACT_MSG_RECV,lambda event:self.receive(event.payload or {}))]
+                path_event = getattr(EventType, 'PATH_UPDATE', None)
+                if path_event:
+                    self._subscriptions.append(self.session._client.subscribe(path_event, self._path_update))
                 for name in ['ADVERTISEMENT','NEW_CONTACT']:
                     event_type=getattr(EventType,name,None)
                     if event_type:self._subscriptions.append(self.session._client.subscribe(event_type,self._announce))
@@ -248,6 +266,14 @@ class FamilyMeshCore:
                 if not self.connected or not config.get('receive'):raise ValueError('Receiving is disabled')
                 return write()
             if command in [2,9,26,29] and (not self.connected or config.get('publicKey')!=self.owner):raise ValueError('Companion identity is not approved')
+            if command == 13:  # Standard companion reset_path; changes only this contact's route.
+                peer = payload[1:].hex()
+                permit = getattr(self, '_path_write', None)
+                if (len(payload) != 33 or not self.connected or config.get('publicKey') != self.owner
+                        or permit != (revision, self.owner, peer, self.session)
+                        or peer not in self.allowed() or self.contacts.get(peer, {}).get('type') != 1):
+                    raise ValueError('Private contact route reset is not approved')
+                return write()
             if command==9:
                 if len(payload)<34:raise ValueError('Invalid radio contact')
                 peer=payload[1:33].hex();kind=payload[33]
@@ -288,21 +314,176 @@ class FamilyMeshCore:
         with self.lock:
             self.announces[peer]={**self.announces.get(peer,{}),**payload,'public_key':peer}
             if len(self.announces)>200:self.announces.pop(next(iter(self.announces)))
-    def _ack(self,event):
-        code=(event.payload or {}).get('code') or (event.attributes or {}).get('code')
-        if isinstance(code,bytes):code=code.hex()
-        if not isinstance(code,str):return
+    def _path_update(self, event):
+        try:
+            peer = key((event.payload or {}).get('public_key'))
+        except ValueError:
+            return
         with self.lock:
-            self._acks[code]=time.time()
-            if len(self._acks)>256:self._acks.pop(next(iter(self._acks)))
-            if self.rooms:self.rooms.ack(code)
-            if code in getattr(self,'_location_pending',{}):
-                self._location_pending.pop(code,None);self.location_status='Private location delivered · MeshCore receipt' 
-            pending=self._pending.pop(code,None)
-            if pending:
-                mid,_,_=pending
-                row=next((m for m in self.state['messages'] if m['id']==mid),None)
-                if row:row['status']='Delivered · MeshCore receipt';row['deliveredAt']=time.time();self.save()
+            if (not self.connected or (self.state.get('meshcore') or {}).get('publicKey') != self.owner
+                    or peer not in self.allowed() or self.contacts.get(peer, {}).get('type') != 1):
+                return
+            self._direct_routes[peer] = time.monotonic()
+            if len(self._direct_routes) > 256:
+                self._direct_routes.pop(next(iter(self._direct_routes)))
+
+    def _private_context(self, mid, peer, stamp, owner, revision, session):
+        config = self.state.get('meshcore') or {}
+        row = next((m for m in self.state['messages'] if m['id'] == mid), None)
+        if (session is not self.session or revision != self.revision or owner != self.owner
+                or not self.connected or not session.is_connected or not config.get('enabled')
+                or config.get('publicKey') != owner or peer not in self.allowed()
+                or self.contacts.get(peer, {}).get('type') != 1):
+            raise ValueError('Private message approval or companion changed')
+        if (not row or row.get('service') != 'meshcore' or row.get('peer') != peer
+                or row.get('owner') != owner or row.get('meshcoreTimestamp') != stamp):
+            raise ValueError('Private message changed before retry')
+        return row
+
+    async def _reset_private_path(self, peer, revision, owner, session):
+        with self.lock:
+            config = self.state.get('meshcore') or {}
+            if (session is not self.session or revision != self.revision or owner != self.owner
+                    or not self.connected or not config.get('enabled') or config.get('publicKey') != owner
+                    or peer not in self.allowed() or self.contacts.get(peer, {}).get('type') != 1):
+                raise ValueError('Private contact route reset is not approved')
+            permit = (revision, owner, peer, session)
+            self._path_write = permit
+            self._direct_routes.pop(peer, None)
+        try:
+            from meshcore import EventType
+            result = await session._client.commands.reset_path(peer)
+            if result is None or result.type != EventType.OK:
+                raise ValueError('Companion did not confirm flood routing')
+        finally:
+            with self.lock:
+                if self._path_write is permit:
+                    self._path_write = None
+
+    def _clear_pending_message(self, mid):
+        for code, pending in list(self._pending.items()):
+            if pending[0] == mid:
+                self._pending.pop(code, None)
+                self._direct_retries.pop(code, None)
+
+    def _record_private_receipt(self, mid, peer, text, stamp, event, started, on_failure,
+                                *, prior_code=None, allow_retry=True, context=None):
+        payload = event.payload or {}
+        ack = payload.get('expected_ack')
+        if not isinstance(ack, bytes) or len(ack) != 4:
+            raise ValueError('Invalid MeshCore receipt token')
+        timeout = float(payload.get('suggested_timeout', 30000)) / 1000
+        if not math.isfinite(timeout) or not 0 <= timeout <= 86400:
+            raise ValueError('Invalid MeshCore receipt timeout')
+        code = ack.hex()
+        with self.lock:
+            owner, revision, session = context or (self.owner, self.revision, self.session)
+            row = self._private_context(mid, peer, stamp, owner, revision, session)
+            if not row or row.get('service') != 'meshcore' or row['status'].startswith(('Delivered', 'Cancelled')):
+                return
+            deadline = time.time() + min(300, max(5, timeout * 1.2))
+            binding = (mid, owner, peer, stamp, deadline + self.RECEIPT_RETENTION)
+            codes = set(filter(None, (code, prior_code)))
+            if prior_code != code and prior_code in self._ambiguous_receipts:
+                codes.discard(prior_code)
+            for token in codes:
+                previous = self._receipt_history.get(token)
+                if previous and previous[4] >= time.time() and previous[:4] != binding[:4]:
+                    self._ambiguous_receipts.add(token)
+                    raise ValueError('Ambiguous MeshCore receipt token')
+                if token in self._ambiguous_receipts:
+                    raise ValueError('Ambiguous MeshCore receipt token')
+            for token in codes:
+                self._receipt_history[token] = binding
+            while len(self._receipt_history) > 512:
+                token = next(iter(self._receipt_history))
+                self._receipt_history.pop(token)
+                self._ambiguous_receipts.discard(token)
+            early = any(self._acks.get(token, 0) >= started - .5 for token in codes)
+            row['status'] = 'Delivered · MeshCore receipt' if early else 'Accepted by MeshCore radio · awaiting receipt'
+            route = {0: 'direct', 1: 'flood'}.get(payload.get('type'), 'unknown')
+            row['meshcoreRoute'] = 'direct_then_flood' if prior_code and route == 'flood' else route
+            if early:
+                row['deliveredAt'] = time.time()
+                self._clear_pending_message(mid)
+            else:
+                for token in codes:
+                    self._pending[token] = (mid, deadline, on_failure)
+                if allow_retry and route == 'direct':
+                    self._direct_retries[code] = (mid, peer, text, stamp, owner,
+                        revision, session, code, started, on_failure)
+            self.save()
+
+    async def _retry_private_flood(self, context):
+        mid, peer, text, stamp, owner, revision, session, code, started, on_failure = context
+        try:
+            async with session._lock:
+                with self.lock:
+                    row = self._private_context(mid, peer, stamp, owner, revision, session)
+                    if row['status'].startswith(('Delivered', 'Cancelled')):
+                        return
+                await self._reset_private_path(peer, revision, owner, session)
+                with self.lock:
+                    row = self._private_context(mid, peer, stamp, owner, revision, session)
+                    if row['status'].startswith(('Delivered', 'Cancelled')):
+                        return
+                from meshcore import EventType
+                event = await session._client.commands.send_msg(peer, text, timestamp=stamp, attempt=1)
+                if event is None or event.type != EventType.MSG_SENT:
+                    raise ValueError('Companion did not confirm flood retry acceptance')
+                self._record_private_receipt(mid, peer, text, stamp, event, started,
+                    on_failure, prior_code=code, allow_retry=False, context=(owner, revision, session))
+        except asyncio.CancelledError:
+            self._send_failed(mid, 'Not confirmed · MeshCore companion disconnected', on_failure)
+            raise
+        except Exception as exc:
+            self._send_failed(mid, 'Not confirmed · ' + str(exc)[:160], on_failure)
+
+    def _ack(self, event):
+        code = (event.payload or {}).get('code') or (event.attributes or {}).get('code')
+        if isinstance(code, bytes):
+            code = code.hex()
+        if not isinstance(code, str) or not re.fullmatch('[a-fA-F0-9]{8}', code):
+            return
+        code = code.lower()
+        with self.lock:
+            now = time.time()
+            self._acks[code] = now
+            if len(self._acks) > 256:
+                self._acks.pop(next(iter(self._acks)))
+            if self.rooms:
+                self.rooms.ack(code)
+            if code in getattr(self, '_location_pending', {}):
+                self._location_pending.pop(code, None)
+                self.location_status = 'Private location delivered · MeshCore receipt'
+            if code in self._ambiguous_receipts:
+                return
+            binding = self._receipt_history.get(code)
+            pending = self._pending.get(code)
+            if binding:
+                mid, owner, peer, stamp, expiry = binding
+                if owner != self.owner or now > expiry:
+                    return
+                row = next((m for m in self.state['messages'] if m['id'] == mid), None)
+                if not row or row.get('meshcoreTimestamp') != stamp:
+                    return
+                current = (row.get('service'), row.get('owner'), row.get('peer'))
+                expected = ('meshcore', owner, peer)
+                fallback = row.get('fallbackFrom', {})
+                if current != expected and tuple(fallback.get(k) for k in ('service', 'owner', 'peer')) != expected:
+                    return
+                if current != expected:
+                    fallback['status'] = 'Delivered · MeshCore receipt'
+            elif pending:
+                mid = pending[0]
+                row = next((m for m in self.state['messages'] if m['id'] == mid), None)
+            else:
+                return
+            if row and not row['status'].startswith(('Delivered', 'Cancelled')):
+                row['status'] = 'Delivered · MeshCore receipt'
+                row['deliveredAt'] = now
+                self._clear_pending_message(mid)
+                self.save()
     def receive(self,payload):
         prefix=payload.get('pubkey_prefix');text=payload.get('text')
         self.receive_count=getattr(self,'receive_count',0)+1;self.receive_status='Private message received; checking approval'
@@ -355,13 +536,32 @@ class FamilyMeshCore:
                 with self.lock:self.error=str(exc)[:200]
 
     def _expire_receipts(self):
-        now=time.time()
+        now = time.time()
         with self.lock:
-            expired=[self._pending.pop(code) for code,(_,deadline,_) in list(self._pending.items()) if now>deadline]
-        for mid,_,on_failure in expired:
-            self._send_failed(mid,'Not confirmed · MeshCore receipt timed out',on_failure)
+            expired = [(code, self._pending.pop(code)) for code, (_, deadline, _) in
+                list(self._pending.items()) if now > deadline]
+            for code, binding in list(self._receipt_history.items()):
+                if now > binding[4]:
+                    self._receipt_history.pop(code, None)
+                    self._ambiguous_receipts.discard(code)
+        handled = set()
+        for code, (mid, _, on_failure) in expired:
+            context = self._direct_retries.pop(code, None)
+            if mid in handled:
+                continue
+            handled.add(mid)
+            if context:
+                task = asyncio.create_task(self._retry_private_flood(context))
+                self._flood_tasks.add(task)
+                task.add_done_callback(self._flood_tasks.discard)
+            else:
+                self._send_failed(mid, 'Not confirmed · MeshCore receipt timed out', on_failure)
 
     def _send_failed(self,mid,status,on_failure):
+        with self.lock:
+            row=next((m for m in self.state['messages'] if m['id']==mid),None)
+            if not row or row.get('service')!='meshcore' or row['status'].startswith(('Delivered','Cancelled')):
+                return
         if on_failure is not None and on_failure(status):return
         with self.lock:
             row=next((m for m in self.state['messages'] if m['id']==mid),None)
@@ -375,7 +575,10 @@ class FamilyMeshCore:
             peer=key(peer)
             if not text.strip() or len(text.encode())>160:raise ValueError('MeshCore messages support 1–160 UTF-8 bytes')
             if not self.connected or not self.session:raise ValueError('MeshCore companion is disconnected')
-            async with self.session._lock:
+            session, owner, revision = self.session, self.owner, self.revision
+            async with session._lock:
+                if session is not self.session or revision != self.revision or owner != self.owner:
+                    raise ValueError('MeshCore companion changed')
                 with self.lock:
                     contact=self.allowed().get(peer)
                     if not contact:raise ValueError('Contact approval was removed')
@@ -394,27 +597,19 @@ class FamilyMeshCore:
                     row=next((m for m in self.state['messages'] if m['id']==mid),None)
                     stamp=max(int(started),max((m.get('meshcoreTimestamp',0) for m in self.state['messages'] if m.get('peer')==peer),default=0)+1)
                     if row:row['meshcoreTimestamp']=stamp;self.save()
+                learned = self._direct_routes.get(peer)
+                if learned is None or not 0 <= time.monotonic() - learned <= self.DIRECT_ROUTE_MAX_AGE:
+                    await self._reset_private_path(peer, revision, owner, session)
                 may_have_sent=True
-                event=await self.session._client.commands.send_msg(peer,text,timestamp=stamp,attempt=0)
+                event=await session._client.commands.send_msg(peer,text,timestamp=stamp,attempt=0)
                 # The library also uses ERROR for host timeouts and write failures.
                 # Only the companion's explicit rejection proves it declined the message.
                 if event is not None and event.type==EventType.ERROR and (event.payload=={} or 'error_code' in (event.payload or {})):
                     may_have_sent=False
                     raise ValueError('MeshCore companion rejected the message')
                 if event is None or event.type!=EventType.MSG_SENT:raise ValueError('MeshCore companion did not confirm acceptance')
-                payload=event.payload;ack=payload.get('expected_ack')
-                if not isinstance(ack,bytes) or len(ack)!=4:raise ValueError('Invalid MeshCore receipt token')
-                code=ack.hex();timeout=float(payload.get('suggested_timeout',30000))/1000
-                if not math.isfinite(timeout) or not 0<=timeout<=86400:raise ValueError('Invalid MeshCore receipt timeout')
-                with self.lock:
-                    row=next((m for m in self.state['messages'] if m['id']==mid),None)
-                    if row:
-                        early=self._acks.get(code,0)>=started-.5
-                        row['status']='Delivered · MeshCore receipt' if early else 'Accepted by MeshCore radio · awaiting receipt'
-                        if not early:
-                            deadline=time.time()+min(300,max(5,timeout*1.2))
-                            self._pending[code]=(mid,deadline,on_failure)
-                        self.save()
+                self._record_private_receipt(mid, peer, text, stamp, event, started, on_failure,
+                    context=(owner, revision, session))
         except Exception as exc:
             status=('Not confirmed · ' if may_have_sent else 'Failed · ')+str(exc)[:160]
             self._send_failed(mid,status,on_failure)

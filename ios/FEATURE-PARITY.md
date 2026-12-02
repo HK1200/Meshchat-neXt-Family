@@ -23,12 +23,39 @@ pairings were unchanged. The test app's entire saved state, contacts, messages,
 identity and radio profiles were preserved, and regular Family's state,
 identity and preferences remained byte-identical.
 
-This verifies the current BLE handshakes and signed LoRa path response, not
-current private-message or locked-screen delivery. A subsequent private
-MeshCore probe could not connect the 9 to the approved Myelbowhertz sender;
-no message was sent, and the 9's prior disconnected selection was restored.
-The underlying failure is not diagnosed. Retain that negative separately from
-the successful Fairside connection.
+The later private-message check used Mint's existing, already approved identity.
+Signed LoRa text reached the 516.1 inbox through the physical RNode interface,
+and the iPad's reply reached Mint with a delivery receipt. Myelbowhertz initially
+failed to establish GATT on the 9, even after a power cycle and a reversible
+phone Bluetooth comparison. Once the owner made its Bluetooth available, the
+same saved pairing connected and its expected full public key matched. A
+private MeshCore message reached the approved iPad inbox and its reply reached
+the 9. That reply arrived about fifty seconds after its sender timestamp and
+had already timed out its iPad receipt. The clocks matched Mint within one
+second. Retain this negative; the RF or host cause of that delay is not proven.
+
+With the iPad physically locked and untouched for seventy seconds, another
+MeshCore message entered its inbox in **1.872 seconds** and signed LoRa text in
+**4.575 seconds**. Both senders subsequently recorded delivery receipts. Exactly
+the two new message IDs entered the native notification ledger, and the owner
+confirmed that **both lock-screen notifications appeared** without opening
+Family. The fixture neither launched the app nor issued a screen-wake command.
+All original contacts, messages, identity and radio profiles were preserved;
+regular Family's state, identity and preferences remained byte-identical.
+The 9's original disconnected selection and regular Family service were
+restored, and only the owned Mint sender process was stopped. These qualify
+paired-radio background delivery in that window, not cold restoration,
+indefinite suspension, force-quit recovery, APNs or suspended SIP calls.
+
+The development follow-up adds the missing private-message route recovery:
+use flood unless an approved direct path was learned within five minutes,
+retry a failed direct attempt once over flood with the original timestamp,
+and recognize a bounded late receipt. Route resets and retries recheck the
+approved contact, companion and session. A late receipt also prevents an
+unsent cross-service fallback from overwriting confirmed delivery. The host
+regressions exercise those cases and receipt ambiguity; native archive and
+new-build physical verification remain separate gates. This follow-up is not
+claimed as a diagnosis of the earlier fifty-second delay.
 
 The current radio adapter waits for Core Bluetooth's initial system-state
 callback before opening a saved radio. It also keeps MeshCore's receive pump

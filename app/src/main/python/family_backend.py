@@ -775,7 +775,7 @@ def _send(mid,peer,text,on_failure=None):
                 _router.set_outbound_propagation_node(relay)
             if not _contact(peer):raise ValueError('Contact approval was removed')
             row=next((m for m in _state['messages'] if m['id']==mid),None)
-            if row is None:return
+            if row is None or row['status'].startswith(('Delivered','Cancelled')):return
             _outbound[mid]=message
             row['status']='Sending'
             _router.handle_outbound(message)

@@ -17,6 +17,20 @@ MESHCORE_KEY = "cd" * 32
 COMPANION_KEY = "ef" * 32
 
 
+def meshcore_fixture(backend, peer):
+    import family_meshcore
+
+    radio = family_meshcore.FamilyMeshCore.__new__(family_meshcore.FamilyMeshCore)
+    radio.state, radio.lock, radio.save = backend._state, backend._lock, backend._save
+    radio.owner, radio.revision = COMPANION_KEY, 0
+    radio.contacts, radio.connected = {peer: {"type": 1}}, True
+    radio._acks, radio._pending, radio.rooms = {}, {}, Mock()
+    radio._direct_routes, radio._direct_retries, radio._receipt_history = {}, {}, {}
+    radio._ambiguous_receipts, radio._flood_tasks = set(), set()
+    radio._path_write = None
+    return radio
+
+
 @pytest.fixture
 def backend(monkeypatch, tmp_path):
     monkeypatch.syspath_prepend(str(PYTHON))
@@ -152,13 +166,11 @@ def test_meshcore_firmware_rejection_is_distinct_from_uncertain_delivery(backend
     backend._peer.online = False
     mid, _, peer, text, on_failure = submit(backend)
     backend._peer.online = True
-    event_type = SimpleNamespace(ERROR=1, MSG_SENT=2)
+    event_type = SimpleNamespace(ERROR=1, MSG_SENT=2, OK=3)
     monkeypatch.setitem(sys.modules, "meshcore", SimpleNamespace(EventType=event_type))
-    radio = family_meshcore.FamilyMeshCore.__new__(family_meshcore.FamilyMeshCore)
-    radio.state, radio.lock, radio.save = backend._state, backend._lock, backend._save
-    radio.contacts, radio.connected = {peer: {}}, True
-    commands = SimpleNamespace(send_msg=AsyncMock(return_value=SimpleNamespace(type=event_type.ERROR, payload=payload)))
-    radio.session = SimpleNamespace(_lock=asyncio.Lock(), _client=SimpleNamespace(commands=commands))
+    radio = meshcore_fixture(backend, peer)
+    commands = SimpleNamespace(reset_path=AsyncMock(return_value=SimpleNamespace(type=event_type.OK)), send_msg=AsyncMock(return_value=SimpleNamespace(type=event_type.ERROR, payload=payload)))
+    radio.session = SimpleNamespace(_lock=asyncio.Lock(), _client=SimpleNamespace(commands=commands), is_connected=True)
 
     asyncio.run(radio._send(mid, peer, text, on_failure))
 
@@ -175,17 +187,15 @@ def test_accepted_meshcore_message_waits_for_receipt_then_falls_back(backend, mo
     backend._peer.online = False
     mid, _, peer, text, on_failure = submit(backend)
     backend._peer.online = True
-    event_type = SimpleNamespace(ERROR=1, MSG_SENT=2)
+    event_type = SimpleNamespace(ERROR=1, MSG_SENT=2, OK=3)
     monkeypatch.setitem(sys.modules, "meshcore", SimpleNamespace(EventType=event_type))
-    radio = family_meshcore.FamilyMeshCore.__new__(family_meshcore.FamilyMeshCore)
-    radio.state, radio.lock, radio.save = backend._state, backend._lock, backend._save
-    radio.contacts, radio.connected = {peer: {}}, True
+    radio = meshcore_fixture(backend, peer)
     radio._acks, radio._pending, radio.rooms = {}, {}, Mock()
     ack = b"abcd"
-    commands = SimpleNamespace(send_msg=AsyncMock(return_value=SimpleNamespace(
+    commands = SimpleNamespace(reset_path=AsyncMock(return_value=SimpleNamespace(type=event_type.OK)), send_msg=AsyncMock(return_value=SimpleNamespace(
         type=event_type.MSG_SENT, payload={"expected_ack": ack, "suggested_timeout": 30000},
     )))
-    radio.session = SimpleNamespace(_lock=asyncio.Lock(), _client=SimpleNamespace(commands=commands))
+    radio.session = SimpleNamespace(_lock=asyncio.Lock(), _client=SimpleNamespace(commands=commands), is_connected=True)
 
     asyncio.run(radio._send(mid, peer, text, on_failure))
 
@@ -327,3 +337,31 @@ def test_attachment_route_validation_happens_before_enqueue(backend, method):
     assert "Files and photos require" in reply["error"]
     assert not backend._state["messages"]
     backend._dispatch_message.assert_not_called()
+
+
+
+def test_late_meshcore_delivery_stops_unsent_reticulum_fallback(backend, monkeypatch):
+    backend._peer.online = False
+    mid, _, peer, text, on_failure = submit(backend)
+    backend._peer.online = True
+    assert on_failure("Not confirmed · MeshCore receipt timed out")
+    row = backend._state["messages"][0]
+    def identity_after_receipt(*args):
+        row["status"] = "Delivered · MeshCore receipt"
+        return object()
+    class Message:
+        DIRECT = 2
+        def __init__(self, *args, **kwargs):
+            pass
+        def register_delivery_callback(self, callback):
+            pass
+        def register_failed_callback(self, callback):
+            pass
+    monkeypatch.setitem(sys.modules, "RNS", SimpleNamespace(Destination=Mock(OUT=1, SINGLE=2)))
+    monkeypatch.setitem(sys.modules, "LXMF", SimpleNamespace(LXMessage=Message))
+    backend._await_identity = identity_after_receipt
+    backend._delivery_method = Mock(return_value=Message.DIRECT)
+    backend._router = Mock()
+    backend._send(mid, row["peer"], text)
+    backend._router.handle_outbound.assert_not_called()
+    assert row["status"] == "Delivered · MeshCore receipt"

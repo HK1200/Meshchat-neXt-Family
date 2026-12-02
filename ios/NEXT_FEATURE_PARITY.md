@@ -17,12 +17,16 @@ original saved field and left regular Family unchanged. Personal signing
 expires December 8. Apple enrollment stays on hold.
 
 The separate **Family Mailbox Test 516.1** later connected RNode 2250 and
-Fairside J together. Its RNode answered a signed LoRa path request from Mint;
-the fixture used no TCP interface or recipient private key. Fairside connected
-during a temporary Bluetooth-off comparison on the 9, and both iPad links
-remained up after restoring that phone. Saved data and profiles were preserved.
-These are Family radio results; they do not qualify neXt's radio controls or
-its current locked-screen messaging.
+Fairside J together and passed private text in both radio directions. After
+seventy seconds physically locked, its paired Bluetooth radios delivered a
+MeshCore message in 1.872 seconds and signed LoRa text in 4.575 seconds. Both
+senders recorded receipts; both message IDs entered the native notification
+ledger and the owner saw both lock-screen alerts. Original data was preserved.
+A preceding MeshCore return message took about fifty seconds and missed its
+iPad receipt deadline; that negative and its unresolved cause remain recorded.
+The 9's original radio selection and Family service were restored afterward.
+These are Family results; they do not qualify neXt's radio controls or its
+current locked-screen radio messaging.
 
 On the preceding 506.1 build, a six-cycle test stopped the real private TCP
 server for thirty seconds per cycle. Every queued text/file/photo exchange completed after automatic
