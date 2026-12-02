@@ -2,55 +2,74 @@
 
 ## Current device and qualification status — December 1, 2026
 
-The separate physical iPad neXt preview is **481.1 / 0.1.29**, source `ce16b3f`.
-Its same-key upgrade preserved all **788 non-cache files**, thirteen messages,
-two contacts, the Reticulum identity and native preferences. Actual signed text,
-a 75,000-byte file and a synthetic photo passed in both directions, survived a
-full process restart and were followed by a fresh signed reply. Both complete
-simulator suites passed all **281 cases per device** before installation:
-268 native and thirteen UI cases, verified against exact-source records in
+The separate physical iPad neXt preview is **481.3 / 0.1.29**, a local audio
+experiment with runtime source `1c997c1` and the previously qualified native
+binary from `ce16b3f`. This is not a new full-source Xcode build or a public
+release candidate. Its same-key upgrade preserved all **1,359 non-cache files**,
+thirteen messages, two contacts, the Reticulum identity and native preferences.
+Actual signed text, a 75,000-byte file and a synthetic photo passed in both
+directions, survived a full process restart and were followed by a fresh signed
+reply. A transient USB metadata-read failure during the first restart attempt
+was retained; the bounded retry preserved the expected-process check and passed.
+
+The native baseline passed all **281 cases per device** in
 [run 46161044619](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46161044619).
+The new runtime passed **999 pinned-dependency backend tests**, eight skips and
+three subtests, plus twelve actual encrypted Opus/Codec2 audio checks. A
+silence-only negative control failed at its intended assertion. CI, Security
+and Scorecard passed for `1c997c1`.
 
 Both Family installs remain unchanged: regular Family **47.6** and Family
-Mailbox Test **453.1**. Read-only checks after the neXt update found their
-settings, preferences and identity files byte-identical to the earlier snapshot.
-Both personal signing profiles were renewed with the existing certificate and
-expire on December 8. No Apple enrollment, new app identity or paid entitlement
-was introduced.
+Mailbox Test **453.1**. Their saved settings, preferences and identity files
+were byte-identical across the neXt upgrade. Both personal signing profiles
+were renewed with the existing certificate and expire on December 8. No Apple
+enrollment or paid entitlement was introduced.
 
-**Audio remains a release gate.** Playback-first scheduling did not qualify
-ultra-low-bandwidth audio on hardware. In a later private-LAN timing run, the
-sixty-second observations discarded **90,390 bytes** and **79,210 bytes** of
-playback PCM, respectively. Packet timing showed some 400 ms Codec2 packets
-leaving the owned relay more than 600 ms apart. These metadata-only observations
-are not actual device-arrival timestamps or acoustic measurements. The bounded
-queue/timing model is diagnostic evidence, not a verified audio correction.
-All temporary contacts, connections and quality preferences were restored;
-speech was not recorded.
+**Audio remains a release gate.** The runtime now uses a bounded, frame-aware
+playback reserve and primes it when changing to longer frames. It never grows
+beyond 800 ms; native scheduled playback remains bounded to 60 ms. The profile
+transition regression failed before `1c997c1` and passes afterward. This fixes
+a specific transition, not every pause on the actual phones.
 
-Source `4a4f37b` fixes a separate, reproduced issue: repeated connection notices
-must retain the existing PCM client and buffered audio rather than recreate the
-stream. The full pinned-dependency backend suite passed **985 tests**, with eight
-skips and three subtests. Real encrypted Opus/Codec2 calls passed twelve audio
-checks with repeated connection notices, and the silent negative control failed
-as required. This does not establish the cause of every measured hardware drop.
+The subsequent two private-LAN calls still recorded playback drops. Metadata
+from the owned relay showed some packets from the 9 arriving more than 2.5
+seconds apart, while packets from the iPad were much steadier. The iPad's
+native exchange clock did not show matching multi-second stalls. This narrows
+the remaining investigation to the sender path; it does not establish whether
+capture, processing, Wi-Fi or another connection caused those gaps. Temporary
+contacts, peers and quality preferences were restored, and speech was not
+recorded. The LAN-only comparison had much smaller drops, but still one
+underrun per direction. After restoring the saved peers, a confirming 90-second
+call recorded no playback drops or underruns. These variable observations do
+not prove that public peers caused the earlier pauses. Numeric-only sender
+diagnostics in neXt `9301ab8` add a way to compare input gaps and processing
+time without retaining audio; actual sender qualification is still pending.
 
-The asynchronous contact-QR candidate passed both unsigned device/production
-archives, but its Intel iPhone UI check exposed a sheet stuck on “Preparing
-contact card.” The follow-up `ac34f03` owns rendering across presentation-task
-cancellation and rejects stale results. Its **291-case** iPhone/iPad qualification
-and four unsigned archives are [run 46766364675](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46766364675).
-The six new lifecycle cases supplement all thirteen existing UI journeys,
-including decoding the actual displayed QR. These candidates have not replaced
-the installed preview.
+The QR lifecycle repair passed all six new native cases, alongside the other
+272 native cases on iPhone. That attempt's interface phase failed at a
+diagnostic screenshot; the iPad runner failed before initializing its first
+UI case. Neither failure proves the QR behavior passed. All four unsigned
+archives for `f660192` passed. Its iPad interface attempt in
+[run 46775108612](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46775108612)
+failed before opening the QR: the retained recording shows startup and then the
+loading interface while the readiness query times out. The follow-up moves the
+loading indicator into the native header, leaving the web surface uncovered,
+and waits on that native label before checking the exact ready value. Its
+**291-case** native/UI qualification still needs Xcode; every QR decoding,
+restart and signed-message assertion is retained.
 
 The public desktop/Android neXt release remains **0.1.29** across supported
-platforms, with Family **0.6.31**. Play Console currently reports twelve
-continuously opted-in testers and eight completed days for each app; production
-access is still unavailable. Reliable real APNs/suspended SIP delivery, a
-physical iPhone, clean hardware audio, the remaining radio/route/picker/recovery
-matrix and Apple distribution still prevent a public iOS launch. Apple
-enrollment remains on hold. The dated sections below are historical.
+platforms, with Family **0.6.31**. neXt source `f3fc75a`'s dependency and
+package-runner repairs passed CI, Security, Android and the complete Windows/macOS native
+matrix. The compatible tar 7.x build dependency still has an open advisory;
+[its current asynchronous consumer assessment](https://github.com/HK1200/Meshchat-neXt/blob/main/SECURITY.md#build-dependency-assessment-node-tar)
+is not a claim that the dependency is fully patched.
+
+Play Console reports twelve continuously opted-in testers and eight completed
+days for each app; production access is still unavailable. Reliable real
+APNs/suspended SIP delivery, a physical iPhone, clean hardware audio and the
+remaining radio/route/picker/recovery checks still prevent public iOS launch.
+Apple enrollment remains on hold. The dated sections below are historical.
 
 ## Historical device baseline — November 28, 2026
 

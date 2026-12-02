@@ -1018,12 +1018,13 @@ final class ProbeUITests: XCTestCase {
         // the loading app. Remove only that known simulator notice before
         // querying readiness; retain the real interface and retry assertions.
         dismissSimulatorSystemNotice()
-        // Query a native status while WebKit is still booting; asking for its
-        // remote text fields during that phase can stall XCTest's snapshot.
-        let ready = app.staticTexts.matching(NSPredicate(
-            format: "identifier == %@ AND value == %@", "my-lxmf-address", "Interface ready"
-        )).firstMatch
-        XCTAssertTrue(ready.waitForExistence(timeout: 75), app.debugDescription)
+        // A predicate on accessibility value can request WebKit's remote
+        // snapshot before the page is ready. Wait on the visible native loading
+        // label first, then retain the exact ready-state and retry assertions.
+        let loading = app.staticTexts["next-web-loading"]
+        XCTAssertTrue(loading.waitForNonExistence(timeout: 75), app.debugDescription)
+        XCTAssertEqual(app.staticTexts["my-lxmf-address"].value as? String,
+                       "Interface ready", app.debugDescription)
         XCTAssertFalse(app.buttons["next-web-retry"].exists, app.debugDescription)
     }
 

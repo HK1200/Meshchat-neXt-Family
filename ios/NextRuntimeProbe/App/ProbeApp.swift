@@ -196,6 +196,18 @@ private struct ProbeScreen: View {
                             .font(.caption)
                             .padding(.vertical, 4)
                             .task(id: url) { await watchConnection(at: url) }
+                        if webLoad.loading && webLoad.problem == nil {
+                            // Keep the web surface uncovered while it performs
+                            // its first paint. The native label also lets
+                            // VoiceOver and tests observe loading independently.
+                            HStack(spacing: 8) {
+                                ProgressView().controlSize(.small).accessibilityHidden(true)
+                                Text("Loading interface…")
+                                    .accessibilityIdentifier("next-web-loading")
+                            }
+                            .font(.caption)
+                            .padding(.vertical, 4)
+                        }
                     }
                     ZStack {
                         ProbeWebView(url: url, modalPresented: panel != nil, loadState: webLoad, onExport: { file in
@@ -217,13 +229,6 @@ private struct ProbeScreen: View {
                             }
                             .padding().frame(maxWidth: .infinity, maxHeight: .infinity)
                             .background(.background)
-                        } else if webLoad.loading {
-                            // The web splash lifts after two animation frames.
-                            // Keep WebKit paintable while waiting for it; an opaque
-                            // full-size cover can pause rendering on iPad.
-                            ProgressView("Loading interface…")
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                .accessibilityIdentifier("next-web-loading")
                         }
                     }
                 }

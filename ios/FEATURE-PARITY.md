@@ -10,12 +10,14 @@ checks confirmed unchanged settings, preferences and identity in both Family
 installs. Regular Family was not replaced or reset. Apple enrollment remains
 on hold.
 
-The complete pinned-dependency backend suite passed **985 tests**, with eight
+The complete pinned-dependency backend suite passed **999 tests**, with eight
 skips and three subtests. The shared Android/iOS repair `4a4f37b` makes repeated
 connection notices idempotent for the same still-approved call. Regression
 checks preserve buffered audio and still reject revoked or different callers.
-The published **0.6.31** APK does not yet include that repair; a subsequent signed
-release still needs its build and upgrade checks.
+The shared playback queue also has a bounded reserve for long codec frames and
+re-primes when changing to a longer profile. The published **0.6.31** APK does
+not yet include these repairs; a subsequent signed release still needs its
+build and upgrade checks. This does not establish clean hardware audio.
 
 Radio restoration, bounded attachment preparation and playback ordering are
 implemented, but complete current-source native/UI qualification remains open.
@@ -26,8 +28,11 @@ persistence assertions are retained. Source `3314e92` avoids publishing identica
 decoded status snapshots every second while retaining every reconciliation
 step. Four native checks cover unchanged heartbeats, contact/location revocation,
 new messages, call transitions, connection epochs and battery changes. Full
-qualification is [run 46768213116](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46768213116);
-this is a pending check, not a demonstrated fix for every simulator failure.
+qualification in [run 46768213116](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46768213116)
+passed every one of the 89 native cases and four interface journeys on iPhone.
+The iPad remains pending. The newer complete run, including an exact-name wait
+for keyboard input, is [46775113311](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/46775113311).
+Neither pending result is a demonstrated fix for every simulator failure.
 
 Both listing formats now have original opaque captures that were visually
 reviewed without changing their pixels. The iPhone capture job passed 85 native
@@ -38,9 +43,9 @@ The newer iPad attempt failed during later UI control/restart checks; the
 combined run is not qualified. No screenshot, archive or listing has been
 uploaded to Apple.
 
-All four unsigned device/production archives for source `2d9b532` passed, and
-the downloaded **483.1** candidates passed native code/resource integrity and
-exact-source runtime checks. They remain uninstalled. Actual radio cold
+All four unsigned device/production archives for source `f660192` passed. The
+earlier downloaded **483.1** candidates also passed native code/resource
+integrity and exact-source runtime checks, but remain uninstalled. Actual radio cold
 restoration, current-build Photos/Files gestures, remaining location
 expiry/movement and interruption checks, real suspended Apple alerts and a
 physical iPhone remain release gates. Earlier sections retain historical
