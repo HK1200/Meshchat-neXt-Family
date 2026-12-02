@@ -45,9 +45,28 @@ class NativeSession:
         self.lock = threading.RLock()
 
     def start(self):
-        with self.lock:
-            request("open", id=self.address, stream=self.stream)
-            self.opened = True
+        # CBCentralManager starts in .unknown even when Bluetooth is enabled.
+        # Let its initial callback run before one connection attempt. Do not
+        # retry permission denial, Bluetooth being off, or pairing failures.
+        deadline = None
+        while True:
+            with self.lock:
+                if self.closed:
+                    raise ConnectionError("Bluetooth session is closed")
+                state = request("devices").get("state")
+                if state not in (0, 1):  # .unknown and .resetting only
+                    request("open", id=self.address, stream=self.stream)
+                    self.opened = True
+                    return
+                if deadline is None:
+                    deadline = time.monotonic() + 30
+                elif time.monotonic() >= deadline:
+                    # Preserve the native system-state error at the deadline.
+                    request("open", id=self.address, stream=self.stream)
+                    self.opened = True
+                    return
+            # Leave close() available while the manager is becoming ready.
+            time.sleep(0.1)
 
     def poll(self, milliseconds):
         deadline = time.monotonic() + milliseconds / 1000
@@ -55,7 +74,7 @@ class NativeSession:
             with self.lock:
                 if self.closed:
                     return SimpleNamespace(kind="closed", data=b"", detail="")
-                if not self.events:
+                if self.opened and not self.events:
                     self.events.extend(request("poll", id=self.address).get("events", []))
                 if self.events:
                     event = self.events.popleft()

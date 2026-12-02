@@ -31,6 +31,8 @@ class RadioBoundaryTests(unittest.TestCase):
     def request(self, text):
         command = json.loads(text)
         self.operations.append(command)
+        if command["operation"] == "devices":
+            return '{"state":5,"devices":[]}'
         if command["operation"] == "poll":
             events, self.events = self.events, []
             return json.dumps({"events": events})
@@ -151,7 +153,137 @@ class RadioBoundaryTests(unittest.TestCase):
             bluetooth.device_id("AA:BB:CC:DD:EE:FF")
 
 
+class BluetoothStartupTests(unittest.TestCase):
+    """Model Apple's initial unknown/resetting states without using a radio."""
+
+    def make_bridge(self, states):
+        self.states = iter(states)
+        self.state = states[0]
+        self.operations = []
+        self.clock = 0.0
+        self.sleeps = []
+        errors = {0: "Bluetooth is starting", 1: "Bluetooth is restarting",
+                  2: "Bluetooth is unsupported", 3: "Bluetooth access is off",
+                  4: "Bluetooth is off"}
+
+        def native_request(text):
+            command = json.loads(text)
+            operation = command["operation"]
+            self.operations.append(operation)
+            if operation == "devices":
+                self.state = next(self.states, self.state)
+                return json.dumps({"state": self.state, "devices": []})
+            if operation == "open" and self.state != 5:
+                return json.dumps({"error": errors[self.state]})
+            return '{"ok":true}'
+
+        def sleep(duration):
+            self.sleeps.append(duration)
+            self.clock += duration
+
+        self.modules = patch.dict(sys.modules, {"_family_bluetooth": SimpleNamespace(request=native_request)})
+        self.modules.start()
+        self.addCleanup(self.modules.stop)
+        self.timer = patch.object(bluetooth, "time", SimpleNamespace(monotonic=lambda: self.clock, sleep=sleep))
+        self.timer.start()
+        self.addCleanup(self.timer.stop)
+        self.addCleanup(lambda: bluetooth._errors.pop(ADDRESS.upper(), None))
+        return bluetooth.NativeSession("ble", ADDRESS)
+
+    def test_cold_manager_reaches_powered_on_before_single_open(self):
+        session = self.make_bridge([0, 1, 5])
+        session.start()
+        self.assertTrue(session.opened)
+        self.assertEqual(self.operations, ["devices", "devices", "devices", "open"])
+        self.assertEqual(len(self.sleeps), 2)
+        session.close()
+
+    def test_ready_manager_opens_without_delay(self):
+        session = self.make_bridge([5])
+        session.start()
+        self.assertEqual(self.operations, ["devices", "open"])
+        self.assertFalse(self.sleeps)
+        session.close()
+
+    def test_permission_off_and_unsupported_are_not_retried(self):
+        for state, error in [(2, "unsupported"), (3, "access is off"), (4, "Bluetooth is off")]:
+            with self.subTest(state=state):
+                session = self.make_bridge([state])
+                with self.assertRaisesRegex(ConnectionError, error):
+                    session.start()
+                self.assertEqual(self.operations, ["devices", "open"])
+                self.assertFalse(self.sleeps)
+                self.assertFalse(session.opened)
+                self.assertIn(error, bluetooth.last_error(ADDRESS))
+                session.close()
+                self.doCleanups()
+
+    def test_pending_manager_wait_is_bounded_and_preserves_native_error(self):
+        session = self.make_bridge([0])
+        with self.assertRaisesRegex(ConnectionError, "Bluetooth is starting"):
+            session.start()
+        self.assertGreaterEqual(self.clock, 30)
+        self.assertLess(self.clock, 31)
+        self.assertEqual(self.operations.count("open"), 1)
+        self.assertFalse(session.opened)
+        session.close()
+        self.assertNotIn("close", self.operations)
+
+    def test_receive_pump_waits_without_querying_an_unopened_session(self):
+        session = self.make_bridge([5])
+        self.assertIsNone(session.poll(200))
+        self.assertGreaterEqual(self.clock, 0.2)
+        self.assertEqual(self.operations, [])
+        session.start()
+        self.assertTrue(session.opened)
+        self.assertEqual(self.operations, ["devices", "open"])
+        session.close()
+
+    def test_close_during_initial_wait_prevents_connect(self):
+        session = self.make_bridge([0, 5])
+        original_sleep = bluetooth.time.sleep
+
+        def close_while_waiting(duration):
+            session.close()
+            original_sleep(duration)
+
+        bluetooth.time.sleep = close_while_waiting
+        with self.assertRaisesRegex(ConnectionError, "session is closed"):
+            session.start()
+        self.assertTrue(session.closed)
+        self.assertNotIn("open", self.operations)
+        self.assertNotIn("close", self.operations)
+
+
 class MeshCoreTransportTests(unittest.IsolatedAsyncioTestCase):
+    async def test_receive_pump_survives_initial_manager_delay(self):
+        transport_path = SOURCE.parent / "meshchatnext/src/backend/meshcore_transport.py"
+        spec = importlib.util.spec_from_file_location("ios_cold_meshcore_transport", transport_path)
+        transport = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(transport)
+        fixture = RadioBoundaryTests()
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        states = iter([0, 1, 5])
+
+        def request(text):
+            command = json.loads(text)
+            if command["operation"] == "devices":
+                fixture.operations.append(command)
+                return json.dumps({"state": next(states, 5), "devices": []})
+            return fixture.request(text)
+
+        fixture.native.request = request
+        connection = transport.AndroidConnection("ble", ADDRESS, native_factory=bluetooth.NativeSession)
+        try:
+            await asyncio.wait_for(connection.connect(), 3)
+            self.assertTrue(connection.is_connected)
+            operations = [command["operation"] for command in fixture.operations]
+            self.assertEqual(operations[:4], ["devices", "devices", "devices", "open"])
+            self.assertEqual(operations.count("open"), 1)
+        finally:
+            await connection.disconnect()
+
     async def test_native_transport_connects_sends_and_dispatches_notifications(self):
         transport_path = SOURCE.parent / "meshchatnext/src/backend/meshcore_transport.py"
         spec = importlib.util.spec_from_file_location("ios_test_meshcore_transport", transport_path)
