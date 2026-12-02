@@ -2,10 +2,17 @@ import XCTest
 import CoreImage
 
 final class ProbeUITests: XCTestCase {
+    private func ownLXMFAddress(in app: XCUIApplication) -> XCUIElement {
+        // This identifier belongs to exactly one native header, before WebKit.
+        // Stop there instead of asking WebKit to snapshot the whole restored
+        // conversation just to resolve an already-visible native element.
+        app.staticTexts.matching(identifier: "my-lxmf-address").firstMatch
+    }
+
     func testIdentityBackupUsesTheRunningIdentityWithoutChangingIt() throws {
         let app = XCUIApplication()
         app.launch()
-        let address = app.staticTexts["my-lxmf-address"]
+        let address = ownLXMFAddress(in: app)
         XCTAssertTrue(address.waitForExistence(timeout: 120), app.debugDescription)
         let original = address.label
         XCTAssertEqual(original.count, 32)
@@ -60,9 +67,9 @@ final class ProbeUITests: XCTestCase {
         let fixture = try JSONDecoder().decode(EchoFixture.self, from: Data(contentsOf: file))
         let app = XCUIApplication()
         app.terminate(); app.launchArguments = []; app.launch()
-        XCTAssertTrue(app.staticTexts["my-lxmf-address"].waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 60), app.debugDescription)
         requireWebInterfaceReady(app)
-        let own = app.staticTexts["my-lxmf-address"].label
+        let own = ownLXMFAddress(in: app).label
         let connectionControl = app.buttons["tcp-connections"]
         XCTAssertEqual(connectionControl.label, "TCP connections")
         let headerViewport = app.frame
@@ -105,7 +112,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(app.collectionViews["next-contact-import-form"].waitForNonExistence(timeout: 15), app.debugDescription)
         app.navigationBars["My contact QR"].buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["My contact QR"].waitForNonExistence(timeout: 15), app.debugDescription)
-        XCTAssertEqual(app.staticTexts["my-lxmf-address"].label, own)
+        XCTAssertEqual(ownLXMFAddress(in: app).label, own)
     }
 
     func testNomadBrowserLoadsARealPageAndOffersTheReceivedFileForSaving() throws {
@@ -117,9 +124,9 @@ final class ProbeUITests: XCTestCase {
         let text = try XCTUnwrap(fixture.nomadPage)
         let app = XCUIApplication()
         app.terminate(); app.launchArguments = []; app.launch()
-        XCTAssertTrue(app.staticTexts["my-lxmf-address"].waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 60), app.debugDescription)
         requireWebInterfaceReady(app)
-        let own = app.staticTexts["my-lxmf-address"].label
+        let own = ownLXMFAddress(in: app).label
         let web = app.webViews.firstMatch
         let browser = web.links["Nomad Network"].firstMatch
         if !browser.exists || !browser.isHittable {
@@ -152,7 +159,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["share-attachment"].exists, app.debugDescription)
         app.navigationBars["Attachment"].buttons["Done"].tap()
         XCTAssertTrue(exported.waitForNonExistence(timeout: 10), app.debugDescription)
-        XCTAssertEqual(app.staticTexts["my-lxmf-address"].label, own)
+        XCTAssertEqual(ownLXMFAddress(in: app).label, own)
     }
 
     func testPrivateServiceEditorsKeepOptionalAccountsDisabled() {
@@ -285,9 +292,9 @@ final class ProbeUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.terminate(); app.launchArguments = []; app.launch()
-        XCTAssertTrue(app.staticTexts["my-lxmf-address"].waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 60), app.debugDescription)
         requireWebInterfaceReady(app)
-        let address = app.staticTexts["my-lxmf-address"].label
+        let address = ownLXMFAddress(in: app).label
         app.buttons["next-calling-menu"].tap()
         let open = app.buttons["next-call-alert-settings"]
         XCTAssertTrue(open.waitForExistence(timeout: 15), app.debugDescription)
@@ -303,8 +310,8 @@ final class ProbeUITests: XCTestCase {
         XCTAssertFalse(enable.isEnabled, "A personal preview cannot register for Apple call pushes.")
         XCTAssertFalse(app.alerts.firstMatch.exists)
         app.navigationBars["Incoming call alerts"].buttons["Done"].tap()
-        XCTAssertTrue(app.staticTexts["my-lxmf-address"].waitForExistence(timeout: 15), app.debugDescription)
-        XCTAssertEqual(app.staticTexts["my-lxmf-address"].label, address)
+        XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertEqual(ownLXMFAddress(in: app).label, address)
     }
 
     func testLocationControlsRequireExplicitRecipientsAndDefaultToForeground() {
@@ -312,9 +319,9 @@ final class ProbeUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.terminate(); app.launchArguments = []; app.launch()
-        XCTAssertTrue(app.staticTexts["my-lxmf-address"].waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 60), app.debugDescription)
         requireWebInterfaceReady(app)
-        let address = app.staticTexts["my-lxmf-address"].label
+        let address = ownLXMFAddress(in: app).label
         let control = app.buttons["next-location-settings"]
         XCTAssertTrue(control.waitForExistence(timeout: 30) && control.isHittable, app.debugDescription)
         control.tap()
@@ -326,8 +333,8 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(start.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertFalse(start.isEnabled, "No recipient was selected; opening this screen must not start GPS or sending.")
         closeLocationSettings(app)
-        XCTAssertTrue(app.staticTexts["my-lxmf-address"].waitForExistence(timeout: 15), app.debugDescription)
-        XCTAssertEqual(app.staticTexts["my-lxmf-address"].label, address)
+        XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertEqual(ownLXMFAddress(in: app).label, address)
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20), app.debugDescription)
     }
 
@@ -343,7 +350,7 @@ final class ProbeUITests: XCTestCase {
         app.launchArguments = []
         app.launchEnvironment["NEXT_PROBE_LOCATION_FIXTURE"] = "1"
         app.launch()
-        XCTAssertTrue(app.staticTexts["my-lxmf-address"].waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 60), app.debugDescription)
         requireWebInterfaceReady(app)
         app.buttons["next-location-settings"].tap()
         let form = app.collectionViews["next-location-form"]
@@ -398,9 +405,9 @@ final class ProbeUITests: XCTestCase {
         app.terminate()
         app.launchArguments = []
         app.terminate(); app.launch()
-        XCTAssertTrue(app.staticTexts["my-lxmf-address"].waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 60), app.debugDescription)
         requireWebInterfaceReady(app)
-        let ownAddress = app.staticTexts["my-lxmf-address"].label
+        let ownAddress = ownLXMFAddress(in: app).label
         let web = app.webViews.firstMatch
         func sendPrivateMessage(_ text: String) -> String {
             let composer = web.textViews.firstMatch
@@ -448,9 +455,9 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(contact.waitForNonExistence(timeout: 15), app.debugDescription)
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.staticTexts["my-lxmf-address"].waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 60), app.debugDescription)
         requireWebInterfaceReady(app)
-        XCTAssertEqual(app.staticTexts["my-lxmf-address"].label, ownAddress)
+        XCTAssertEqual(ownLXMFAddress(in: app).label, ownAddress)
         XCTAssertTrue(web.textViews.firstMatch.waitForExistence(timeout: 60), app.debugDescription)
         XCTAssertTrue(web.staticTexts[deletedReply].waitForNonExistence(timeout: 15), app.debugDescription)
         // The actual send API requires the saved contact after history was
@@ -459,9 +466,9 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(web.staticTexts[deletedReply].waitForNonExistence(timeout: 15), app.debugDescription)
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.staticTexts["my-lxmf-address"].waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 60), app.debugDescription)
         requireWebInterfaceReady(app)
-        XCTAssertEqual(app.staticTexts["my-lxmf-address"].label, ownAddress)
+        XCTAssertEqual(ownLXMFAddress(in: app).label, ownAddress)
         XCTAssertTrue(web.staticTexts[freshReply].waitForExistence(timeout: 60), app.debugDescription)
         XCTAssertTrue(web.staticTexts[deletedReply].waitForNonExistence(timeout: 15), app.debugDescription)
     }
@@ -667,9 +674,9 @@ final class ProbeUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.terminate(); app.launchArguments = []; app.launch()
-        XCTAssertTrue(app.staticTexts["my-lxmf-address"].waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 60), app.debugDescription)
         requireWebInterfaceReady(app)
-        let address = app.staticTexts["my-lxmf-address"].label
+        let address = ownLXMFAddress(in: app).label
         app.buttons["next-calling-menu"].tap()
         let open = app.buttons["next-recipient-call-alert-settings"]
         XCTAssertTrue(open.waitForExistence(timeout: 15), app.debugDescription)
@@ -708,8 +715,8 @@ final class ProbeUITests: XCTestCase {
         reveal(status, in: form, up: false)
         XCTAssertTrue(status.waitForExistence(timeout: 10), app.debugDescription)
         app.navigationBars["Recipient call alerts"].buttons["Done"].tap()
-        XCTAssertTrue(app.staticTexts["my-lxmf-address"].waitForExistence(timeout: 15), app.debugDescription)
-        XCTAssertEqual(app.staticTexts["my-lxmf-address"].label, address)
+        XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertEqual(ownLXMFAddress(in: app).label, address)
     }
 
     func testSetupPermissionCheckupDoesNotRequestOptionalAccess() {
@@ -774,7 +781,7 @@ final class ProbeUITests: XCTestCase {
     }
 
     private func verifyProfilePreferences(_ app: XCUIApplication, reply: String) {
-        let ownAddress = app.staticTexts["my-lxmf-address"].label
+        let ownAddress = ownLXMFAddress(in: app).label
         let web = app.webViews.firstMatch
         let settings = web.buttons["Settings"].firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 15), app.debugDescription)
@@ -833,7 +840,7 @@ final class ProbeUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["tcp-connections"].waitForExistence(timeout: 60), app.debugDescription)
         requireWebInterfaceReady(app)
-        XCTAssertEqual(app.staticTexts["my-lxmf-address"].label, ownAddress)
+        XCTAssertEqual(ownLXMFAddress(in: app).label, ownAddress)
         XCTAssertTrue(web.staticTexts[reply].waitForExistence(timeout: 60), app.debugDescription)
         waitForNativeTheme("dark", in: app)
         tapSettledWebButton(settings, in: web, app: app)
@@ -899,7 +906,7 @@ final class ProbeUITests: XCTestCase {
     }
 
     private func verifyOwnContactQR(_ app: XCUIApplication) {
-        let address = app.staticTexts["my-lxmf-address"]
+        let address = ownLXMFAddress(in: app)
         XCTAssertTrue(address.waitForExistence(timeout: 10))
         let expected = "lxmf://" + address.label.lowercased()
         let show = app.buttons["show-my-contact-qr"]
@@ -1023,7 +1030,7 @@ final class ProbeUITests: XCTestCase {
         // label first, then retain the exact ready-state and retry assertions.
         let loading = app.staticTexts["next-web-loading"]
         XCTAssertTrue(loading.waitForNonExistence(timeout: 75), app.debugDescription)
-        XCTAssertEqual(app.staticTexts["my-lxmf-address"].value as? String,
+        XCTAssertEqual(ownLXMFAddress(in: app).value as? String,
                        "Interface ready", app.debugDescription)
         XCTAssertFalse(app.buttons["next-web-retry"].exists, app.debugDescription)
     }
