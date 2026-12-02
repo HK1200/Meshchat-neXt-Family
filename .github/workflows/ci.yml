@@ -54,7 +54,7 @@ jobs:
         run: |
           mkdir -p temp-tests/voice-source
           curl --fail --silent --show-error --location --retry 3 --max-time 120 \
-            https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.29/meshchat_next-0.1.29-py3-none-any.whl \
+            https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.31/meshchat_next-0.1.31-py3-none-any.whl \
             --output temp-tests/voice-source/backend.whl
           python -c 'import json, subprocess; s=json.load(open("ios/cbor-runtime.json")); subprocess.run(["curl", "--fail", "--silent", "--show-error", "--location", "--retry", "3", "--max-time", "120", "--max-filesize", "2097152", s["url"], "--output", "temp-tests/voice-source/cbor2.whl"], check=True)'
           python ios/NextRuntimeProbe/stage-backend.py \
@@ -64,7 +64,7 @@ jobs:
         run: |
           curl --fail --silent --show-error --location --retry 3 --max-time 120 \
             --max-filesize 67108864 \
-            https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.29/meshchatnext-frontend.zip \
+            https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.31/meshchatnext-frontend.zip \
             --output temp-tests/voice-source/frontend.zip
           NEXT_IOS_FRONTEND_ZIP="$PWD/temp-tests/voice-source/frontend.zip" \
             python -m pytest -q tests/test_next_ios_released_frontend.py \

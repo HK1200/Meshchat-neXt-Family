@@ -1,4 +1,4 @@
-"""Verify the native iOS SIP platform already present in the pinned 0.1.29 bundle.
+"""Verify the native iOS SIP platform already present in the pinned 0.1.31 bundle.
 
 The upstream SIP feature synchronization includes iOS, and commands carry the
 displayed call ID so delayed controls cannot end a replacement call. Preserve
@@ -8,8 +8,8 @@ from pathlib import Path
 import hashlib
 import re
 
-CHUNK = 'assets/shared-async-Clh94Po3.js'
-SOURCE_SHA256 = '7b53dd711ee225f9cde6962c4c8bae906e9694b26f4c012ca0ac2cb56660b3bf'
+CHUNK = 'assets/shared-async-D0NMNwwR.js'
+SOURCE_SHA256 = '6972a3c1d7fe3caefb6384c46ac799ad25014d988cfe822df9ae0750da0427e3'
 # Whole source bytes are already covered by the pinned frontend ZIP checksum;
 # the small exact expressions additionally fail closed when that bundle changes.
 PLATFORM = re.compile(r'\["linux","windows","ios"\]\.includes\((?:ws|e)\.platform\)')

@@ -2,9 +2,9 @@
 import hashlib
 from pathlib import Path
 
-CHUNK = 'assets/shared-async-Clh94Po3.js'
+CHUNK = 'assets/shared-async-D0NMNwwR.js'
 # The prior SIP compatibility step verifies this upstream source without rewriting it.
-SHA256 = '7b53dd711ee225f9cde6962c4c8bae906e9694b26f4c012ca0ac2cb56660b3bf'
+SHA256 = '6972a3c1d7fe3caefb6384c46ac799ad25014d988cfe822df9ae0750da0427e3'
 
 
 def rewrite(source, client):

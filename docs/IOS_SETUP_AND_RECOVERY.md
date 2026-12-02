@@ -34,8 +34,9 @@ remain the same. Keep a private backup before a development upgrade.
 
 ### neXt preview identity backup and restore
 
-Development preview **465.1** includes **Identity backup** under the native bell
-screen, and **Identity backup or restore** on setup and startup recovery screens.
+The neXt preview includes **Identity backup** under the native bell screen,
+and **Identity backup or restore** on setup and startup recovery screens.
+This feature was first qualified in development build **465.1**.
 Its fourteen native recovery tests and the confirmation/cancellation interface
 check passed on both simulators. The actual iPad upgrade preserved its existing
 identity and history; a physical Files export/import check remains pending.
