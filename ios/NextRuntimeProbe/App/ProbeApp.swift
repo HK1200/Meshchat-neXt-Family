@@ -69,6 +69,14 @@ private struct ProbeScreen: View {
         return FileManager.default.fileExists(atPath: file.path)
     }
 
+    private func traceSyntheticPanel(_ event: String) {
+        #if DEBUG
+        // Only disposable simulator bundles have peer.json. Record fixed UI
+        // state names, never addresses or content, in the existing test log.
+        if simulator { NSLog("NEXT_UI_PANEL %@", event) }
+        #endif
+    }
+
     private var setupReviewFixture: Bool {
         // Only disposable simulator bundles contain peer.json. This displays
         // the real setup form without starting a transport for its UI test.
@@ -177,7 +185,10 @@ private struct ProbeScreen: View {
                             Text("My LXMF address")
                                 .font(.caption).lineLimit(1)
                             Spacer()
-                            Button { panel = .myContact } label: {
+                            Button {
+                                traceSyntheticPanel("tap-contact-qr")
+                                panel = .myContact
+                            } label: {
                                 Label("Show my contact QR code", systemImage: "qrcode")
                                     .labelStyle(.iconOnly)
                                     .frame(width: 44, height: 44)
@@ -257,6 +268,9 @@ private struct ProbeScreen: View {
         // its remote accessibility tree independently of UIKit descendants.
         .accessibilityHidden(panel != nil || exportItem != nil)
         .preferredColorScheme(theme == "dark" ? .dark : theme == "light" ? .light : nil)
+        .onChange(of: panel) { _, selected in
+            traceSyntheticPanel("selected-" + (selected?.rawValue ?? "none"))
+        }
         .onChange(of: scenePhase) { _, phase in
             appActive = phase == .active
             if appActive {

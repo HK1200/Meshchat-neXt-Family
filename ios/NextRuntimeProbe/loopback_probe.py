@@ -742,7 +742,15 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
                         return web.json_response({"announces": nomad.discovered(request.query)}, headers={"Cache-Control": "no-store"})
                     if relay and request.query.get("aspect") == "rrc.hub":
                         return web.json_response({"announces": relay.discovered(request.query)}, headers={"Cache-Control": "no-store"})
-                    return web.json_response({"announces": [row for row in probe.discovery.page(request.query)
+                    rows = probe.discovery.page(request.query)
+                    if not rows and nomad and not request.query.get("aspect") and request.query.get("destination_hash"):
+                        # The released browser resolves a node by exact hash
+                        # without an aspect. Keep ordinary discovery client-only,
+                        # but include that verified Nomad node in a point lookup.
+                        requested = request.query["destination_hash"].lower()
+                        rows = [row for row in nomad.discovered({**request.query, "aspect": "nomadnetwork.node"})
+                                if row["destination_hash"] == requested]
+                    return web.json_response({"announces": [row for row in rows
                         if request.query.get("include_blocked") == "true" or not blocks.denies(row["destination_hash"])]}, headers={"Cache-Control": "no-store"})
                 except ValueError:
                     raise web.HTTPBadRequest(text="Invalid discovery search or pagination") from None

@@ -77,6 +77,8 @@ def test_standard_page_and_file_arrive_through_actual_app_routes(tmp_path):
             status, result = api(base, 'announces?aspect=nomadnetwork.node')
             return status == 200 and any(row['destination_hash'] == address for row in result['announces'])
         wait(discovered)
+        named = api(base, 'announces?destination_hash=' + address + '&limit=1')[1]['announces']
+        assert len(named) == 1 and named[0]['display_name'] == 'Private Nomad node'
         from urllib.error import HTTPError
         from urllib.request import Request, urlopen
         import pytest

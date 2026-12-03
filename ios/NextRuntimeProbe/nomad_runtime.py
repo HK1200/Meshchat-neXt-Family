@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: 0BSD
 """The released Nomad browser protocol on the app's existing Reticulum stack.
 
-This is a client, not a page-hosting daemon. Downloads use the upstream
-NomadNet request handlers and bounded request/resource decoders unchanged.
+Downloads use the upstream request handlers and bounded decoders. Static
+page nodes start only on an explicit owner action and stop with the runtime.
 """
 import asyncio
 import json
@@ -11,11 +11,16 @@ import tempfile
 import zipfile
 import threading
 import sqlite3
+import re
+import secrets
+import time
+from collections import OrderedDict
 from types import SimpleNamespace
 
 from aiohttp import web
 from nomad_store import NomadStore
 from discovery import ClientDiscovery
+from page_host import StaticPageNodeManager
 
 
 class NomadDiscovery(ClientDiscovery):
@@ -112,6 +117,9 @@ class NomadRuntime:
         self.download_id_counter = 0
         self.download_speeds = []
         self.closed = False
+        self.page_node_manager = StaticPageNodeManager(folder, on_announce=self._register_local_page_node_announce)
+        self.page_node_manager.load_nodes()
+        self._page_file_grants = OrderedDict()
 
     def denied(self, address):
         if self.base_denied(address): return True
@@ -159,20 +167,92 @@ class NomadRuntime:
                     proxy.cancel()
                     self.notify_failure(proxy, 'identity_preference_changed')
 
-    # These hooks distinguish a remote browser from desktop page hosting.
-    # No local filesystem is exposed to a Reticulum request.
-    def _has_running_local_page_node(self, _destination):
-        return False
+    def _local_node(self, destination):
+        if self.closed or not isinstance(destination, bytes) or len(destination) != 16:
+            return None
+        return next((node for node in self.page_node_manager.nodes.values()
+            if node.running and node.destination and node.destination.hash == destination), None)
 
-    def _try_serve_local_page_node(self, *_args, **_kwargs):
-        return None
+    def _has_running_local_page_node(self, destination):
+        return self._local_node(destination) is not None
 
-    def _try_serve_local_page_node_file(self, *_args, **_kwargs):
-        return None
+    @staticmethod
+    def _local_path(destination, path):
+        if not isinstance(path, str): return ''
+        prefix = destination.hex() + ':'
+        return path[len(prefix):] if path.startswith(prefix) else path
 
-    def _register_page_file_grant(self, *_args):
-        # Grants protect desktop local-node files. This client has no local node.
-        return None
+    def _try_serve_local_page_node(self, destination, page_path, request_data=None,
+                                 link_id=None, remote_identity=None):
+        node = self._local_node(destination)
+        if node is None: return None
+        path = self._local_path(destination, page_path)
+        if not path.startswith('/page/'): return None
+        name = path[len('/page/'):]
+        if not name or '/' in name or '\\' in name: return None
+        raw = node.serve_page_content(name, data=request_data, link_id=link_id, remote_identity=remote_identity)
+        return raw.decode('utf-8', errors='replace') if raw is not None else None
+
+    @staticmethod
+    def _grant_owner(client):
+        # Every download has a new proxy; grants belong to its actual socket.
+        return getattr(client, 'owner', client)
+
+    def _register_page_file_grant(self, client, destination, page_path, page_content, ttl=300):
+        if self._local_node(destination) is None or not isinstance(page_content, str): return
+        client = self._grant_owner(client)
+        with self.policy_lock:
+            token = getattr(client, '_next_page_grant_token', None)
+            if not token:
+                token = secrets.token_hex(16)
+                try: client._next_page_grant_token = token
+                except (AttributeError, TypeError): return
+            now = time.monotonic()
+            for key, (expires, _) in tuple(self._page_file_grants.items()):
+                if expires <= now: self._page_file_grants.pop(key, None)
+            names = set()
+            pattern = r"([a-fA-F0-9]{32})?:/(?:media|file)/([^\s)`\"'\\]+\.(?:webp|png|jpe?g|bmp|gif|tiff))"
+            for match in re.finditer(pattern, page_content, flags=re.IGNORECASE):
+                address, name = match.groups()
+                if (not address or address.lower() == destination.hex()) and '..' not in name and len(name) <= 255:
+                    names.add(name)
+                    if len(names) >= 256: break
+            key = (token, destination.hex(), self._local_path(destination, page_path))
+            self._page_file_grants[key] = (now + max(0, min(float(ttl), 300)), names)
+            self._page_file_grants.move_to_end(key)
+            while len(self._page_file_grants) > 512: self._page_file_grants.popitem(last=False)
+
+    def _check_page_file_grant(self, client, destination, page_path, file_path):
+        token = getattr(self._grant_owner(client), '_next_page_grant_token', None)
+        if not token: return False
+        with self.policy_lock:
+            key = (token, destination.hex(), self._local_path(destination, page_path))
+            grant = self._page_file_grants.get(key)
+            if not grant or grant[0] <= time.monotonic():
+                self._page_file_grants.pop(key, None)
+                return False
+            path = self._local_path(destination, file_path)
+            name = path.removeprefix('/media/').removeprefix('/file/')
+            return name in grant[1]
+
+    def _try_serve_local_page_node_file(self, destination, file_path, *, client=None,
+                                      page_path=None, request_data=None):
+        node = self._local_node(destination)
+        if node is None: return None
+        if isinstance(request_data, dict) and request_data.get('image_id') is not None:
+            if client is None or page_path is None or not self._check_page_file_grant(client, destination, page_path, file_path):
+                return None
+        path = self._local_path(destination, file_path)
+        if path.startswith('/media/'): return node.serve_media(path)
+        if not path.startswith('/file/'): return None
+        name = path[len('/file/'):]
+        if not name or '/' in name or '\\' in name: return None
+        return node.read_hosted_file(name)
+
+    def _register_local_page_node_announce(self, node):
+        if self.closed or not node.running or not node.destination or not node.identity: return
+        # This is local discovery only; no extra announce is transmitted.
+        self.discovery.received_announce(node.destination.hash, node.identity, node.name.encode('utf-8'))
 
     def archive_page(self, address, path, content, is_manual=False):
         with self.policy_lock:
@@ -289,6 +369,10 @@ class NomadRuntime:
         return True
 
     def disconnect(self, client):
+        token = getattr(self._grant_owner(client), '_next_page_grant_token', None)
+        with self.policy_lock:
+            for key in tuple(self._page_file_grants):
+                if key[0] == token: self._page_file_grants.pop(key, None)
         for proxy in tuple(self.download_slots):
             if proxy.owner is client: proxy.cancel()
         for identifier, downloader in tuple(self.active_downloads.items()):
@@ -310,6 +394,55 @@ class NomadRuntime:
         return value
 
     def register(self, router):
+        from meshchatnext.src.backend.http.routes.page_nodes import register_page_nodes_routes, _json_bool
+        from meshchatnext.src.backend.http.uploads import read_json_limited, PayloadTooLargeError
+        from meshchatnext.src.backend.http.errors import http_payload_too_large, http_bad_request
+        routes = web.RouteTableDef()
+        register_page_nodes_routes(routes, self)
+        for route in routes:
+            async def bounded(request, handler=route.handler):
+                if self.closed: raise web.HTTPServiceUnavailable(text='Reopen neXt to manage page nodes')
+                try:
+                    # Validate these names before the released route's strip(),
+                    # and reject unsupported execution before changing timers.
+                    action = handler.__name__
+                    if action in {'page_nodes_create', 'page_nodes_rename', 'page_nodes_update_announce_settings'}:
+                        from page_host import _name
+                        value = await read_json_limited(request)
+                        if action == 'page_nodes_create':
+                            node = self.page_node_manager.create_node(_name(value.get('name')),
+                                announce_enabled=_json_bool(value.get('announce_enabled'), True),
+                                announce_interval_seconds=value.get('announce_interval_seconds'),
+                                executable_pages_enabled=_json_bool(value.get('executable_pages_enabled')))
+                            return web.json_response(node.get_status())
+                        identifier = request.match_info['node_id']
+                        node = self.page_node_manager.get_node(identifier)
+                        if node is None: raise web.HTTPNotFound(text='Node not found')
+                        if action == 'page_nodes_rename':
+                            self.page_node_manager.rename_node(identifier, _name(value.get('name')))
+                            return web.json_response({'message': 'Renamed'})
+                        if _json_bool(value.get('executable_pages_enabled')):
+                            raise ValueError('Executable pages require the desktop app')
+                        enabled = value.get('announce_enabled')
+                        if enabled is not None and type(enabled) is not bool:
+                            raise ValueError('Choose true or false for announcements')
+                        node = self.page_node_manager.set_announce_settings(identifier,
+                            announce_enabled=enabled, announce_interval_seconds=value.get('announce_interval_seconds'))
+                        if 'executable_pages_enabled' in value:
+                            self.page_node_manager.set_executable_pages_enabled(identifier, False)
+                        return web.json_response(node.get_status())
+                    return await handler(request)
+                except web.HTTPException:
+                    raise
+                except PayloadTooLargeError:
+                    return http_payload_too_large()
+                except (ValueError, TypeError, UnicodeError):
+                    return http_bad_request('iOS hosts static pages and files. Review the page-node name, content and settings.')
+            if route.method == 'GET':
+                router.add_get(route.path, bounded, **route.kwargs)
+            else:
+                router.add_route(route.method, route.path, bounded, **route.kwargs)
+
         async def favourites(request):
             aspect = request.query.get('aspect', 'nomadnetwork.node')
             rows = self.store.favourites() if aspect == 'nomadnetwork.node' else []
@@ -480,6 +613,8 @@ class NomadRuntime:
     async def close(self):
         with self.policy_lock:
             self.closed = True
+            self._page_file_grants.clear()
+            self.page_node_manager.stop_all()
             for proxy in tuple(self.download_slots): proxy.cancel()
         for _, downloader in tuple(self.active_downloads.items()):
             downloader.cancel()

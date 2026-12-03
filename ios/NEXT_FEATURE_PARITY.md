@@ -451,7 +451,7 @@ and the installed-build baseline above state the current qualification level.
 | Local conversation deletion | Individual and selected-history removal now fence late delivery callbacks, clear pins/folder assignments atomically and preserve contacts and identity. A real private signed exchange passes before deletion and a new signed message reopens the chat afterward; browser confirmation/removal passes at both sizes | Both full simulator deletion/reply cases passed. Actual iPad backend deletion preserved the contact, fenced old messages and received a fresh signed reply; physical confirmation gestures still need review |
 | Own contact QR | Native scannable LXMF card and sharing; simulator decodes the displayed QR. Development source also adds a Family-compatible public card with nickname and optional voice address | Both simulator QR checks pass. Actual iPad build 337.1 card was parsed with Family's importer and its identity/LXMF bindings verified; physical camera sharing between apps remains |
 | Client discovery | Signed messaging-client announces, name/address filtering and bounded local cache are integrated | Physical discovery picker and additional service identities |
-| Nomad browser | Development source uses the released NomadNet request handlers over the existing Reticulum identity and connections, with signed discovery, bookmarks, manual/private browsing and bounded local page archives. Private real-link tests verify page and 1 MiB file reception, explicit identification consent and private browsing without identification or automatic archiving. Archive exports preserve selected pages, cancel cleanly and do not accumulate file descriptors | The native frame allow rule and public-static CORS/CSP repair retain private API isolation. Full simulator qualification exposed a second WebKit cache bug: shared modules loaded by the shell were reused without opaque-origin CORS headers. Public static responses now vary by Origin, including initial and cache-validated 304 responses. A local WebKit run reproduces the failure before the fix and passes visible signed page loading, exact file download and warm reload afterward. Both complete simulator suites for source `79a5623` also passed the native signed-page and file-export case. Real private peer disable/re-enable also passes after retiring only that interface’s service links and paths. Physical browser, picker/export gestures, interruptions and long-radio transfers remain; local page hosting and crawling are not yet implemented |
+| Nomad browser | Development source uses the released NomadNet request handlers over the existing Reticulum identity and connections, with signed discovery, bookmarks, manual/private browsing and bounded local page archives. Private real-link tests verify page and 1 MiB file reception, explicit identification consent and private browsing without identification or automatic archiving. Archive exports preserve selected pages, cancel cleanly and do not accumulate file descriptors | The native frame allow rule and public-static CORS/CSP repair retain private API isolation. Full simulator qualification exposed a second WebKit cache bug: shared modules loaded by the shell were reused without opaque-origin CORS headers. Public static responses now vary by Origin, including initial and cache-validated 304 responses. A local WebKit run reproduces the failure before the fix and passes visible signed page loading, exact file download and warm reload afterward. Both complete simulator suites for source `79a5623` also passed the native signed-page and file-export case. Real private peer disable/re-enable also passes after retiring only that interface’s service links and paths. Physical browser, picker/export gestures, interruptions and long-radio transfers remain. Development source now includes explicit static page hosting; native management still needs qualification. Automatic crawling is not yet implemented |
 | Individual TCP peers | Four editable peers, independent toggles and saved settings; native controls/restart tests and physical saved-state checks pass. Physical iPad build 461.1 completed signed text and exact 8,192-byte file exchanges separately through RMAP 4343, WashMesh 7242 and Chicago 4242, with each route verified | Repeat real Wi-Fi changes, extended offline recovery and route failover; the bounded provider exchanges do not prove continuing availability |
 | RNode | Native editor, shared Bluetooth transport, saved settings, batteries and bounded radio wake handling are integrated | Actual neXt pairing, LoRa exchange, locked delivery and radio power-cycle checks |
 | MeshCore | Released service/fleet routes, Bluetooth bridge, own-app Keychain passwords and native DM alert routing are integrated | Physical neXt DMs, channels, rooms, node administration, reconnect and repeat reporting |
@@ -1092,3 +1092,36 @@ checks and physical Files/share-sheet/restore gestures are still pending.
 No owner profile has been exported or restored, and the installed preview
 remains 542.1 until the new candidate qualifies. Fully suspended push alerts,
 physical iPhone verification and Apple enrollment remain separate gates.
+
+
+### Static Nomad page hosting in development
+
+The iOS runtime now exposes the existing page-node management API behind the
+same private session and CSRF checks as other settings. Owners can create,
+rename, start, stop and remove static nodes, edit Micron pages and upload files.
+Saved nodes reopen stopped; starting or announcing one is an explicit action.
+Hosting depends on iOS allowing neXt to run and does not provide an always-on
+server while the app is suspended.
+Their content and Reticulum identities survive restarting the app. Runtime
+shutdown stops each node and its timers.
+
+A private loopback peer verified the standard Reticulum page and streamed-file
+responses through the actual app API. The local browser uses the same page and
+file handlers without trying to link to itself. Inline-image grants belong to
+the actual browser socket, node, page and referenced file, expire and are bounded,
+and disappear when that socket disconnects. These checks do not use public peers
+or broadcast on a radio.
+
+Executable desktop pages cannot run on iOS. Restored scripts stay available to
+the owner in the editor, but neither execute nor publish their source. An
+unsupported execution setting is rejected before changing other node settings.
+Xcode packaging, native page-node controls and physical-device gestures still
+need verification; this is not a claim that the public release includes hosting.
+
+
+The hosting controls also passed an actual Linux WebKit UI check with the pinned
+0.1.34 frontend: create, edit, start, view the served page and stop. Its point
+lookup regression failed before the repair and now resolves the verified node's
+name, including after navigating from the hosting screen. This is a WebKit host
+check, not a physical iPad gesture test. The 81 focused checks and 1,064 broader
+Family regression cases passed locally; native Xcode qualification remains open.
