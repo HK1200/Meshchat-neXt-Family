@@ -38,6 +38,11 @@ enum NextWebViewDiagnostics {
         let generation: Int
         let snapshot: Snapshot?
         let evaluationFailed: Bool
+        let evaluationPending: Bool
+        init(phase: Phase, generation: Int, snapshot: Snapshot?, evaluationFailed: Bool, evaluationPending: Bool = false) {
+            self.phase = phase; self.generation = generation; self.snapshot = snapshot
+            self.evaluationFailed = evaluationFailed; self.evaluationPending = evaluationPending
+        }
     }
     static let snapshotScript = """
         const app = document.getElementById('app');
@@ -87,22 +92,29 @@ enum NextWebViewDiagnostics {
         }
         entries = Array(entries.suffix(7)); entries.append(entry)
         let data = try JSONEncoder().encode(entries)
-        try data.write(to: file, options: [.atomic, .completeUntilFirstUserAuthentication])
-        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+        try data.write(to: file, options: .atomic)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600,
+            .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: file.path)
         var url = file
         var values = URLResourceValues(); values.isExcludedFromBackup = true
         try url.setResourceValues(values)
     }
 
     static func capture(_ phase: Phase, generation: Int, in view: WKWebView) {
-        view.callAsyncJavaScript(snapshotScript, arguments: [:], in: nil, in: .page) { result in
-            let snapshot = (try? result.get()).flatMap(Snapshot.decode)
-            let entry = Entry(phase: phase, generation: generation, snapshot: snapshot, evaluationFailed: snapshot == nil)
+        func persist(_ snapshot: Snapshot?, pending: Bool) {
+            let entry = Entry(phase: phase, generation: generation, snapshot: snapshot,
+                evaluationFailed: snapshot == nil && !pending, evaluationPending: pending)
             do {
                 let folder = try FileManager.default.url(for: .applicationSupportDirectory,
                     in: .userDomainMask, appropriateFor: nil, create: true)
                 try record(entry, at: folder.appendingPathComponent("next-interface-state.json"))
             } catch { print("neXt interface structural report unavailable") }
+        }
+        // A renderer that never answers must still leave an honest pending
+        // observation, distinguishable from a completed evaluation failure.
+        persist(nil, pending: true)
+        view.callAsyncJavaScript(snapshotScript, arguments: [:], in: nil, in: .page) { result in
+            persist((try? result.get()).flatMap(Snapshot.decode), pending: false)
         }
     }
 }
