@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: 0BSD
 import Foundation
+import UniformTypeIdentifiers
 
 /// Read only item providers delivered by Apple's explicit Paste button. No
 /// background pasteboard access or copied text is retained in diagnostics.
@@ -25,13 +26,18 @@ enum NextContactPaste {
 
     private final class Reader {
         var continuation: CheckedContinuation<String, Error>?
+        var provider: NSItemProvider?
         var progress: Progress?
         var deadline: Task<Void, Never>?
 
         func read(_ provider: NSItemProvider, timeout: Duration) async throws -> String {
             try Task.checkCancellation()
+            let utf8 = provider.hasItemConformingToTypeIdentifier(UTType.utf8PlainText.identifier)
             let strings = provider.canLoadObject(ofClass: NSString.self)
-            guard strings || provider.canLoadObject(ofClass: NSURL.self) else { throw Failure.unsupported }
+            guard utf8 || strings || provider.canLoadObject(ofClass: NSURL.self) else { throw Failure.unsupported }
+            // The explicit Paste action supplied this item. Keep its remote
+            // representation owner alive until completion or cancellation.
+            self.provider = provider
             return try await withTaskCancellationHandler {
                 try await withCheckedThrowingContinuation { continuation in
                     self.continuation = continuation
@@ -39,7 +45,14 @@ enum NextContactPaste {
                         do { try await Task.sleep(for: timeout) } catch { return }
                         self?.finish(.failure(Failure.timedOut))
                     }
-                    if strings {
+                    if utf8 {
+                        // The native pasteboard advertises UTF-8 directly.
+                        // Read that representation without an NSString bridge.
+                        progress = provider.loadDataRepresentation(forTypeIdentifier: UTType.utf8PlainText.identifier) { [weak self] data, error in
+                            let failed = error != nil
+                            Task { @MainActor in self?.received(data, failed: failed) }
+                        }
+                    } else if strings {
                         progress = provider.loadObject(ofClass: NSString.self) { [weak self] object, error in
                             let value = object as? String
                             let failed = error != nil
@@ -58,6 +71,13 @@ enum NextContactPaste {
             }
         }
 
+        func received(_ data: Data?, failed: Bool) {
+            guard !failed, let data, !data.isEmpty else { finish(.failure(Failure.unreadable)); return }
+            guard data.count <= 16_384 else { finish(.failure(Failure.tooLarge)); return }
+            guard let value = String(data: data, encoding: .utf8) else { finish(.failure(Failure.unreadable)); return }
+            received(value, failed: false)
+        }
+
         func received(_ value: String?, failed: Bool) {
             guard !failed, let value, !value.isEmpty else { finish(.failure(Failure.unreadable)); return }
             guard value.utf8.count <= 16_384 else { finish(.failure(Failure.tooLarge)); return }
@@ -69,6 +89,7 @@ enum NextContactPaste {
             continuation = nil
             deadline?.cancel(); deadline = nil
             progress?.cancel(); progress = nil
+            provider = nil
             pending.resume(with: result)
         }
     }

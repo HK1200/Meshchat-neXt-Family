@@ -13,6 +13,34 @@ final class ContactPasteTests: XCTestCase {
         XCTAssertEqual(result, code)
     }
 
+    func testExplicitUTF8DataProviderPreservesUnicodeCode() async throws {
+        let code = "lxmf://" + String(repeating: "c", count: 32) + "?name=Café%20🌲"
+        let provider = NSItemProvider()
+        provider.registerDataRepresentation(forTypeIdentifier: UTType.utf8PlainText.identifier, visibility: .all) { completion in
+            completion(Data(code.utf8), nil); return nil
+        }
+        let result = try await NextContactPaste.read([provider])
+        XCTAssertEqual(result, code)
+    }
+
+    func testMalformedUTF8DataHasVisibleFailure() async {
+        let provider = NSItemProvider()
+        provider.registerDataRepresentation(forTypeIdentifier: UTType.utf8PlainText.identifier, visibility: .all) { completion in
+            completion(Data([0xff, 0xfe, 0xff]), nil); return nil
+        }
+        do { _ = try await NextContactPaste.read([provider]); XCTFail("Malformed UTF-8 was accepted") }
+        catch { XCTAssertEqual(error.localizedDescription, NextContactPaste.Failure.unreadable.localizedDescription) }
+    }
+
+    func testLargeDataProviderIsRejectedBeforeDecoding() async {
+        let provider = NSItemProvider()
+        provider.registerDataRepresentation(forTypeIdentifier: UTType.utf8PlainText.identifier, visibility: .all) { completion in
+            completion(Data(repeating: 0x61, count: 16_385), nil); return nil
+        }
+        do { _ = try await NextContactPaste.read([provider]); XCTFail("Oversized data was accepted") }
+        catch { XCTAssertEqual(error.localizedDescription, NextContactPaste.Failure.tooLarge.localizedDescription) }
+    }
+
     func testExplicitURLProviderIsAccepted() async throws {
         let code = "lxmf://" + String(repeating: "b", count: 32)
         let provider = NSItemProvider(object: try XCTUnwrap(NSURL(string: code)))
