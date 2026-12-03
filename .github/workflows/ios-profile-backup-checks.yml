@@ -7,13 +7,17 @@ on:
     paths:
       - 'ios/ProfileBackupChecks/**'
       - 'ios/NextRuntimeProbe/App/NextSQLiteSnapshot.swift'
+      - 'ios/NextRuntimeProbe/App/NextEncryptedArchive.swift'
       - 'ios/NextRuntimeProbe/Tests/ProfileSQLiteSnapshotTests.swift'
+      - 'ios/NextRuntimeProbe/Tests/EncryptedArchiveTests.swift'
       - '.github/workflows/ios-profile-backup-checks.yml'
   pull_request:
     paths:
       - 'ios/ProfileBackupChecks/**'
       - 'ios/NextRuntimeProbe/App/NextSQLiteSnapshot.swift'
+      - 'ios/NextRuntimeProbe/App/NextEncryptedArchive.swift'
       - 'ios/NextRuntimeProbe/Tests/ProfileSQLiteSnapshotTests.swift'
+      - 'ios/NextRuntimeProbe/Tests/EncryptedArchiveTests.swift'
       - '.github/workflows/ios-profile-backup-checks.yml'
 
 permissions:
