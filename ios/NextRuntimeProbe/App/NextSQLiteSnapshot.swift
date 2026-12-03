@@ -114,6 +114,16 @@ enum NextSQLiteSnapshot {
         let finished = sqlite3_backup_finish(backup)
         backupOpen = false
         guard finished == SQLITE_OK else { throw failure(finished) }
+        // sqlite3_backup also copies the source database's WAL journal mode.
+        // Only the NEW destination is made standalone for portable recovery.
+        // The live reader and its WAL are never checkpointed or reconfigured.
+        var modeStatement: OpaquePointer?
+        guard sqlite3_prepare_v2(writer, "PRAGMA journal_mode=DELETE", -1, &modeStatement, nil) == SQLITE_OK,
+              let modeStatement else { throw Failure.invalidDatabase }
+        defer { sqlite3_finalize(modeStatement) }
+        guard sqlite3_step(modeStatement) == SQLITE_ROW,
+              let mode = sqlite3_column_text(modeStatement, 0), String(cString: mode) == "delete",
+              sqlite3_step(modeStatement) == SQLITE_DONE else { throw Failure.invalidDatabase }
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(writer, "PRAGMA quick_check", -1, &statement, nil) == SQLITE_OK,
               let statement else { throw Failure.invalidDatabase }
