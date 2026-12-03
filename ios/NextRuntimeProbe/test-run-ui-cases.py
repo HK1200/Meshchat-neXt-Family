@@ -11,6 +11,8 @@ spec = importlib.util.spec_from_file_location('ui_cases', HERE/'run-ui-cases.py'
 m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 spec = importlib.util.spec_from_file_location('case_proof', HERE/'verify-test-results.py')
 v = importlib.util.module_from_spec(spec); spec.loader.exec_module(v)
+spec = importlib.util.spec_from_file_location('sample_capture', HERE/'capture-simulator-stacks.py')
+c = importlib.util.module_from_spec(spec); spec.loader.exec_module(c)
 
 
 def summary(**overrides):
@@ -51,11 +53,13 @@ class UICaseRunnerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=HERE) as d:
             root=Path(d); source=root/'ProbeUITests.swift'
             source.write_text('func testA() {} func testB() {}')
-            calls=[]
+            calls=[]; captures=[]
             def fail(args, **kwargs):calls.append(args); return SimpleNamespace(returncode=65)
             def forbidden(args):raise AssertionError('Failed execution must not produce a passing proof')
             prefix=root/'ui'
-            self.assertEqual(m.run_cases(source,root/'test.xctestrun','disposable',prefix,run=fail,read=forbidden),65)
+            self.assertEqual(m.run_cases(source,root/'test.xctestrun','disposable',prefix,run=fail,read=forbidden,capture=lambda *args:captures.append(args)),65)
+            self.assertEqual(len(captures), 1)
+            self.assertEqual(captures[0][0], 'disposable')
             self.assertEqual(len(calls),1)
             self.assertIn('testA.xcresult',Path(str(prefix)+'-failed-path.txt').read_text())
             self.assertFalse(Path(str(prefix)+'-summary.json').exists())
@@ -75,6 +79,52 @@ class UICaseRunnerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=HERE) as d:
             source=Path(d)/'ProbeUITests.swift';source.write_text('func testA() {} func testA() {}')
             with self.assertRaises(ValueError):m.case_names(source)
+
+
+class SimulatorStackCaptureTests(unittest.TestCase):
+    destination = 'platform=iOS Simulator,arch=x86_64,id=CB521426-C6BD-405C-9802-32E4C3AA2E34'
+    own = '8271 /Users/runner/Library/Developer/CoreSimulator/Devices/CB521426-C6BD-405C-9802-32E4C3AA2E34/data/Containers/Bundle/Application/71C83152-81BA-456F-A954-9D6BC66C9325/NextRuntimeProbe.app/NextRuntimeProbe'
+
+    def test_rejects_physical_devices_and_nonmac_hosts_without_running_commands(self):
+        with tempfile.TemporaryDirectory(dir=HERE) as d:
+            def forbidden(*args, **kwargs):raise AssertionError('Must not inspect any process')
+            for platform, destination in [('darwin','platform=iOS,id=physical'), ('linux',self.destination)]:
+                result=c.capture(destination,Path(d)/'sample',run=forbidden,platform=platform)
+                self.assertFalse(result['captured']); self.assertFalse(result['physical_device_touched'])
+
+    def test_samples_only_the_exact_owned_simulator_app(self):
+        with tempfile.TemporaryDirectory(dir=HERE) as d:
+            prefix=Path(d)/'case'; commands=[]
+            # Other devices, the simulator test runner, and arbitrary host apps
+            # are present but cannot be selected by the diagnostic helper.
+            processes='1 /Applications/Private.app/Private\n'+self.own+'\n'+self.own.replace('8271','8272',1).replace('CB521426','AB521426')+'\n'+self.own.replace('8271','8273',1).replace('NextRuntimeProbe.app/NextRuntimeProbe','NextRuntimeProbeUITests-Runner.app/NextRuntimeProbeUITests-Runner')
+            def run(command, **kwargs):
+                commands.append(command)
+                if command[0]=='ps':return SimpleNamespace(stdout=processes,returncode=0)
+                self.assertEqual(command[:3],['/usr/bin/sample','8271','3'])
+                Path(command[-1]).write_text('synthetic blocked main thread')
+                return SimpleNamespace(returncode=0)
+            result=c.capture(self.destination,prefix,run=run,platform='darwin')
+            self.assertTrue(result['captured']);self.assertEqual(result['pid'],8271)
+            self.assertEqual(len(commands),2)
+
+    def test_missing_or_ambiguous_app_is_never_sampled(self):
+        with tempfile.TemporaryDirectory(dir=HERE) as d:
+            for processes in ['', self.own+'\n'+self.own.replace('8271','8272',1)]:
+                calls=[]
+                def run(command,**kwargs):
+                    calls.append(command);return SimpleNamespace(stdout=processes,returncode=0)
+                result=c.capture(self.destination,Path(d)/'case',run=run,platform='darwin')
+                self.assertFalse(result['captured']);self.assertEqual(len(calls),1)
+
+    def test_sample_failure_remains_a_diagnostic_failure(self):
+        with tempfile.TemporaryDirectory(dir=HERE) as d:
+            calls=[]
+            def run(command,**kwargs):
+                calls.append(command)
+                return SimpleNamespace(stdout=self.own,returncode=0 if command[0]=='ps' else 1)
+            result=c.capture(self.destination,Path(d)/'case',run=run,platform='darwin')
+            self.assertFalse(result['captured']);self.assertEqual(result['sample_exit'],1)
 
 
 if __name__=='__main__':unittest.main()

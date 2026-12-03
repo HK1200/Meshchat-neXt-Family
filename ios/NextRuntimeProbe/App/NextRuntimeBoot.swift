@@ -11,7 +11,17 @@ enum NextRuntimeLauncher {
 
 @MainActor
 private enum NextRuntimeBoot {
+    private static func trace(_ stage: String) {
+        #if DEBUG
+        // Only the disposable simulator test bundle includes this fixture.
+        if let fixture = Bundle.main.resourceURL?.appendingPathComponent("staged/peer.json"),
+           FileManager.default.fileExists(atPath: fixture.path) {
+            NSLog("NEXT_UI_START %@", stage)
+        }
+        #endif
+    }
     static func start(configuration: Data?) async throws -> NextRuntimeSession {
+        trace("entered")
         guard let resources = Bundle.main.resourceURL else { throw CocoaError(.fileNoSuchFile) }
         let modules = resources.appendingPathComponent("staged")
         let directory = try FileManager.default.url(
@@ -21,9 +31,11 @@ private enum NextRuntimeBoot {
         let identityDirectory = NextIdentityRecovery.identityDirectoryName
         // Complete recovery off the main actor, before CPython or transports own
         // any database handles. The old setup stays in the retained directory.
+        trace("recovery-start")
         let recovered = try await Task.detached(priority: .userInitiated) {
             try NextProfileRecovery(support: directory, identityDirectory: identityDirectory).applyPending()
         }.value
+        trace("recovery-complete")
         let startupConfiguration: Data?
         if recovered == .none { startupConfiguration = configuration }
         else { startupConfiguration = try restoredConfiguration(configuration) }
@@ -62,9 +74,11 @@ private enum NextRuntimeBoot {
             guard let request else { return nil }
             return strdup(FamilyBluetooth.shared.request(String(cString: request)))
         }
+        trace("callbacks-ready")
         DispatchQueue.global(qos: .userInitiated).async {
             next_probe_run(home, modulePath, readyPath)
         }
+        trace("python-queued")
         defer {
             for file in [ready, config, address, error] {
                 try? FileManager.default.removeItem(at: file)
@@ -78,10 +92,12 @@ private enum NextRuntimeBoot {
                let url = URL(string: value), url.scheme == "http", url.host == "127.0.0.1", url.port != nil {
                 let accessFile = directory.appendingPathComponent("next-runtime-info.json")
                 try NextHTTP.shared.configure(Data(contentsOf: accessFile), for: url)
+                trace("listener-ready")
                 return NextRuntimeSession(url: url, address: try? String(contentsOf: address, encoding: .utf8))
             }
             try await Task.sleep(for: .milliseconds(100))
         }
+        trace("startup-timeout")
         throw URLError(.timedOut)
     }
     private static func restoredConfiguration(_ original: Data?) throws -> Data {

@@ -1,6 +1,7 @@
 """Run every UI case serially and stop before a failed app poisons later cases."""
 import argparse
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import re
@@ -41,8 +42,15 @@ def passed_case(summary, tree, expected, all_names):
         raise ValueError('The result does not prove the exact selected UI case')
 
 
+def capture_failed_app(destination, prefix):
+    spec = importlib.util.spec_from_file_location('simulator_sample',
+            Path(__file__).with_name('capture-simulator-stacks.py'))
+    module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+    module.capture(destination, prefix)
+
+
 def run_cases(source, test_run, destination, prefix, *, run=subprocess.run,
-              read=subprocess.check_output):
+              read=subprocess.check_output, capture=capture_failed_app):
     names = case_names(source)
     plan = {'source_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
             'cases': names, 'verified': []}
@@ -61,6 +69,10 @@ def run_cases(source, test_run, destination, prefix, *, run=subprocess.run,
                    '-maximum-test-execution-time-allowance', '900']
         completed = run(command, check=False)
         if completed.returncode:
+            try:
+                capture(destination, result)
+            except Exception:
+                pass  # Diagnostics must never replace the actual failed result.
             return completed.returncode if completed.returncode > 0 else 1
         summary = json.loads(read(['xcrun', 'xcresulttool', 'get', 'test-results',
                                    'summary', '--path', str(result)]))
