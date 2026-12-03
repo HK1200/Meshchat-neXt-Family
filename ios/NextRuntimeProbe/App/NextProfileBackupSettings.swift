@@ -5,8 +5,14 @@ import UniformTypeIdentifiers
 
 struct NextProfileBackupSettings: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var password = "", confirmation = "", error = "", notice = ""
-    @State private var visible = false, importing = false, busy = false, confirmRestore = false
+    @State private var password = ""
+    @State private var confirmation = ""
+    @State private var error = ""
+    @State private var notice = ""
+    @State private var visible = false
+    @State private var importing = false
+    @State private var busy = false
+    @State private var confirmRestore = false
     @State private var work: Task<Void, Never>?
     @State private var exportItem: NextExportItem?
     @State private var exportFolder: URL?
