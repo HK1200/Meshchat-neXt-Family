@@ -1,0 +1,38 @@
+name: ProfileBackupChecks
+options:
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  SWIFT_VERSION: "6.0"
+targets:
+  NextRuntimeProbe:
+    type: application
+    platform: iOS
+    sources:
+      - path: Host.swift
+      - path: ../NextRuntimeProbe/App/NextSQLiteSnapshot.swift
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: org.meshchat.next.profile-snapshot-test-host
+      GENERATE_INFOPLIST_FILE: YES
+      INFOPLIST_KEY_UILaunchScreen_Generation: YES
+      TARGETED_DEVICE_FAMILY: "1,2"
+  ProfileBackupChecks:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: ../NextRuntimeProbe/Tests/ProfileSQLiteSnapshotTests.swift
+    dependencies:
+      - target: NextRuntimeProbe
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: org.meshchat.next.profile-snapshot-checks
+      GENERATE_INFOPLIST_FILE: YES
+      TEST_HOST: "$(BUILT_PRODUCTS_DIR)/NextRuntimeProbe.app/NextRuntimeProbe"
+      BUNDLE_LOADER: "$(TEST_HOST)"
+schemes:
+  ProfileBackupChecks:
+    build:
+      targets:
+        NextRuntimeProbe: all
+        ProfileBackupChecks: [test]
+    test:
+      targets: [ProfileBackupChecks]
