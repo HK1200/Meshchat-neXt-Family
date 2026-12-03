@@ -34,8 +34,11 @@ candidate passed signed Android upgrade and runtime checks but its Linux release
 job twice failed while pulling the image for the Alpine install gate. Its tag
 and negative logs remain intact; it was not published. The next coordinated
 candidate is **0.1.34 / code 39**, which retains the RRC/parser fixes and verifies
-the Alpine package against a checksum-pinned official rootfs instead. Fresh
-matching-platform artifact and upgrade gates remain required. The installed
+the Alpine package against a checksum-pinned official rootfs instead. Its full
+Linux package workflow passed. Android 11 background recovery did not: Android
+restarted the process and then stopped the service as idle. That failure is
+retained and under investigation; the independent Android 16 check cannot
+replace it. Fresh matching-platform artifact and upgrade gates remain required. The installed
 538.1 iOS preview still pins 0.1.32; it does not yet contain these later RRC/parser
 repairs. Update its exact pins only after the newer stable artifacts qualify.
 
@@ -150,17 +153,18 @@ results qualify queue continuity on this source, not acoustic speech, echo,
 headset, interruption or locked-call behavior. Profile changes can discard
 old-format queued bytes. No speech recording was retained.
 
-[neXt **0.1.31**](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.31)
-remains current on every supported stable platform. The later
+[neXt **0.1.32**](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.32)
+is current on every supported stable platform. The later
 [Family **0.6.33**](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.33)
 is public on GitHub; its current and frozen legacy updater feeds passed. Its
 exact signed GitHub and Play APKs passed in-place upgrades on the OnePlus 9,
 retaining all saved state, identity and credentials. Active sharing resumed with
-one Family status card. The code-47 Play update passed quick checks and is in
-review; the preceding Family code 46 and neXt code 36 remain available to their
-closed testers. Both apps currently show **12 testers opted in continuously for
-nine days**. Production access remains disabled until the fourteen-day gate is
-complete. Current CI, Security, Scorecard, updater verification and neXt native
+one Family status card. On December 3, Play Console confirmed Family code 47
+(0.6.33) and neXt code 37 (0.1.32) available to closed testers. The same already
+approved bundles were promoted to internal testing, so both testing tracks now
+match for each app. Both dashboards showed **12 testers opted in continuously
+for ten days** at that observation. Production access remains disabled until the
+fourteen-day gate is complete. Current CI, Security, Scorecard, updater verification and neXt native
 build checks passed; no dependency advisories are open.
 
 Ubuntu 26.04 installed DEB and scoped AppImage launches retain Chromium seccomp.
