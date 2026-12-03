@@ -19,6 +19,7 @@ struct NextProfileBackupSettings: View {
     @State private var candidate: NextProfileBackupOperations.Import?
     @State private var candidateAddress = ""
     @State private var pending: NextProfileRecovery.Pending?
+    @State private var retained: [NextProfileRecovery.Retained] = []
     private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0" }
     private var validPassword: Bool { password.count >= 12 && password.utf8.count <= 1024 }
     var body: some View {
@@ -61,6 +62,15 @@ struct NextProfileBackupSettings: View {
                         }.disabled(busy).accessibilityIdentifier("next-profile-cancel")
                     }
                 }
+                if !retained.isEmpty {
+                    Section("Previous setups kept on this device") {
+                        Text("Restoring makes a new copy. The saved setup remains available afterward.").font(.footnote).foregroundStyle(.secondary)
+                        ForEach(retained) { previous in
+                            Button("Review setup saved \(previous.saved.formatted(date: .abbreviated, time: .shortened))") { loadRetained(previous.id) }
+                                .disabled(busy || pending != nil)
+                        }
+                    }
+                }
                 if busy { Section { ProgressView("Preparing private backup…"); Button("Cancel") { work?.cancel() } } }
                 if !notice.isEmpty { Section { Text(notice).accessibilityIdentifier("next-profile-notice") } }
                 if !error.isEmpty { Section { Text(error).foregroundStyle(.red).accessibilityIdentifier("next-profile-error") } }
@@ -71,7 +81,7 @@ struct NextProfileBackupSettings: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.disabled(busy) }
                 ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done typing") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) } }
             }
-            .task { do { pending = try store().pending() } catch { report(error) } }
+            .task { do { let value = try store(); pending = try value.pending(); retained = try value.retained() } catch { report(error) } }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in
                 switch result { case .success(let url): load(url); case .failure(let problem): report(problem) }
             }
@@ -123,8 +133,32 @@ struct NextProfileBackupSettings: View {
                 do {
                     let value = try await background { try NextProfileBackupOperations.import(archive: url, cache: cacheURL, password: secret, maximumAppVersion: appVersion) }
                     if Task.isCancelled { cleanup(value.folder); throw CancellationError() }
-                    let key = try NextIdentityRecovery.Key(Data(contentsOf: value.profile.appendingPathComponent("reticulum/identity")))
-                    candidate = value; candidateAddress = key.messagingAddress; password = ""; confirmation = ""
+                    do {
+                        let key = try NextIdentityRecovery.Key(Data(contentsOf: value.profile.appendingPathComponent("reticulum/identity")))
+                        candidate = value; candidateAddress = key.messagingAddress; password = ""; confirmation = ""
+                    } catch { cleanup(value.folder); throw error }
+                } catch { report(error) }
+            }
+        } catch { report(error) }
+    }
+    private func loadRetained(_ identifier: String) {
+        guard !busy, pending == nil else { return }
+        do {
+            let cacheURL = try cache(), supportURL = try NextIdentityRecovery.support()
+            let appVersion = version, directory = NextIdentityRecovery.identityDirectoryName
+            busy = true; error = ""; notice = ""; discardCandidate()
+            work = Task { @MainActor in
+                defer { busy = false }
+                do {
+                    let value = try await background {
+                        try NextProfileRecovery(support: supportURL, identityDirectory: directory)
+                            .prepareRetained(identifier, cache: cacheURL, appVersion: appVersion)
+                    }
+                    if Task.isCancelled { cleanup(value.folder); throw CancellationError() }
+                    do {
+                        let key = try NextIdentityRecovery.Key(Data(contentsOf: value.profile.appendingPathComponent("reticulum/identity")))
+                        candidate = value; candidateAddress = key.messagingAddress
+                    } catch { cleanup(value.folder); throw error }
                 } catch { report(error) }
             }
         } catch { report(error) }

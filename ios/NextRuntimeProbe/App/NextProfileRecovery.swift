@@ -16,6 +16,10 @@ final class NextProfileRecovery {
         let originalIdentity: String?
         let manifest: NextProfilePackage.Manifest
     }
+    struct Retained: Identifiable, Sendable {
+        let id: String
+        let saved: Date
+    }
     private struct Journal: Codable {
         var committed: Bool
         let pending: Pending
@@ -57,6 +61,52 @@ final class NextProfileRecovery {
         try move(candidate, to: root.appendingPathComponent(next.candidate))
         try write("pending.json", JSONEncoder().encode(next))
     }
+    /// Only complete previous setups with their native-preference sidecar are
+    /// offered. Unknown files and interrupted imports remain untouched.
+    func retained() throws -> [Retained] {
+        Self.lock.lock(); defer { Self.lock.unlock() }
+        let directory = try NextProfilePackage.Directory(root)
+        _ = directory
+        var result: [Retained] = []
+        for name in try FileManager.default.contentsOfDirectory(atPath: root.path) {
+            guard validRetainedName(name) else { continue }
+            let profile = root.appendingPathComponent(name)
+            _ = try NextProfilePackage.Directory(profile)
+            guard try identity(profile) != nil, try read(name + ".preferences.json") != nil else { continue }
+            let values = try profile.resourceValues(forKeys: [.contentModificationDateKey])
+            result.append(Retained(id: name, saved: values.contentModificationDate ?? .distantPast))
+        }
+        return result.sorted { $0.saved > $1.saved }
+    }
+    /// Make a fresh verified candidate. The retained original itself is never
+    /// moved, overwritten or used as the live database.
+    func prepareRetained(_ identifier: String, cache: URL, appVersion: String) throws -> NextProfileBackupOperations.Import {
+        Self.lock.lock(); defer { Self.lock.unlock() }
+        guard validRetainedName(identifier), let raw = try read(identifier + ".preferences.json") else { throw Failure.invalid }
+        let preferences = try JSONDecoder().decode([String: String].self, from: raw)
+        let source = root.appendingPathComponent(identifier)
+        guard try identity(source) != nil else { throw Failure.invalid }
+        let cacheDirectory = try NextProfilePackage.Directory(cache)
+        let name = "next-retained-" + UUID().uuidString
+        guard mkdirat(cacheDirectory.descriptor, name, 0o700) == 0 else { throw Failure.unavailable }
+        let folder = cache.appendingPathComponent(name), profile = folder.appendingPathComponent("profile")
+        var complete = false
+        defer { if !complete { try? FileManager.default.removeItem(at: folder) } }
+        try FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: folder.path)
+        try NextProfileSnapshot.create(from: source, to: profile)
+        if identityDirectory != "reticulum" {
+            try move(profile.appendingPathComponent(identityDirectory), to: profile.appendingPathComponent("reticulum"))
+        }
+        let manifest = try NextProfilePackage.describe(profile, preferences: preferences, appVersion: appVersion)
+        guard try identity(profile, local: false) != nil else { throw Failure.invalid }
+        try Task<Never, Never>.checkCancellation()
+        complete = true
+        return NextProfileBackupOperations.Import(folder: folder, profile: profile, manifest: manifest)
+    }
+    private func validRetainedName(_ value: String) -> Bool {
+        value.hasPrefix("previous-") && UUID(uuidString: String(value.dropFirst(9))) != nil
+    }
+
     /// Cancellation preserves the imported candidate as a retained copy.
     func cancel() throws {
         Self.lock.lock(); defer { Self.lock.unlock() }

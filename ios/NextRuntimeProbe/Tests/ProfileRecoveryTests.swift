@@ -161,4 +161,65 @@ final class ProfileRecoveryTests: XCTestCase {
         XCTAssertEqual(try store.applyPending(), .applied)
         XCTAssertFalse(grants.permitsResume(["before-restore"]))
     }
+    func testRetainedOriginalCanBeRestoredAgainWithoutMovingItsSavedCopy() throws {
+        let f = try fixture(), store = try f.store()
+        try store.stage(f.candidate, manifest: f.manifest)
+        let original = try XCTUnwrap(store.pending()).previous
+        XCTAssertEqual(try store.applyPending(), .applied)
+        XCTAssertEqual(try store.retained().map(\.id), [original])
+        let restored = try store.prepareRetained(original, cache: f.root, appVersion: "0.1.34")
+        defer { try? FileManager.default.removeItem(at: restored.folder) }
+        XCTAssertEqual(try f.text(restored.profile), "old complete profile")
+        XCTAssertEqual(restored.manifest.preferences["tcpHost"], "old.example")
+        try store.stage(restored.profile, manifest: restored.manifest)
+        XCTAssertEqual(try store.applyPending(), .applied)
+        XCTAssertEqual(try f.text(f.support), "old complete profile")
+        XCTAssertEqual(try f.text(f.recovery.appendingPathComponent(original)), "old complete profile")
+        XCTAssertEqual(f.defaults.string(forKey: "tcpHost"), "old.example")
+        XCTAssertEqual(try store.retained().count, 2)
+    }
+    func testRetainedProfileNamesCannotEscapeThePrivateRecoveryArea() throws {
+        let f = try fixture(), store = try f.store()
+        for name in ["../Application Support", "previous-../escape", "candidate-" + UUID().uuidString] {
+            XCTAssertThrowsError(try store.prepareRetained(name, cache: f.root, appVersion: "0.1.34"))
+        }
+        XCTAssertEqual(try f.text(f.support), "old complete profile")
+        XCTAssertEqual(try store.retained().count, 0)
+    }
+    func testRetainedSymbolicLinkIsRejectedWithoutFollowingIt() throws {
+        let f = try fixture(), store = try f.store()
+        let name = "previous-" + UUID().uuidString
+        try FileManager.default.createSymbolicLink(at: f.recovery.appendingPathComponent(name), withDestinationURL: f.candidate)
+        try Data("{}".utf8).write(to: f.recovery.appendingPathComponent(name + ".preferences.json"))
+        XCTAssertThrowsError(try store.retained())
+        XCTAssertThrowsError(try store.prepareRetained(name, cache: f.root, appVersion: "0.1.34"))
+        XCTAssertEqual(try f.text(f.candidate), "imported complete profile")
+    }
+    func testRetainedInvalidPreferencesLeaveEveryProfileUntouched() throws {
+        let f = try fixture(), store = try f.store()
+        try store.stage(f.candidate, manifest: f.manifest)
+        let name = try XCTUnwrap(store.pending()).previous
+        XCTAssertEqual(try store.applyPending(), .applied)
+        try Data("{\"unexpected\":\"value\"}".utf8).write(to: f.recovery.appendingPathComponent(name + ".preferences.json"))
+        XCTAssertThrowsError(try store.prepareRetained(name, cache: f.root, appVersion: "0.1.34"))
+        XCTAssertEqual(try f.text(f.support), "imported complete profile")
+        XCTAssertEqual(try f.text(f.recovery.appendingPathComponent(name)), "old complete profile")
+        XCTAssertFalse(try FileManager.default.contentsOfDirectory(atPath: f.root.path).contains { $0.hasPrefix("next-retained-") })
+    }
+    func testRetainedCanceledPreparationCleansOnlyItsNewCandidate() async throws {
+        let f = try fixture(), store = try f.store()
+        try store.stage(f.candidate, manifest: f.manifest)
+        let name = try XCTUnwrap(store.pending()).previous
+        XCTAssertEqual(try store.applyPending(), .applied)
+        let support = f.support, cache = f.root
+        let task = Task.detached {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try NextProfileRecovery(support: support).prepareRetained(name, cache: cache, appVersion: "0.1.34")
+        }
+        do { _ = try await task.value; XCTFail("Canceled snapshot must fail") }
+        catch { XCTAssertTrue(error is CancellationError) }
+        XCTAssertEqual(try f.text(f.support), "imported complete profile")
+        XCTAssertEqual(try f.text(f.recovery.appendingPathComponent(name)), "old complete profile")
+    }
+
 }
