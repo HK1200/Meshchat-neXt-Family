@@ -1,3 +1,15 @@
+# neXt Family v0.6.33
+
+- Send private MeshCore messages over flood unless a direct path was learned within the last five minutes. Retry one unconfirmed direct attempt over flood and accept a bounded late receipt, while rechecking the approved contact and companion.
+- Apply the same fresh-route rule to private MeshCore location updates. Guardian location approval and sharing controls remain in force.
+- Combine Android background connections and active location sharing into one silent status notification. Keep incoming calls and private-message alerts distinct, and preserve the status card when one calling service stops.
+- Carry the shared messaging and location fixes into the iPhone/iPad development runtime. The iOS port remains in development, with Apple enrollment and public Apple distribution on hold.
+- Preserve the public package ID and release signing key. Android version code is 47. GitHub builds retain approved rooms and Relay Chat; store builds continue to omit them.
+
+Install over the current public app to keep your setup. A missed radio receipt can still cause a duplicate when another approved service retries the same message; delivery remains the priority.
+
+---
+
 # neXt Family v0.6.32
 
 - Keep the Reticulum playback queue intact when the same approved call reports another connection notice. Match the bounded playback reserve to the codec frame length and re-prime when switching to a longer profile.
