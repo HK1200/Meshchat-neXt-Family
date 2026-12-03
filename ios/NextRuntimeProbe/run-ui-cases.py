@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import threading
 
 
 def case_names(source):
@@ -50,7 +51,8 @@ def capture_failed_app(destination, prefix):
 
 
 def run_cases(source, test_run, destination, prefix, *, run=subprocess.run,
-              read=subprocess.check_output, capture=capture_failed_app):
+              read=subprocess.check_output, capture=capture_failed_app,
+              watcher_factory=threading.Timer):
     names = case_names(source)
     plan = {'source_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
             'cases': names, 'verified': []}
@@ -67,12 +69,24 @@ def run_cases(source, test_run, destination, prefix, *, run=subprocess.run,
                    '-parallel-testing-enabled', 'NO', '-test-timeouts-enabled', 'YES',
                    '-default-test-execution-time-allowance', '600',
                    '-maximum-test-execution-time-allowance', '900']
-        completed = run(command, check=False)
-        if completed.returncode:
+        def retain_sample(prefix):
             try:
-                capture(destination, result)
+                capture(destination, prefix)
             except Exception:
-                pass  # Diagnostics must never replace the actual failed result.
+                pass  # Diagnostics must never replace the actual test result.
+        # A blocked main thread can recover during XCTest teardown. Retain one
+        # bounded sample while the case is still running, before that evidence
+        # disappears. Exact-UDID checks exclude every other app and device.
+        watcher = watcher_factory(60, lambda: retain_sample(Path(str(result) + '-inflight')))
+        watcher.daemon = True
+        watcher.start()
+        try:
+            completed = run(command, check=False)
+        finally:
+            watcher.cancel()
+            watcher.join(timeout=25)
+        if completed.returncode:
+            retain_sample(result)
             return completed.returncode if completed.returncode > 0 else 1
         summary = json.loads(read(['xcrun', 'xcresulttool', 'get', 'test-results',
                                    'summary', '--path', str(result)]))

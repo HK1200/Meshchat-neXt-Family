@@ -64,6 +64,39 @@ class UICaseRunnerTests(unittest.TestCase):
             self.assertIn('testA.xcresult',Path(str(prefix)+'-failed-path.txt').read_text())
             self.assertFalse(Path(str(prefix)+'-summary.json').exists())
 
+    def test_inflight_sample_precedes_result_and_watcher_is_always_stopped(self):
+        with tempfile.TemporaryDirectory(dir=HERE) as d:
+            root=Path(d);source=root/'ProbeUITests.swift';source.write_text('func testA() {}')
+            events=[]
+            class Watcher:
+                def __init__(self, seconds, action):
+                    self.action=action;self.daemon=False;self.seconds=seconds
+                def start(self):
+                    events.append(('start',self.seconds,self.daemon));self.action()
+                def cancel(self):events.append(('cancel',))
+                def join(self,timeout):events.append(('join',timeout))
+            def run(*args,**kwargs):events.append(('test-result',));return SimpleNamespace(returncode=0)
+            def capture(destination,prefix):events.append(('sample',destination,str(prefix)))
+            def read(command):return json.dumps(summary() if 'summary' in command else tree('testA')).encode()
+            self.assertEqual(m.run_cases(source,root/'test.xctestrun','disposable',root/'ui',
+                             run=run,read=read,capture=capture,watcher_factory=Watcher),0)
+            self.assertEqual(events[0],('start',60,True))
+            self.assertEqual(events[1][0],'sample');self.assertTrue(events[1][2].endswith('-inflight'))
+            self.assertEqual(events[2:], [('test-result',),('cancel',),('join',25)])
+
+    def test_sampling_error_does_not_hide_the_actual_failed_case(self):
+        with tempfile.TemporaryDirectory(dir=HERE) as d:
+            root=Path(d);source=root/'ProbeUITests.swift';source.write_text('func testA() {}')
+            class Watcher:
+                def __init__(self, seconds, action):self.action=action
+                def start(self):self.action()
+                def cancel(self):pass
+                def join(self,timeout):pass
+            def bad_capture(*args):raise OSError('synthetic sample failure')
+            self.assertEqual(m.run_cases(source,root/'test.xctestrun','disposable',root/'ui',
+                run=lambda *a,**k:SimpleNamespace(returncode=65),capture=bad_capture,watcher_factory=Watcher),65)
+            self.assertFalse(Path(str(root/'ui')+'-summary.json').exists())
+
     def test_reject_wrong_case_skips_failures_and_invalid_counts(self):
         for bad in [summary(skippedTests=1),summary(failedTests=1),summary(totalTestCount=2,passedTests=2),summary(totalTestCount=True),summary(result='Failed')]:
             with self.subTest(summary=bad),self.assertRaises(ValueError):m.passed_case(bad,tree('testA'),'testA',['testA','testB'])
