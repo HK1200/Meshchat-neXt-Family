@@ -210,7 +210,7 @@ private struct ProbeScreen: View {
                         }
                     }
                     ZStack {
-                        ProbeWebView(url: url, modalPresented: panel != nil, loadState: webLoad, onExport: { file in
+                        ProbeWebView(url: url, appActive: appActive, modalPresented: panel != nil, loadState: webLoad, onExport: { file in
                             exportFolder = file.deletingLastPathComponent()
                             exportItem = NextExportItem(file: file)
                         }, onExportError: { problem in
@@ -522,6 +522,7 @@ private struct ProbeScreen: View {
 @MainActor
 private struct ProbeWebView: UIViewRepresentable {
     let url: URL
+    let appActive: Bool
     let modalPresented: Bool
     @ObservedObject var loadState: NextWebLoadState
     let onExport: (URL) -> Void
@@ -571,6 +572,7 @@ private struct ProbeWebView: UIViewRepresentable {
         view.accessibilityElementsHidden = modalPresented || loadState.loading || loadState.problem != nil
         view.navigationDelegate = context.coordinator
         context.coordinator.setModal(modalPresented, on: view)
+        context.coordinator.setActive(appActive, on: view)
         context.coordinator.load(url, in: view)
         return view
     }
@@ -580,6 +582,7 @@ private struct ProbeWebView: UIViewRepresentable {
         // page out of VoiceOver and accessibility snapshots until dismissal.
         view.accessibilityElementsHidden = modalPresented || loadState.loading || loadState.problem != nil
         context.coordinator.setModal(modalPresented, on: view)
+        context.coordinator.setActive(appActive, on: view)
         // React only to an explicit native route request. Comparing view.url
         // itself would overwrite ordinary in-page navigation on every redraw.
         if context.coordinator.requestedURL != url || context.coordinator.handledRetry != loadState.retryRequest {
@@ -591,6 +594,7 @@ private struct ProbeWebView: UIViewRepresentable {
 
     static func dismantleUIView(_ view: WKWebView, coordinator: NavigationGuard) {
         coordinator.cancelLoadWatchdog()
+        coordinator.cancelForegroundObservation()
         coordinator.downloads.cancel()
         view.configuration.userContentController.removeScriptMessageHandler(forName: "nextPreferences", contentWorld: .page)
         view.configuration.userContentController.removeScriptMessageHandler(forName: NextWebReadinessBridge.handler, contentWorld: .defaultClient)
@@ -611,6 +615,8 @@ private struct ProbeWebView: UIViewRepresentable {
         private var currentNavigation: WKNavigation?
         private var renderWait: Task<Void, Never>?
         private var loadRequest = 0
+        private var foregroundObservation: Task<Void, Never>?
+        private var appWasActive: Bool?
         lazy var readiness = NextWebReadinessBridge(base: url) { [weak self] view in
             guard let self else { return }
             let generation = self.loadState.generation
@@ -627,8 +633,27 @@ private struct ProbeWebView: UIViewRepresentable {
             // Also invalidate a recovery load queued just before this signal.
             cancelLoadWatchdog()
             loadState.ready(generation)
+            NextWebViewDiagnostics.capture(.rendered, generation: generation, in: view)
             view.accessibilityElementsHidden = modalPresented
             applyModal(to: view)
+        }
+
+        func setActive(_ active: Bool, on view: WKWebView) {
+            guard appWasActive != active else { return }
+            appWasActive = active
+            foregroundObservation?.cancel(); foregroundObservation = nil
+            guard active else { return }
+            foregroundObservation = Task { @MainActor [weak self, weak view] in
+                for phase in [NextWebViewDiagnostics.Phase.foreground, .settled] {
+                    do { try await Task.sleep(for: .seconds(phase == .foreground ? 1 : 9)) } catch { return }
+                    guard let self, let view, !Task.isCancelled, self.appWasActive == true else { return }
+                    NextWebViewDiagnostics.capture(phase, generation: self.loadState.generation, in: view)
+                }
+            }
+        }
+
+        func cancelForegroundObservation() {
+            foregroundObservation?.cancel(); foregroundObservation = nil
         }
 
         func cancelLoadWatchdog() {
@@ -721,6 +746,7 @@ private struct ProbeWebView: UIViewRepresentable {
 
         private func recoverStalledStartup(_ generation: Int, in view: WKWebView) {
             guard generation == loadState.generation, loadState.loading else { return }
+            NextWebViewDiagnostics.capture(.stalled, generation: generation, in: view)
             view.callAsyncJavaScript(NextWebLoadState.diagnosticsSnapshotScript, arguments: [:], in: nil, in: .page) { result in
                 if case .success(let value) = result, let summary = value as? String, summary.utf8.count < 512 {
                     print("neXt interface startup diagnostics: \(summary)")
@@ -745,6 +771,7 @@ private struct ProbeWebView: UIViewRepresentable {
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             guard let navigation, navigation === currentNavigation else { return }
             let generation = loadState.generation
+            NextWebViewDiagnostics.capture(.loaded, generation: generation, in: webView)
             renderWait?.cancel()
             renderWait = Task { @MainActor [weak self, weak webView] in
                 for _ in 0..<120 {

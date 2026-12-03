@@ -124,6 +124,48 @@ final class WebPreferencesBridgeTests: XCTestCase {
         XCTAssertEqual(signals, 1)
     }
 
+    func testStructuralDiagnosticsDistinguishVisibleHiddenAndEmptyPagesWithoutPrivateContents() async throws {
+        executionTimeAllowance = 240
+        let previousWindow = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows).first(where: \.isKeyWindow)
+        defer {
+            for page in pages {
+                page.view.stopLoading()
+                page.view.configuration.userContentController.removeScriptMessageHandler(forName: "nextPreferences", contentWorld: .page)
+                page.view.navigationDelegate = nil
+                page.window.isHidden = true; page.window.rootViewController = nil
+            }
+            pages.removeAll(); previousWindow?.makeKey()
+        }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let body = "<!doctype html><html><body><div id='app'><textarea id='draft'>PRIVATE-DRAFT-NEVER-LOG</textarea><button>Private recipient</button></div></body></html>"
+        let (listener, url) = try await loopbackPage(body: body)
+        defer { listener.cancel() }
+        let view = try await page(url, folder: folder)
+        let raw = try await javascript(view, NextWebViewDiagnostics.snapshotScript)
+        let first = try XCTUnwrap(NextWebViewDiagnostics.Snapshot.decode(raw))
+        XCTAssertEqual(first.ready, "complete")
+        XCTAssertEqual(first.appChildren, 2)
+        XCTAssertTrue(first.appVisible)
+        XCTAssertGreaterThan(first.appWidth, 0)
+        XCTAssertGreaterThan(first.appHeight, 0)
+        XCTAssertEqual(first.visibleControls, 2)
+        XCTAssertFalse((raw as? String)?.contains("PRIVATE-DRAFT") ?? true)
+        let draft = try await javascript(view, "return document.getElementById('draft').value;")
+        XCTAssertEqual(draft as? String, "PRIVATE-DRAFT-NEVER-LOG", "Diagnostics must not alter an unsent draft")
+        _ = try await javascript(view, "document.getElementById('app').style.display = 'none'; return true;")
+        let hidden = try await javascript(view, NextWebViewDiagnostics.snapshotScript)
+        let second = try XCTUnwrap(NextWebViewDiagnostics.Snapshot.decode(hidden))
+        XCTAssertFalse(second.appVisible)
+        XCTAssertEqual(second.visibleControls, 0)
+        XCTAssertEqual(second.appChildren, 2)
+        _ = try await javascript(view, "document.getElementById('app').replaceChildren(); return true;")
+        let empty = try await javascript(view, NextWebViewDiagnostics.snapshotScript)
+        XCTAssertEqual(try XCTUnwrap(NextWebViewDiagnostics.Snapshot.decode(empty)).appChildren, 0)
+    }
+
     func testReadinessSignalRequiresTheExactLocalMainFrame() throws {
         let base = try XCTUnwrap(URL(string: "http://127.0.0.1:17893/"))
         func accepts(_ main: Bool = true, _ scheme: String = "http", _ host: String = "127.0.0.1",

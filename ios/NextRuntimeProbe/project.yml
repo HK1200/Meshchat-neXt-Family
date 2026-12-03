@@ -92,6 +92,7 @@ targets:
       - path: App/NextModalPage.swift
       - path: App/NextWebLoadState.swift
       - path: App/NextWebReadinessBridge.swift
+      - path: App/NextWebViewDiagnostics.swift
       - path: App/NextRuntimeStartup.swift
       - path: App/NextRuntimeCallWake.swift
       - path: App/NextHTTP.swift
