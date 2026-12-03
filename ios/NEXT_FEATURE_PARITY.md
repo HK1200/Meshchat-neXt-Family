@@ -2,66 +2,76 @@
 
 ## Current qualification — December 3, 2026 (UTC)
 
-The separate physical neXt preview is **538.1 / 0.1.32**, source `a899f77`.
-[Run 47062480930](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47062480930)
+The separate physical neXt iPad preview is **542.1 / 0.1.34**, source
+`51a1e06870f57a7c72426e37317d8da3bd50fb11`. Its exact-source
+[simulator run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47119323661)
 passed **305 actual cases on each simulator**: 292 native cases and thirteen
-real interface journeys, with no failures or skips. Both device and unsigned
-App Store archives passed. Every packaged first-party runtime module and all
-90 native framework/resource checks matched; the personal-signed package also
-passed all 92 native signature checks. The explicit Apple Paste reader passed
-its timeout, cancellation, size and error cases and the actual contact-import UI
-journey on both simulators.
+interface journeys, without failures or skips. The matching device and unsigned
+App Store archives passed. This is a development preview, not an App Store release.
 
-The same-key upgrade from 533.1 preserved every saved file before launch,
-including all thirteen messages, two contacts, identity, native preferences
-and all four TCP peers. On the actual iPad, the conversation, navigation and
-composer rendered at fifteen and ninety seconds. After **twenty minutes in the
-background**, the same visible interface and authenticated backend returned;
-all original message hashes, contacts, identity and peers remained intact.
-Both Family apps' saved state, identity and preferences were byte-identical
-during this observation. This is a background-return test, not a qualification
-of physically locked or fully suspended notifications. The original blank-page
-and interrupted attempts are retained separately.
+The same-key upgrade from 538.1 preserved all 259 saved files before launch,
+including thirteen messages, two contacts, Reticulum identity, preferences and
+all four saved TCP peers. The authenticated backend and visible conversation,
+navigation and composer returned normally at fifteen and ninety seconds.
+Both Family apps' data, identities and preferences remained byte-identical.
+The longer reconnect and background checks on this build are pending; low iPad
+battery interrupted the next hardware session. Earlier background observations
+below apply only to their explicitly named builds.
 
 Regular Family remains **47.6**, unchanged. Family Mailbox Test is **541.1 /
-0.6.33**, with seven contacts and thirty messages preserved through its same-key
-upgrade after the latest owner-confirmed MeshCore receipt. Its results are recorded separately in the
-[Family audit](FEATURE-PARITY.md); they do not qualify neXt's radio controls.
-Apple enrollment remains on hold.
+0.6.33** with its existing seven contacts and radio profiles preserved. Its
+[Family audit](FEATURE-PARITY.md) records the separate radio and location results;
+they do not qualify neXt's radio controls. Apple enrollment remains on hold.
 
-Stable desktop/Android neXt **0.1.34 / code 39** is now public on all supported
-platforms. Its exact source is `c157abb`; all eleven CI/build/candidate gates
-passed. The full mutation run on `17144c5` passed all five shards, its 58.1%
-combined backend threshold and the frontend job. Its production mutation target,
-existing tests, workflow and dependency resolution are unchanged on `c157abb`;
-this is explicitly scoped reuse, rather than a claim that the run executed on
-the later commit. The unpublished 0.1.33 tag and original negative Linux logs
-remain retained.
+Stable desktop/Android neXt **0.1.34 / code 39** and Family **0.6.33 / code 47**
+are public and available to their Google Play closed and internal testers.
+At the December 3 observation, both Play dashboards showed **12 testers opted
+in continuously for ten days**; production access was still disabled. Those
+figures describe the continuous cohort, not the total number of opted-in accounts.
 
-The 0.1.34 GitHub and Play builds preserve the existing signing key. All 400
-packaged Python modules agree semantically, all 464 nested native libraries
-match byte for byte, and both layouts pass their ABI-specific checks. The actual
-9 passed GitHub → Play → GitHub upgrades while preserving populated settings,
-identity, contacts, conversations and exact image/file attachments. Signed
-manifests selected the correct artifacts for eight platform/architecture
-combinations and staged all ten unique payloads before publication. Ubuntu
-26.04 candidate checks passed with Chromium sandboxing retained; the documented
-raw AppImage policy limitation still applies.
+The next coordinated neXt release, **0.1.35 / code 40**, is a private draft at
+`4e5fff0bf143e05273322a8e707e3d8952453ff7`. Its Android, Linux, Windows and macOS
+[release builds](https://github.com/HK1200/Meshchat-neXt/actions/runs/47203339727)
+passed, as did main CI, Security, Scorecard and native builds. The exact signed
+universal APK retains the existing Android key. A fresh, isolated Android 16
+emulator received a live Relay Chat mention with the screen off; tapping its
+actual native notification opened the correct hub and room. Ordinary posts
+remained quiet and the mention was stored exactly once. This does not qualify
+physical banner presentation or forced Doze. Asset/provenance, updater, mutation,
+Android 11/16 recovery and physical upgrade gates remain separate requirements
+before publication. The ongoing eight-hour private 9 test uses public **0.1.34**;
+it is not a test of the later candidate.
 
-Android 11 default-policy recovery remains unqualified: Android can restart
-the process and stop the service as idle. Both API-30/API-36 checks passed with
-the existing Background battery access granted; the exact signed target-36
-Play APK also passed fresh Android 16/16-KB startup and background recovery.
-Every disposable fixture restored its original battery policy and stopped its
-emulator. The failed default-policy attempt and unsuccessful startup-only
-experiment remain retained; that experiment was not shipped.
+### New iOS development source — not installed on the owner's apps
 
-The installed iPad neXt preview remains **538.1 / 0.1.32**. The next iOS source
-now pins the verified 0.1.34 wheel, frontend ZIP and every affected native-adapter
-chunk. Existing fail-closed checks and behavior assertions remain intact. Its
-new Xcode archive, simulator and device qualification must pass before replacing
-the current preview. Regular Family remains untouched and Apple enrollment
-remains on hold.
+Encrypted private app backups and staged cold-start recovery now have **75
+component checks on each iPhone/iPad simulator under both ARM and Intel**.
+They cover authenticated encryption, live SQLite snapshots, safe package paths,
+interrupted-swap rollback and retained originals. Full simulator integration and
+actual Files/share/restore interaction remain unqualified; the component runs
+are not a substitute for those checks.
+
+Static Nomad page/file hosting now uses the released protocol and authenticated
+local controls. Private standard-peer requests and a Linux WebKit interface
+journey verified editing, explicit start, rendered page/name and stop, including
+file confinement and socket-bound inline-image access. Executable pages remain
+unsupported; restored scripts stay disabled and are never executed or exposed
+as raw page source. Repeated private file transfers passed without descriptor
+growth beyond the bounded allowance. Device and unsigned App Store archives
+passed after the SwiftUI compiler repair.
+
+In the latest full iPad simulator attempt, all **368 native cases** and the
+contact QR import journey passed. Reopening before the conversation-deletion
+journey stalled on “Starting neXt…”, so that full UI run **did not pass**.
+The follow-up retains a bounded stack sample of only the disposable simulator
+app plus fixed startup stages; no test assertion or behavior check was removed.
+Both simulator suites must pass before installing this development source.
+
+Reliable real APNs/suspended SIP delivery, a physical iPhone, acoustic hardware
+audio and remaining radio, route, picker and recovery checks still prevent
+public iOS launch. Apple signing, TestFlight and App Store submission also require
+the enrollment that remains on hold. Keep regular Family installed and preserve
+its setup while using the separately signed previews.
 
 ## Historical device qualification — December 2, 2026 (UTC)
 
