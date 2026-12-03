@@ -2,6 +2,12 @@ name: iOS profile snapshot checks
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Native test runner; Intel is available when Apple Silicon capacity is delayed
+        type: choice
+        options: [macos-26, macos-26-intel]
+        default: macos-26
   push:
     branches: [main]
     paths:
@@ -9,9 +15,11 @@ on:
       - 'ios/NextRuntimeProbe/App/NextSQLiteSnapshot.swift'
       - 'ios/NextRuntimeProbe/App/NextEncryptedArchive.swift'
       - 'ios/NextRuntimeProbe/App/NextProfilePackage.swift'
+      - 'ios/NextRuntimeProbe/App/NextProfileSnapshot.swift'
       - 'ios/NextRuntimeProbe/Tests/ProfileSQLiteSnapshotTests.swift'
       - 'ios/NextRuntimeProbe/Tests/EncryptedArchiveTests.swift'
       - 'ios/NextRuntimeProbe/Tests/ProfilePackageTests.swift'
+      - 'ios/NextRuntimeProbe/Tests/ProfileSnapshotTests.swift'
       - '.github/workflows/ios-profile-backup-checks.yml'
   pull_request:
     paths:
@@ -19,9 +27,11 @@ on:
       - 'ios/NextRuntimeProbe/App/NextSQLiteSnapshot.swift'
       - 'ios/NextRuntimeProbe/App/NextEncryptedArchive.swift'
       - 'ios/NextRuntimeProbe/App/NextProfilePackage.swift'
+      - 'ios/NextRuntimeProbe/App/NextProfileSnapshot.swift'
       - 'ios/NextRuntimeProbe/Tests/ProfileSQLiteSnapshotTests.swift'
       - 'ios/NextRuntimeProbe/Tests/EncryptedArchiveTests.swift'
       - 'ios/NextRuntimeProbe/Tests/ProfilePackageTests.swift'
+      - 'ios/NextRuntimeProbe/Tests/ProfileSnapshotTests.swift'
       - '.github/workflows/ios-profile-backup-checks.yml'
 
 permissions:
@@ -30,7 +40,7 @@ permissions:
 jobs:
   snapshots:
     name: ${{ matrix.device }} committed SQLite snapshots
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 20
     strategy:
       fail-fast: false

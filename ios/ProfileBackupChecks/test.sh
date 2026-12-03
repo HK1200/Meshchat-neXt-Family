@@ -39,12 +39,12 @@ python3 - <<'PYTHON'
 import hashlib,importlib.util,json,subprocess
 from pathlib import Path
 source=Path('Results/source-inventory');source.mkdir()
-for name in ['ProfileSQLiteSnapshotTests.swift','EncryptedArchiveTests.swift','ProfilePackageTests.swift']:
+for name in ['ProfileSQLiteSnapshotTests.swift','EncryptedArchiveTests.swift','ProfilePackageTests.swift','ProfileSnapshotTests.swift']:
     original=Path('../NextRuntimeProbe/Tests')/name;(source/original.name).write_bytes(original.read_bytes())
 spec=importlib.util.spec_from_file_location('verify','../NextRuntimeProbe/verify-test-results.py');module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
 proof=module.verify(json.loads(Path('Results/summary.json').read_text()),json.loads(Path('Results/tests.json').read_text()),source,unit_only=True)
-assert proof['source_cases_verified']==30
-production={name:hashlib.sha256((Path('../NextRuntimeProbe/App')/name).read_bytes()).hexdigest() for name in ['NextSQLiteSnapshot.swift','NextEncryptedArchive.swift','NextProfilePackage.swift']}
-proof.update(source=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),production_source_sha256=production,synthetic_files_only=True,radio_or_network_used=False,physical_device_used=False)
+assert proof['source_cases_verified']==38
+production={name:hashlib.sha256((Path('../NextRuntimeProbe/App')/name).read_bytes()).hexdigest() for name in ['NextSQLiteSnapshot.swift','NextEncryptedArchive.swift','NextProfilePackage.swift','NextProfileSnapshot.swift']}
+proof.update(source=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),production_source_sha256=production,synthetic_files_only=True,radio_or_network_used=False,physical_device_used=False,runner_architecture=subprocess.check_output(['uname','-m'],text=True).strip(),xcode_version=subprocess.check_output(['xcodebuild','-version'],text=True).strip())
 Path('Results/proof.json').write_text(json.dumps(proof,indent=2)+'\n');print(json.dumps(proof))
 PYTHON

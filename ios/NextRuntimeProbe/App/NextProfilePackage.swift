@@ -206,7 +206,7 @@ enum NextProfilePackage {
         }
         return digest.finalize().map { String(format: "%02x", $0) }.joined()
     }
-    private final class Directory {
+    final class Directory {
         let descriptor: Int32
         init(_ url: URL) throws {
             descriptor = Darwin.open(url.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
@@ -235,7 +235,7 @@ enum NextProfilePackage {
             let file = openat(directory, name,
                 (create ? O_WRONLY | O_CREAT | O_EXCL : O_RDONLY | O_NONBLOCK) | O_NOFOLLOW | O_CLOEXEC, 0o600)
             guard file >= 0 else { throw Failure.invalid }
-            do { _ = try length(file); return file }
+            do { _ = try NextProfilePackage.length(file); return file }
             catch { Darwin.close(file); throw error }
         }
     }

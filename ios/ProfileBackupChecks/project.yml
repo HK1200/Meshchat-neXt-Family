@@ -13,6 +13,7 @@ targets:
       - path: ../NextRuntimeProbe/App/NextSQLiteSnapshot.swift
       - path: ../NextRuntimeProbe/App/NextEncryptedArchive.swift
       - path: ../NextRuntimeProbe/App/NextProfilePackage.swift
+      - path: ../NextRuntimeProbe/App/NextProfileSnapshot.swift
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: org.meshchat.next.profile-snapshot-test-host
       GENERATE_INFOPLIST_FILE: YES
@@ -25,6 +26,7 @@ targets:
       - path: ../NextRuntimeProbe/Tests/ProfileSQLiteSnapshotTests.swift
       - path: ../NextRuntimeProbe/Tests/EncryptedArchiveTests.swift
       - path: ../NextRuntimeProbe/Tests/ProfilePackageTests.swift
+      - path: ../NextRuntimeProbe/Tests/ProfileSnapshotTests.swift
     dependencies:
       - target: NextRuntimeProbe
     settings:
