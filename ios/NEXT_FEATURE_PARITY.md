@@ -1086,8 +1086,8 @@ are device-specific and are not transferred.
 
 The 69-case backup component suite passed on both simulators with original
 artifact digests and production source hashes verified. The retained-setup
-follow-up adds five checks, bringing its candidate component suite to 74 and
-the planned complete app suite to 381 cases per simulator. Those new native
+follow-up and device-consent isolation checks bring its candidate component
+suite to 75 and the planned complete app suite to 382 cases per simulator. Those new native
 checks and physical Files/share-sheet/restore gestures are still pending.
 No owner profile has been exported or restored, and the installed preview
 remains 542.1 until the new candidate qualifies. Fully suspended push alerts,

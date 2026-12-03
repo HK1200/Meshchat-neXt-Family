@@ -27,6 +27,16 @@ enum NextProfilePackage {
     private static let magic = Data("NXTBACK1".utf8)
     private static let preferenceKeys: Set<String> = ["tcpHost", "tcpPort", "testAddress", "tcpPeers"]
 
+    /// Runtime capabilities and device-installation consent are never portable.
+    /// Match the first path component case-insensitively for iOS filesystems.
+    static func excludesRoot(_ path: String) -> Bool {
+        guard let root = path.split(separator: "/").first.map(String.init) else { return false }
+        let name = root.lowercased()
+        return ["next-runtime-info.json", "next-interface-state.json", "identity-restore.pending",
+                ".next-call-alert-installation-v1"].contains(name)
+            || name.range(of: "^next-[0-9a-f-]{36}\\.(url|json|address|error)$", options: .regularExpression) != nil
+    }
+
     static func describe(_ directory: URL, preferences: [String: String], appVersion: String) throws -> Manifest {
         let root = try Directory(directory)
         var enumerationError: Error?
@@ -138,7 +148,6 @@ enum NextProfilePackage {
             directories.insert(path)
         }
         for entry in manifest.files {
-            guard !["next-runtime-info.json", "next-interface-state.json", "identity-restore.pending"].contains(entry.path) else { throw Failure.invalid }
             try validate(entry.path)
             guard seen.insert(entry.path.precomposedStringWithCanonicalMapping.lowercased()).inserted,
                   entry.bytes >= 0, entry.bytes <= maximumBytes - total,
@@ -156,7 +165,7 @@ enum NextProfilePackage {
     }
     private static func validate(_ path: String) throws {
         let parts = path.split(separator: "/", omittingEmptySubsequences: false)
-        guard !path.isEmpty, path.utf8.count <= 4096, parts.count <= 32,
+        guard !excludesRoot(path), !path.isEmpty, path.utf8.count <= 4096, parts.count <= 32,
               !path.contains("\0"), !path.contains("\\"),
               parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." && $0.utf8.count <= 255 }) else { throw Failure.invalid }
     }

@@ -7,7 +7,6 @@ import Foundation
 enum NextProfileSnapshot {
     enum Failure: Error, Equatable { case invalid, unavailable, tooLarge, changed, destinationExists }
     private struct Node { let path: String; let url: URL; let directory: Bool }
-    private static let ephemeral: Set<String> = ["next-runtime-info.json", "next-interface-state.json", "identity-restore.pending"]
 
     static func create(from source: URL, to destination: URL,
                        maximumBytes: Int64 = NextProfilePackage.maximumBytes) throws {
@@ -23,8 +22,7 @@ enum NextProfileSnapshot {
                 includingPropertiesForKeys: [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey]) {
                 try Task<Never, Never>.checkCancellation()
                 let relative = path.isEmpty ? child.lastPathComponent : path + "/" + child.lastPathComponent
-                if ephemeral.contains(relative) || (path.isEmpty && relative.range(
-                    of: "^next-[0-9A-Fa-f-]{36}\\.(url|json|address|error)$", options: .regularExpression) != nil) { continue }
+                if NextProfilePackage.excludesRoot(relative) { continue }
                 let value = try child.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey])
                 guard value.isSymbolicLink != true else { throw Failure.invalid }
                 guard value.isDirectory == true || value.isRegularFile == true else { throw Failure.invalid }

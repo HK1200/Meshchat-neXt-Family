@@ -133,4 +133,20 @@ final class ProfilePackageTests: XCTestCase {
         XCTAssertThrowsError(try NextProfilePackage.unpack(raw(malformed, root: root), to: target))
         XCTAssertFalse(FileManager.default.fileExists(atPath: target.path))
     }
+    func testDeviceConsentAndRuntimeCapabilitiesCannotEnterThroughFilesOrDirectories() throws {
+        let (root, profile) = try fixture(), target = root.appendingPathComponent("candidate")
+        for name in [".next-call-alert-installation-v1", ".NEXT-CALL-ALERT-INSTALLATION-V1",
+                     "next-runtime-info.json", "NEXT-RUNTIME-INFO.JSON", "next-interface-state.json",
+                     "identity-restore.pending", "next-12345678-1234-1234-1234-123456789012.json"] {
+            var directory = try object(describe(profile)); directory["directories"] = [name]; directory["files"] = []
+            XCTAssertThrowsError(try NextProfilePackage.unpack(raw(directory, root: root), to: target), name)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: target.path))
+            var file = directory; file["directories"] = []
+            file["files"] = [["path": name, "bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"]]
+            XCTAssertThrowsError(try NextProfilePackage.unpack(raw(file, root: root), to: target), name)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: target.path))
+        }
+        XCTAssertEqual(try String(contentsOf: profile.appendingPathComponent("nested/settings.json"), encoding: .utf8), "private contacts and settings 🌲")
+    }
+
 }
