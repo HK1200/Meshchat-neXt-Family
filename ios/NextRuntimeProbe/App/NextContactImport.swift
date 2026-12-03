@@ -3,6 +3,7 @@ import Foundation
 import PhotosUI
 import SwiftUI
 import VisionKit
+import UniformTypeIdentifiers
 
 private struct NextImportedContact: Decodable {
     let address: String
@@ -63,12 +64,19 @@ struct NextContactImport: View {
                         PhotosPicker(selection: $photo, matching: .images) {
                             Label("Choose QR image", systemImage: "photo")
                         }.disabled(busy).accessibilityIdentifier("next-contact-import-photo")
-                        PasteButton(payloadType: String.self) { values in
+                        PasteButton(supportedContentTypes: [.plainText, .url]) { providers in
                             guard !busy else { return }
-                            guard values.count == 1, let value = values.first else {
-                                error = "Paste one Reticulum contact code."; return
+                            busy = true; error = ""
+                            Task {
+                                do {
+                                    let value = try await NextContactPaste.read(providers)
+                                    busy = false
+                                    await preview(value)
+                                } catch {
+                                    busy = false
+                                    self.error = error.localizedDescription
+                                }
                             }
-                            Task { await preview(value) }
                         }.disabled(busy).accessibilityIdentifier("next-contact-import-paste")
                     }
                 }
