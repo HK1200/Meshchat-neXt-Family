@@ -1063,3 +1063,32 @@ update. These checks do not prove real APNs delivery. Signed outbound call
 hints, cancellation-state reconciliation, operational APNs and real suspended
 call testing are still release gates. SIP suspended-call delivery also remains
 unqualified. Do not describe this feature as completed background calling yet.
+
+
+## December 3 qualification and full-profile recovery
+
+The separate physical neXt preview is **542.1 / 0.1.34**. The source-pinned
+wheel, interface and native adapter archive passed both complete 305-case
+Apple Silicon simulator suites and both unsigned archives. Its personal-signing
+upgrade preserved all saved files, identity, thirteen messages, two contacts
+and four TCP peers. Cold launch returned the visible conversation. Both Family
+apps remained unchanged. Hosted-runner capacity cancellations and the earlier
+Intel accessibility failures remain retained as unsuccessful attempts.
+
+Development source adds a password-encrypted full app backup, with SQLite
+snapshots taken through the database backup API. Imported archives are bounded,
+authenticated and checked for unsafe paths before an explicitly confirmed cold
+restore. The previous setup is kept separately; its recovery controls make a
+new candidate rather than moving or changing the saved copy. Restores reset
+native message-notification baselines and require location recipients to be
+authorized again. Passwords in Keychain, Bluetooth pairing and push enrollment
+are device-specific and are not transferred.
+
+The 69-case backup component suite passed on both simulators with original
+artifact digests and production source hashes verified. The retained-setup
+follow-up adds five checks, bringing its candidate component suite to 74 and
+the planned complete app suite to 381 cases per simulator. Those new native
+checks and physical Files/share-sheet/restore gestures are still pending.
+No owner profile has been exported or restored, and the installed preview
+remains 542.1 until the new candidate qualifies. Fully suspended push alerts,
+physical iPhone verification and Apple enrollment remain separate gates.

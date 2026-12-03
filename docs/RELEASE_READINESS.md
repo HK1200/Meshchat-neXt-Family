@@ -81,24 +81,28 @@ restored it afterward; regular iPad Family stayed byte-identical. This was an
 awake-app check, not a new physical lock-screen-banner test. The unsuccessful
 first LoRa attempt and second MeshCore receiver attempt are retained.
 
-The installed neXt preview remains **538.1 / 0.1.32**, with thirteen messages,
-two contacts and four peers intact. Source `a899f77` passed all **305 actual
-cases per simulator**: 292 native cases and thirteen UI journeys, with no
-failures or skips. Its same-key upgrade, cold display and twenty-minute
-background-return check preserved both Family apps. These do not qualify fully
-suspended alerts.
+The separate neXt iPad preview is now **542.1 / 0.1.34**, with thirteen
+messages, two contacts and four peers intact. Source `51a1e06` passed all
+**305 actual cases on each Apple Silicon simulator**: 292 native cases and
+thirteen UI journeys, without failures or skips. The original Intel
+accessibility/boot failures and hosted-runner capacity cancellations remain
+retained; they were not accepted as passing tests.
 
-The next neXt source, `51a1e06`, pins the verified **0.1.34** wheel, frontend
-ZIP and native-adapter chunks. Its **542.1** device and unsigned App Store
-archives passed. Each packaged archive matched all **416 backend files**, 55
-first-party iOS runtime modules and 90 native framework/resource checks.
-Simulator qualification is still pending: the initial Intel iPad OS boot timed
-out before app tests; the iPhone passed 292 native cases and one UI case before
-XCTest's accessibility query timed out. The Apple Silicon retry never acquired
-a hosted runner, with GitHub reporting capacity constraints. A failed-only,
-unchanged Intel retry is running with every assertion and deadline retained.
-No 542.1 signing or installation is allowed until both complete 305-case suites
-pass. Original logs, result bundles and the synthetic recording remain retained.
+The same-source device and unsigned App Store archives passed, matching all
+**416 backend files**, 55 first-party iOS runtime modules and 90 native
+framework/resource checks. The same-account personal-signing upgrade preserved
+all 259 existing saved files before launch. Cold startup returned a working
+backend and visible conversation, with both Family apps unchanged. These checks
+do not qualify fully suspended notifications or physical iPhone behavior.
+
+Full encrypted-profile backup and cold recovery are integrated in development
+source. Both simulators passed the 69-case component suite, including committed
+SQLite snapshots, authenticated encryption, malformed archive rejection,
+interrupted restores and old-notification baselines. The next candidate also
+provides review and recovery of retained previous setups. Its expanded native
+suite, full app/UI journeys and device/archive checks are pending. No owner
+profile has been exported or restored to qualify this feature, and it has not
+replaced the installed 542.1 preview.
 
 ## Release procedure
 
