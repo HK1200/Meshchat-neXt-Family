@@ -79,7 +79,7 @@ class UICaseRunnerTests(unittest.TestCase):
             def capture(destination,prefix):events.append(('sample',destination,str(prefix)))
             def read(command):return json.dumps(summary() if 'summary' in command else tree('testA')).encode()
             self.assertEqual(m.run_cases(source,root/'test.xctestrun','disposable',root/'ui',
-                             run=run,read=read,capture=capture,watcher_factory=Watcher),0)
+                             run=run,read=read,capture=capture,watcher_factory=Watcher,sample_inflight=True),0)
             self.assertEqual(events[0],('start',60,True))
             self.assertEqual(events[1][0],'sample');self.assertTrue(events[1][2].endswith('-inflight'))
             self.assertEqual(events[2:], [('test-result',),('cancel',),('join',25)])
@@ -94,8 +94,20 @@ class UICaseRunnerTests(unittest.TestCase):
                 def join(self,timeout):pass
             def bad_capture(*args):raise OSError('synthetic sample failure')
             self.assertEqual(m.run_cases(source,root/'test.xctestrun','disposable',root/'ui',
-                run=lambda *a,**k:SimpleNamespace(returncode=65),capture=bad_capture,watcher_factory=Watcher),65)
+                run=lambda *a,**k:SimpleNamespace(returncode=65),capture=bad_capture,watcher_factory=Watcher,sample_inflight=True),65)
             self.assertFalse(Path(str(root/'ui')+'-summary.json').exists())
+
+    def test_normal_ui_qualification_never_starts_a_sampler(self):
+        with tempfile.TemporaryDirectory(dir=HERE) as d:
+            root=Path(d);source=root/'ProbeUITests.swift';source.write_text('func testA() {}')
+            def forbidden(*args):raise AssertionError('Healthy UI journey must not be sampled')
+            def read(command):return json.dumps(summary() if 'summary' in command else tree('testA')).encode()
+            self.assertEqual(m.run_cases(source,root/'test.xctestrun','disposable',root/'ui',
+                run=lambda *a,**k:SimpleNamespace(returncode=0),read=read,
+                capture=forbidden,watcher_factory=forbidden),0)
+            plan=json.loads((root/'ui-plan.json').read_text())
+            self.assertFalse(plan['inflight_samples_enabled'])
+            self.assertEqual(plan['verified'],['testA'])
 
     def test_reject_wrong_case_skips_failures_and_invalid_counts(self):
         for bad in [summary(skippedTests=1),summary(failedTests=1),summary(totalTestCount=2,passedTests=2),summary(totalTestCount=True),summary(result='Failed')]:

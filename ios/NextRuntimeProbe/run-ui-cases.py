@@ -52,10 +52,10 @@ def capture_failed_app(destination, prefix):
 
 def run_cases(source, test_run, destination, prefix, *, run=subprocess.run,
               read=subprocess.check_output, capture=capture_failed_app,
-              watcher_factory=threading.Timer):
+              watcher_factory=threading.Timer, sample_inflight=False):
     names = case_names(source)
     plan = {'source_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
-            'cases': names, 'verified': []}
+            'cases': names, 'verified': [], 'inflight_samples_enabled': sample_inflight}
     plan_path = Path(str(prefix) + '-plan.json')
     plan_path.write_text(json.dumps(plan, indent=2) + '\n')
     trees = []
@@ -74,17 +74,21 @@ def run_cases(source, test_run, destination, prefix, *, run=subprocess.run,
                 capture(destination, prefix)
             except Exception:
                 pass  # Diagnostics must never replace the actual test result.
-        # A blocked main thread can recover during XCTest teardown. Retain one
-        # bounded sample while the case is still running, before that evidence
-        # disappears. Exact-UDID checks exclude every other app and device.
-        watcher = watcher_factory(60, lambda: retain_sample(Path(str(result) + '-inflight')))
-        watcher.daemon = True
-        watcher.start()
+        # Sampling is an explicit diagnostic mode, not part of a normal UI
+        # journey. It times out on current hosted runners and can disturb the
+        # app while XCTest is injecting a tap. Always retain failed result
+        # bundles, recordings and the bounded post-failure sample below.
+        watcher = None
+        if sample_inflight:
+            watcher = watcher_factory(60, lambda: retain_sample(Path(str(result) + '-inflight')))
+            watcher.daemon = True
+            watcher.start()
         try:
             completed = run(command, check=False)
         finally:
-            watcher.cancel()
-            watcher.join(timeout=25)
+            if watcher is not None:
+                watcher.cancel()
+                watcher.join(timeout=25)
         if completed.returncode:
             retain_sample(result)
             return completed.returncode if completed.returncode > 0 else 1
@@ -113,5 +117,7 @@ if __name__ == '__main__':
     parser.add_argument('--xctestrun', required=True, type=Path)
     parser.add_argument('--destination', required=True)
     parser.add_argument('--prefix', required=True, type=Path)
+    parser.add_argument('--sample-inflight', action='store_true',
+                        help='Explicit intrusive stack diagnosis; off during normal qualification')
     args = parser.parse_args()
-    raise SystemExit(run_cases(args.source, args.xctestrun, args.destination, args.prefix))
+    raise SystemExit(run_cases(args.source, args.xctestrun, args.destination, args.prefix, sample_inflight=args.sample_inflight))
