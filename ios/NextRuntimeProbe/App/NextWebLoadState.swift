@@ -5,12 +5,28 @@ import Combine
 @MainActor
 final class NextWebLoadState: ObservableObject {
     static let pageReadyScript = """
-        const splash = document.getElementById('meshchatnext-boot-splash');
-        const style = splash ? getComputedStyle(splash) : null;
-        const splashVisible = splash && !splash.hidden && splash.getClientRects().length > 0
-            && style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) !== 0;
-        return document.readyState === 'complete'
-            && (document.getElementById('app')?.childElementCount ?? 0) > 0 && !splashVisible;
+        const painted = element => {
+            if (!element || !Array.from(element.getClientRects()).some(rect => rect.width > 0 && rect.height > 0)) return false;
+            for (let current = element; current; current = current.parentElement) {
+                const style = getComputedStyle(current);
+                if (current.hidden || style.display === 'none' || style.visibility === 'hidden'
+                    || style.visibility === 'collapse' || Number(style.opacity) === 0) return false;
+            }
+            return true;
+        };
+        const app = document.getElementById('app');
+        if (document.readyState !== 'complete' || !app || app.childElementCount === 0
+            || painted(document.getElementById('meshchatnext-boot-splash'))) return false;
+        // A mounted Vue root can still contain only an empty router container.
+        // Ignore inert/aria-hidden: the native loading overlay sets those until
+        // this read-only check has recognized actual painted page content.
+        const nodes = document.createTreeWalker(app, NodeFilter.SHOW_ELEMENT);
+        for (let count = 0, element; count < 4096 && (element = nodes.nextNode()); count++) {
+            if (!painted(element)) continue;
+            if (element.matches('button,input,textarea,select,img,svg,canvas,iframe,progress,video,audio,[role="button"],[role="status"],[role="alert"]')
+                || Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim().length > 0)) return true;
+        }
+        return false;
         """
     // Store only bounded failure categories. Never collect error messages,
     // stack traces, URLs, DOM text, addresses or conversation contents.

@@ -86,8 +86,23 @@ final class ModalPageTests: XCTestCase {
         let empty = try await javascript(view, NextWebLoadState.pageReadyScript)
         XCTAssertEqual(empty as? Bool, false)
         _ = try await javascript(view, "document.getElementById('app').appendChild(document.createElement('main')); return true;")
+        let container = try await javascript(view, NextWebLoadState.pageReadyScript)
+        XCTAssertEqual(container as? Bool, false, "An empty router container is not a usable interface")
+        _ = try await javascript(view, "document.querySelector('#app main').textContent = 'Messages'; return true;")
         let rendered = try await javascript(view, NextWebLoadState.pageReadyScript)
         XCTAssertEqual(rendered as? Bool, true)
+        _ = try await javascript(view, "document.getElementById('app').style.display = 'none'; return true;")
+        let hiddenRoot = try await javascript(view, NextWebLoadState.pageReadyScript)
+        XCTAssertEqual(hiddenRoot as? Bool, false)
+        _ = try await javascript(view, "document.getElementById('app').style.display = 'block'; document.body.style.opacity = '0'; return true;")
+        let hiddenAncestor = try await javascript(view, NextWebLoadState.pageReadyScript)
+        XCTAssertEqual(hiddenAncestor as? Bool, false)
+        _ = try await javascript(view, "document.body.style.opacity = '1'; document.getElementById('app').style.display = 'contents'; return true;")
+        let contents = try await javascript(view, NextWebLoadState.pageReadyScript)
+        XCTAssertEqual(contents as? Bool, true, "A display-contents wrapper may still have visible page content")
+        _ = try await javascript(view, "const frame = document.createElement('iframe'); frame.srcdoc = '<p>Private page</p>'; frame.width = '120'; frame.height = '80'; document.getElementById('app').replaceChildren(frame); return true;")
+        let frame = try await javascript(view, NextWebLoadState.pageReadyScript)
+        XCTAssertEqual(frame as? Bool, true, "A visible Nomad page frame remains a valid app surface")
     }
 
     func testMountedAppBehindStartupSplashIsNotReadyUntilSplashDisappears() async throws {
