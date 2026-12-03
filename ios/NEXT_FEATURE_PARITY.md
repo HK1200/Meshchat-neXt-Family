@@ -10,8 +10,13 @@ actual iPad, the conversation and composer then rendered visibly at fifteen
 and ninety seconds. The authenticated backend returned all original message
 hashes, both contacts and all four saved TCP peers. Structural diagnostics also
 recorded accessible, visible controls; an empty Vue container is not accepted
-as ready. A longer background-return check is still underway, so the preceding
-517.1 long-background blank-screen failure is not yet closed.
+as ready. After **twenty minutes in the background**, the conversation and
+composer returned at fifteen and ninety seconds with all original message
+hashes, contacts, identity and peers intact. Both Family installations remained
+byte-identical. This qualifies that background-return case; longer repeated
+idle, memory-pressure and physical lock/suspension cases remain in the matrix.
+The original 517.1 blank-screen failure and interrupted 530.1 attempt are
+retained rather than counted as passes.
 
 [Run 47024849528](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47024849528)
 passed **297 actual cases on each simulator**: 284 native cases and thirteen
@@ -25,9 +30,14 @@ not an App Store or public iOS release. Apple enrollment stays on hold.
 Regular Family remains **47.6**, and Family Mailbox Test remains **526.1**.
 The [public-launch gate list](../docs/RELEASE_READINESS.md) distinguishes
 software tests from remaining physical iPhone, radio, recovery and Apple push
-qualification. Stable desktop/Android neXt remains **0.1.31** while the complete
-matching-platform **0.1.32** release build runs; do not advertise the latter as
-available before its signed artifacts and updater paths pass.
+qualification. Stable desktop/Android neXt **0.1.32** is now public on every supported
+platform. All eight updater selections and ten actual public downloads passed,
+and the physical 9 accepted the signed current manifest without changing its
+setup. Play code 37 is queued for closed-test review; code 36 remains available
+until approval. The next iOS candidate pins this verified frontend and backend,
+updates its exact chunk checksums without weakening call/location guards, and
+passed 61 frontend/archive and 185 staged-runtime checks locally. Its fresh
+Xcode/simulator qualification is pending; the installed iPad remains 533.1.
 
 ## Historical device qualification — December 2, 2026 (UTC)
 
