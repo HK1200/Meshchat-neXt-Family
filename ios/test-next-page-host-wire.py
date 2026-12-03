@@ -141,6 +141,16 @@ def test_static_host_uses_actual_authenticated_api_and_standard_reticulum_reques
             assert remote.poll(35)
             response = remote.recv()
             assert response.get('value') == expected, response.get('error', 'Wrong standard response bytes')
+        # Repeated streamed responses must release their files and resources.
+        # The CI protocol fixture runs on Linux, independently of iOS UI tests.
+        descriptors = Path('/proc') / str(process.pid) / 'fd'
+        if descriptors.is_dir():
+            before = len(list(descriptors.iterdir()))
+            for _ in range(12):
+                remote.send({'address': address, 'path': '/file/sample.bin'})
+                assert remote.poll(20)
+                assert remote.recv().get('value') == ['sample.bin', FILE]
+            wait(lambda: len(list(descriptors.iterdir())) <= before + 2, timeout=5)
         # The running app uses the local shortcut through its real protected
         # WebSocket, rather than linking to its own Reticulum destination.
         async def local_page():
