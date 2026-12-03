@@ -111,17 +111,18 @@ results qualify queue continuity on this source, not acoustic speech, echo,
 headset, interruption or locked-call behavior. Profile changes can discard
 old-format queued bytes. No speech recording was retained.
 
-[Coordinated neXt **0.1.31**](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.31)
-and [Family **0.6.32**](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.32)
-are public, with verified signed updater feeds. Every stable neXt platform uses
-.31. All release assets, signed provenance groups and ten actual HTTPS staging
-payloads across eight updater selections were verified. The real Android
-upgrades preserved settings and identity; the installed apps' public HTTPS
-updater checks passed. Both new Play versions are **available to selected
-closed testers**, not awaiting review. Play currently shows **12 testers opted
-in continuously for nine days** per app; production access remains disabled
-until its fourteen-day requirement is complete. GitHub's current neXt and
-Family CI, Security, Scorecard and neXt native build checks passed.
+[neXt **0.1.31**](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.31)
+remains current on every supported stable platform. The later
+[Family **0.6.33**](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.33)
+is public on GitHub; its current and frozen legacy updater feeds passed. Its
+exact signed GitHub and Play APKs passed in-place upgrades on the OnePlus 9,
+retaining all saved state, identity and credentials. Active sharing resumed with
+one Family status card. The code-47 Play update passed quick checks and is in
+review; the preceding Family code 46 and neXt code 36 remain available to their
+closed testers. Both apps currently show **12 testers opted in continuously for
+nine days**. Production access remains disabled until the fourteen-day gate is
+complete. Current CI, Security, Scorecard, updater verification and neXt native
+build checks passed; no dependency advisories are open.
 
 Ubuntu 26.04 installed DEB and scoped AppImage launches retain Chromium seccomp.
 Raw stock AppImage startup remains blocked by Ubuntu's sandbox-startup policy;

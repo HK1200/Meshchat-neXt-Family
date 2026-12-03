@@ -5,13 +5,19 @@
 The separate **Family Mailbox Test 526.1 / 0.6.32** now contains source
 `83b057e`. Its in-place personal-signing upgrade preserved all sixteen saved
 files byte for byte before first launch, including seven approved contacts,
-24 messages, the Reticulum identity and native preferences. RNode 2250 and
+24 messages, the Reticulum identity and native preferences. Later radio tests
+added two messages, leaving 26 while preserving the original history. RNode 2250 and
 Fairside J automatically reconnected after the cold start, with fresh 100%
 and 4.19 V readings. Regular Family 47.6 and the separate neXt 517.1 preview
 were unchanged. No Apple enrollment or public release occurred.
 
 The updated app then saved one approved private MeshCore message exactly once
-in 4.419 seconds and entered its ID in the native notification ledger. The
+in 4.419 seconds and entered its ID in the native notification ledger. After a
+new test process was observed during a guarded shutdown attempt, another
+approved message arrived once in 4.524 seconds and entered that ledger. The
+precise cause of that relaunch was not established. The synthetic MeshCore
+location trial was safely aborted before any approval edit or transmission;
+all original policy, identity and history values were verified unchanged. The
 new build's outgoing UI reply is still awaiting an owner send; do not count
 this as a completed two-way test of 526.1. The earlier physical 516.1 locked
 radio results below remain valid for that earlier source.
@@ -27,11 +33,42 @@ it does not qualify actual iPad location transmission.
 Current-source CI, Security, Scorecard, device and unsigned App Store archives
 passed. The unchanged native sources and exact Swift cases have explicit
 qualification reuse from the four passing ARM suites on `b796a27`; the changed
-location sender has separate host and real-radio coverage. A fresh complete
-current-source iPhone/iPad simulator run is in progress. Auxiliary Intel
-runner/boot failures and the original WebKit preview negative are retained;
-they are not represented as passing or substituted for a fresh run.
+location sender has separate host and real-radio coverage. A fresh complete shared-runtime
+[ARM run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47002448657)
+then passed all 93 live cases on each simulator and both one-case sample
+previews, with no failures or skips. Every expected case and original artifact
+checksum was verified. This ran source `83b057e`; release `dd1f8c8` changes only
+Android code/tests, documentation and version metadata. Its 0.6.33 device and
+unsigned App Store archives, build 528.1, passed separately; all 24 first-party
+runtime modules and 90 framework seals matched each archive. Auxiliary Intel
+runner/boot failures and the original WebKit preview negative are retained.
 
+
+## Android release follow-up — December 3, 2026 (UTC)
+
+[Family 0.6.33](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.33)
+is now the latest public GitHub Android release, with version code 47 and the
+existing signing key. The exact GitHub and Play APKs passed successive in-place
+upgrades on the OnePlus 9, preserving every saved state field, contacts, history,
+identity, SIP credentials and boot controls. The original GitHub edition was
+restored afterward. Sharing resumed with exactly one live Family status card
+after each upgrade. The standalone notification regression also passed 17
+real-device checks for service ownership, separate-process status and retained
+private call/message alerts, without using GPS, radios or call engines.
+
+All 101 packaged Python modules match the release source. Both editions have
+identical runtime assets and native libraries; all 140 native libraries, including
+nested Python modules, retain verified alignment and the patched Expat parser.
+The live public APK hash and signing certificate match the installed test build.
+Current and legacy updater feeds passed locally and in GitHub Actions, retaining
+the original 0.6.21 transfer for old package IDs.
+
+Google accepted the matching code-47 bundle and native symbols. Its quick checks
+completed and the Alpha update is now **in review**, not yet available. Both apps
+still show twelve testers opted in for nine continuous days, so production
+applications remain disabled. The iOS port and real Apple push/call qualification
+remain development work; regular Family on the iPad and Apple enrollment were
+not changed.
 
 ## Current device and qualification status — December 2, 2026 (UTC)
 
