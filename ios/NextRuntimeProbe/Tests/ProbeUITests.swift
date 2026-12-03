@@ -95,7 +95,7 @@ final class ProbeUITests: XCTestCase {
         tapSettledButton(app.buttons["show-my-contact-qr"], in: app, app: app, native: true)
         let importing = app.buttons["next-import-contact"]
         XCTAssertTrue(importing.waitForExistence(timeout: 15), app.debugDescription)
-        importing.tap()
+        tapSettledButton(importing, in: app, app: app, native: true)
         XCTAssertTrue(app.collectionViews["next-contact-import-form"].waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertTrue(app.buttons["next-contact-import-photo"].exists)
         XCTAssertFalse(app.alerts.firstMatch.exists)
@@ -870,8 +870,19 @@ final class ProbeUITests: XCTestCase {
         // then resolve hit testing and the containing views once. Retain all
         // four matching samples and the real one-tap navigation below.
         let deadline = Date().addingTimeInterval(60)
+        // A fresh simulator can announce Apple Intelligence while this toolbar
+        // is open. App-only hit testing ignores that SpringBoard banner. Wait
+        // for it to uncover the control, rather than tapping the banner or
+        // retrying a failed navigation. Do not change notification permissions.
+        let banner: XCUIElement? = native ? XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            .descendants(matching: .any).matching(identifier: "NotificationShortLookView").firstMatch : nil
         while Date() < deadline {
             let frame = button.frame.integral
+            if let banner, banner.exists, banner.frame.intersects(frame) {
+                stableSamples = 0; previous = .zero
+                Thread.sleep(forTimeInterval: 0.15)
+                continue
+            }
             if frame.width > 0 && frame.height > 0 {
                 stableSamples = frame == previous ? stableSamples + 1 : 0
                 previous = frame
