@@ -55,7 +55,9 @@ jobs:
   snapshots:
     name: ${{ matrix.device }} committed SQLite snapshots
     runs-on: ${{ inputs.runner || 'macos-26' }}
-    timeout-minutes: 20
+    # A cold iPad runner can spend eight minutes booting and finish the
+    # verified suite just before 20 minutes; retain time for bounded cleanup.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       max-parallel: 2
