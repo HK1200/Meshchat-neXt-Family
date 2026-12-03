@@ -14,9 +14,21 @@ including thirteen messages, two contacts, Reticulum identity, preferences and
 all four saved TCP peers. The authenticated backend and visible conversation,
 navigation and composer returned normally at fifteen and ninety seconds.
 Both Family apps' data, identities and preferences remained byte-identical.
-The longer reconnect and background checks on this build are pending; low iPad
-battery interrupted the next hardware session. Earlier background observations
-below apply only to their explicitly named builds.
+A subsequent private test passed four signed round trips, including a valid
+PNG and file, across three server outages without a resend or peer edit. A
+separate twenty-minute background return preserved all original data; its saved
+screenshot shows the conversation and readable composer. These were awake or
+background-return checks, not fully suspended delivery qualification.
+
+The longer repeat exposed a stalled reply at the owned raw LXMF receiver: all
+five signed outgoing messages reached that receiver, but only four replies
+returned within the bound. A further trace captured SENDING with no delivery
+destination despite an active backchannel. Applying the existing reconnect
+recovery to that synthetic receiver released the unchanged reply and its
+receipt. This does not establish the cause of every earlier timeout, or qualify
+an unmodified third-party client. Every interrupted or failed attempt remains
+retained, and restoration verified the original messages, contacts, peers,
+identity and both Family apps unchanged.
 
 Regular Family remains **47.6**, unchanged. Family Mailbox Test is **541.1 /
 0.6.33** with its existing seven contacts and radio profiles preserved. Its
@@ -29,18 +41,24 @@ At the December 3 observation, both Play dashboards showed **12 testers opted
 in continuously for ten days**; production access was still disabled. Those
 figures describe the continuous cohort, not the total number of opted-in accounts.
 
-The next coordinated neXt release, **0.1.35 / code 40**, is a private draft at
-`4e5fff0bf143e05273322a8e707e3d8952453ff7`. Its Android, Linux, Windows and macOS
-[release builds](https://github.com/HK1200/Meshchat-neXt/actions/runs/47203339727)
-passed, as did main CI, Security, Scorecard and native builds. The exact signed
-universal APK retains the existing Android key. A fresh, isolated Android 16
-emulator received a live Relay Chat mention with the screen off; tapping its
-actual native notification opened the correct hub and room. Ordinary posts
-remained quiet and the mention was stored exactly once. This does not qualify
-physical banner presentation or forced Doze. Asset/provenance, updater, mutation,
-Android 11/16 recovery and physical upgrade gates remain separate requirements
-before publication. The ongoing eight-hour private 9 test uses public **0.1.34**;
-it is not a test of the later candidate.
+The next coordinated neXt candidate is **0.1.36 / code 41**, source
+`dca2a0114bd0f901dfb3c0617f1a12f30e2cf3ed`, still an unpublished draft.
+Its [platform build](https://github.com/HK1200/Meshchat-neXt/actions/runs/47217582668),
+all seven main gates, Android API-30/API-36 smoke tests and Ubuntu 26.04
+candidate checks passed. Actual bytes of all 25 original build assets and all
+three signed provenance groups verified. Private updater checks staged ten
+payloads for eight platform selections; public feeds are unchanged. Exact
+same-key GitHub → Play → GitHub emulator upgrades preserved populated history,
+file/photo bytes, settings, interfaces, identity and Android UID.
+
+Publication is held while tracing a fresh Android startup/notification-open
+failure and completing the physical upgrade gate. The original optional
+mutation run failed its statistics baseline because a globally mocked finite
+clock ran out of values; the tested module-local clock repair is on main and a
+new full run is in progress. The earlier **0.1.35** private draft was superseded
+before publication to include DOMPurify 3.4.18. Neither candidate is a public
+release. The ongoing eight-hour private 9 test still uses public **0.1.34**;
+it is not a test of the later candidate or of RNode/forced Doze reliability.
 
 ### New iOS development source — not installed on the owner's apps
 
@@ -60,12 +78,16 @@ as raw page source. Repeated private file transfers passed without descriptor
 growth beyond the bounded allowance. Device and unsigned App Store archives
 passed after the SwiftUI compiler repair.
 
-In the latest full iPad simulator attempt, all **368 native cases** and the
-contact QR import journey passed. Reopening before the conversation-deletion
-journey stalled on “Starting neXt…”, so that full UI run **did not pass**.
-The follow-up retains a bounded stack sample of only the disposable simulator
-app plus fixed startup stages; no test assertion or behavior check was removed.
-Both simulator suites must pass before installing this development source.
+The [full iPhone run on `f467968`](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47217477153)
+passed **385 actual cases**: 371 native cases and all fourteen interface
+journeys, without skips. Its original artifact digest and exact selected cases
+were verified. The same source's device and unsigned App Store archives passed.
+The iPad passed all **371 native cases**, then its contact-import test stalled
+while querying permission alerts through the app's covered WebView. A test-only
+repair queries those system prompts through SpringBoard instead and retains all
+import, paste, address and camera-permission assertions. Both simulator suites
+are running again; the earlier failed/canceled attempts remain retained.
+No development source replaces the installed preview until both suites qualify.
 
 Reliable real APNs/suspended SIP delivery, a physical iPhone, acoustic hardware
 audio and remaining radio, route, picker and recovery checks still prevent
