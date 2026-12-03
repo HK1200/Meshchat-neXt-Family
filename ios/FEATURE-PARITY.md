@@ -2,6 +2,44 @@
 
 ## Current qualified test build — December 3, 2026 (UTC)
 
+Family Mailbox Test is now **541.1 / 0.6.33**, device source `0e51795`.
+Its same-key in-place update preserved all sixteen saved files before the
+fixture relaunched it: seven contacts, thirty messages, the identity, location
+policy, radio profiles and native preferences. Regular Family **47.6** and the
+separate neXt **538.1** preview were independently verified unchanged. The home
+screen and saved contact photo render correctly. MeshCore reconnected and
+reported **4.20 V**; the observed RNode status was still Connecting, so this
+upgrade does not qualify a new RNode exchange.
+
+Both original archives passed all 24 first-party runtime-module checks, 90
+native framework seals and tamper controls. The device package additionally
+passed all 92 personal signatures and 4,244 ordinary resource checks. The four
+[suites on `94d14b6`](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47087193121)
+passed 93 live cases on each simulator and one preview case on each, with no
+failures or skips. Only `ios/NEXT_FEATURE_PARITY.md` differs between that application
+source and the device archive source. The original App Store job passed, while
+its companion device job never acquired a hosted ARM runner. The
+[Intel device archive retry](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47093062338)
+passed; the original capacity annotations remain retained.
+
+The initial upgrade preparation refused to chase a test process that iOS
+reopened after a termination signal. A subsequent Upgrade command stalled at
+zero percent and left 536.1 installed. The documented developer-package Install
+transaction then completed in sixteen seconds without an uninstall or process
+signals. This is the verified maintenance path for this personally signed test
+app; it does not prove why the earlier command stalled. All original attempts
+and complete backups remain retained. No Apple password was retrieved, no
+Apple enrollment occurred and no public iOS release was made.
+
+The fresh incoming MeshCore attempt still stopped before transmission because
+the 9 could not connect to Myelbowhertz, even while its competing Family process
+was briefly released. The 9's Family app and original radio selection were
+restored. A passive Mint scan found no matching radio advertisement; this does
+not establish whether another phone owns it. Current-build incoming and locked
+radio qualification remains separate from the earlier 516.1 hardware results.
+
+## Prior qualified test build — December 3, 2026 (UTC)
+
 Family Mailbox Test is now **536.1 / 0.6.33**, source `d5110a4`.
 The same-key in-place upgrade preserved all sixteen saved files before launch:
 seven contacts, 29 messages, identity, location policy, radio profiles and native

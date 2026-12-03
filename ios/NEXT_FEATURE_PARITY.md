@@ -23,9 +23,9 @@ during this observation. This is a background-return test, not a qualification
 of physically locked or fully suspended notifications. The original blank-page
 and interrupted attempts are retained separately.
 
-Regular Family remains **47.6**, unchanged. Family Mailbox Test is **536.1 /
-0.6.33**, with seven contacts and thirty messages after the latest owner-confirmed
-MeshCore receipt. Its results are recorded separately in the
+Regular Family remains **47.6**, unchanged. Family Mailbox Test is **541.1 /
+0.6.33**, with seven contacts and thirty messages preserved through its same-key
+upgrade after the latest owner-confirmed MeshCore receipt. Its results are recorded separately in the
 [Family audit](FEATURE-PARITY.md); they do not qualify neXt's radio controls.
 Apple enrollment remains on hold.
 
@@ -35,10 +35,16 @@ job twice failed while pulling the image for the Alpine install gate. Its tag
 and negative logs remain intact; it was not published. The next coordinated
 candidate is **0.1.34 / code 39**, which retains the RRC/parser fixes and verifies
 the Alpine package against a checksum-pinned official rootfs instead. Its full
-Linux package workflow passed. Android 11 background recovery did not: Android
-restarted the process and then stopped the service as idle. That failure is
-retained and under investigation; the independent Android 16 check cannot
-replace it. Fresh matching-platform artifact and upgrade gates remain required. The installed
+Linux package workflow passed. Android 11 default-policy recovery did not:
+Android restarted the process and stopped the service as idle. With the existing
+Background battery access granted, the same APK recovered and preserved its
+identity; the disposable fixture restored its original policy afterward. The
+original negative and an unsuccessful local startup-only experiment are retained;
+that experiment was not shipped. Both independently pinned API-30/API-36 gates
+and all exact-source CI gates passed on `c157abb`, after retrying only a macOS job
+that never acquired a hosted runner. The matching-platform draft release build is
+running. Artifact, updater, upgrade and final mutation gates still precede
+publication. The installed
 538.1 iOS preview still pins 0.1.32; it does not yet contain these later RRC/parser
 repairs. Update its exact pins only after the newer stable artifacts qualify.
 
