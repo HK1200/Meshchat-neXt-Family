@@ -46,16 +46,21 @@ final class ProfileSnapshotTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: staged.appendingPathComponent("notes-wal"), encoding: .utf8), "this is a real user file")
     }
     func testRuntimeCapabilitiesAndDiagnosticCapturesAreExcludedWithoutLosingPreferences() throws {
-        let (root, source, db) = try fixture(); defer { sqlite3_close_v2(db) }
-        let staged = root.appendingPathComponent("staged")
-        let excluded = ["next-runtime-info.json", "next-interface-state.json", "identity-restore.pending", "next-12345678-1234-1234-1234-123456789012.json", ".next-call-alert-installation-v1", "NEXT-RUNTIME-INFO.JSON"]
-        for name in excluded { try Data("ephemeral runtime fixture".utf8).write(to: source.appendingPathComponent(name)) }
-        try NextProfileSnapshot.create(from: source, to: staged)
-        for name in excluded {
-            XCTAssertFalse(FileManager.default.fileExists(atPath: staged.appendingPathComponent(name).path))
-            XCTAssertTrue(FileManager.default.fileExists(atPath: source.appendingPathComponent(name).path))
+        // Case variants cannot coexist on a normal iOS filesystem. Exercise
+        // both using separate live databases instead of aliasing one file.
+        for uppercase in [false, true] {
+            let (root, source, db) = try fixture(); defer { sqlite3_close_v2(db) }
+            let staged = root.appendingPathComponent("staged")
+            let excluded = ["next-runtime-info.json", "next-interface-state.json", "identity-restore.pending", "next-12345678-1234-1234-1234-123456789012.json", ".next-call-alert-installation-v1"]
+                .map { uppercase ? $0.uppercased() : $0 }
+            for name in excluded { try Data("ephemeral runtime fixture".utf8).write(to: source.appendingPathComponent(name)) }
+            try NextProfileSnapshot.create(from: source, to: staged)
+            for name in excluded {
+                XCTAssertFalse(FileManager.default.fileExists(atPath: staged.appendingPathComponent(name).path))
+                XCTAssertTrue(FileManager.default.fileExists(atPath: source.appendingPathComponent(name).path))
+            }
+            XCTAssertEqual(try Data(contentsOf: staged.appendingPathComponent("next-web-preferences.json")), Data("saved preferences".utf8))
         }
-        XCTAssertEqual(try Data(contentsOf: staged.appendingPathComponent("next-web-preferences.json")), Data("saved preferences".utf8))
     }
     func testSourceSymbolicLinkIsRejectedAndNoPartialSnapshotRemains() throws {
         let (root, source, db) = try fixture(); defer { sqlite3_close_v2(db) }
