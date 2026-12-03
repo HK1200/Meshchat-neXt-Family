@@ -7,100 +7,114 @@ entries in the iOS audits retain historical results and failed attempts.
 
 | Product | Current public version | Verified release gates | Distribution status |
 | --- | --- | --- | --- |
-| neXt | [0.1.32](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.32), Android code 37 | Ten exact-source CI gates; matching platform versions; eight updater selections and ten actual downloads; GitHub/Play candidate upgrades and process-death recovery passed | GitHub release available; code 37 queued for Play closed-test review |
-| Family | [0.6.33](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.33), Android code 47 | Existing signing key; public APK/feed hashes; GitHub → Play → GitHub in-place candidate upgrades on the OnePlus 9 preserved settings, contacts, history and identity | GitHub release and code 47 Play closed test available |
+| neXt | [0.1.34](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.34), Android code 39 | Eleven exact-source CI/build/candidate gates; matching platform versions; signed public updater downloads; populated GitHub/Play upgrades on the OnePlus 9 | GitHub release and internal Play test available; code 39 is in review for the closed test |
+| Family | [0.6.33](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.33), Android code 47 | Existing signing key; public APK/feed hashes; GitHub → Play → GitHub in-place upgrades on the OnePlus 9 preserved settings, contacts, history and identity | GitHub release and internal/closed Play tests available |
 
-The exact neXt 0.1.32 GitHub and Play APKs also passed a populated physical
-OnePlus 9 check: two real signed messages, a valid PNG and file, all original
-message fields, contact, settings, interfaces, identity and Android UID survived
-GitHub → Play → GitHub in-place edition changes. The disposable conversation,
-contact and interface were removed afterward, restoring the original owner
-profile. These were same-version edition changes; the physical 0.1.31 → 0.1.32
-case remains distinct. An Android 16 emulator separately passed that version
-upgrade with five real signed messages and exact photo/file bytes, plus actual
-process-death recovery. The separate iPad neXt upgrade preserved thirteen
-messages and two contacts.
+The exact neXt 0.1.34 GitHub and Play APKs passed a populated physical
+OnePlus 9 upgrade from 0.1.33, followed by same-version edition changes. Two real
+signed messages, a valid PNG and file, all original message fields, contacts,
+settings, interfaces, identity and Android UID survived. The disposable
+conversation, contact and interface were removed afterward. All 400 packaged
+Python modules agree semantically between the GitHub and Play builds, and all
+464 nested native libraries match byte for byte. Both retain the existing
+Android signing key and have debugging disabled.
 
-neXt code 37 remains under Changes in review; code 36 remains available until
-Google approves it. Family code 47 (0.6.33) is serving closed testers, with no
-unpublished changes. Both live Play dashboards, checked December 3, show twelve
-testers opted in continuously for ten days; Apply for production remains
-disabled. Recheck before applying. The next coordinated neXt 0.1.34/code 39
-candidate includes the tested Relay Chat lifecycle and Nomad parser repairs plus
-a pinned-rootfs Alpine package gate. The unpublished 0.1.33 candidate passed
-physical populated upgrades on the 9, but two Linux image-pull failures stopped
-its release. Its immutable tag and original failure records remain retained.
-The new candidate remains unpublished until its own gates pass.
+Signed public manifests selected the correct artifacts for eight platform and
+architecture combinations, and all ten unique payloads were downloaded,
+verified and staged. The installed 9 also accepted the actual public updater
+manifest and correctly reported that 0.1.34 was current. The full mutation run
+on `17144c5` passed all five shards, the combined 58.1% backend threshold and
+the frontend job. The mutation target, existing tests, workflow and dependency
+resolution are unchanged on release source `c157abb`; this is scoped reuse,
+not a claim that the mutation run executed on the later commit.
 
-Family's GitHub edition retains approved rooms and Relay Chat. Its Play edition
-excludes those features. The current-package updater offers 0.6.33; the retired
-preview-package feed intentionally remains at the 0.6.21 transfer build. Do not
-replace that frozen feed or reinstall an older package over the current app.
+Ubuntu 26.04 installed-DEB and scoped-AppImage candidate checks passed with
+Chromium sandboxing retained. The raw AppImage policy limitation remains in
+the Linux setup guide. Android API-30/API-36 recovery passed with the existing
+Background battery access granted. The exact signed target-36 Play APK also
+passed fresh Android 16/16-KB startup and background recovery. Android 11
+recovery with default battery policy remains unqualified: Android can restart
+the process and then stop the service as idle. The failed default-policy and
+unsuccessful startup-only experiment remain retained; the experiment was not
+shipped. Disposable fixtures restored their battery policy and stopped.
 
-## iPhone and iPad gates
+Google's publishing overview currently shows **39 (0.1.34)** under **Changes
+in review** for the Alpha closed test; internal testers can already receive it.
+The preceding closed release continues until Google approves the update.
+Family code 47 (0.6.33) is serving internal and closed testers. Both live Play
+dashboards, checked December 3, show **twelve testers opted in continuously for
+ten days**; **Apply for production** remains disabled. Recheck before applying.
+The unpublished 0.1.33 tag and original failed Linux image-pull records remain
+retained; that candidate was not released.
 
-Neither iOS app is a public release. Regular Family on the owner's iPad remains
-47.6 and must not be replaced by a development test install.
+Family's GitHub edition retains approved rooms and Relay Chat. Its Play and
+App Store editions exclude those features. The current-package updater offers
+0.6.33; the frozen legacy feed still offers only the temporary 0.6.21 transfer
+build. Neither app's public Android release is an Apple release.
+
+## iPhone and iPad: development qualification
+
+Keep regular Family intact and hold Apple enrollment. Use only the separate
+test install.
 
 | Area | Evidence already obtained | Remaining launch gate |
 | --- | --- | --- |
-| Family Bluetooth messaging | Separate Mailbox Test 516.1 passed both radios and owner-confirmed locked-screen banners. 536.1 preserved the profiles and saved an owner-confirmed outgoing MeshCore receipt; its new 9 receiver attempt failed before sending | Finish current-source incoming/locked exchange, network-change and long-idle cases; test on a physical iPhone |
-| Family location | Locked-screen updates and the Stop control passed on the separate iPad app | Repeat current-source expiry/movement and actual map/picker gestures; keep sharing off outside an explicit test |
+| Family Bluetooth messaging | 516.1 passed both radios and owner-confirmed locked-screen banners. 541.1 preserved the profiles and outgoing MeshCore receipt; fresh signed LoRa reception and the native notification ledger passed after isolating radio ownership | Current-source incoming MeshCore and locked/long-idle matrix; physical iPhone. A radio receipt alone does not prove reception on the 9 |
+| Family location | Locked-screen updates and the Stop control passed on the separate iPad app | Current-source expiry/movement and actual map/picker gestures; keep sharing off outside an explicit test |
 | Family calls | Private SIP speech passed both directions with the 9; Reticulum and native call controls have simulator/device evidence | Acoustic level, headset/interruption and locked incoming-call matrix on current source |
-| neXt interface and messages | Signed text, files/photos, original history and identity survived actual iPad upgrades/restarts; 538.1 passed 305 actual cases on each simulator; its upgrade retained all thirteen messages and two contacts, and the physical conversation/composer returned after twenty minutes in the background | Repeat longer idle, memory-pressure and locked/suspended cases; the original 517.1 blank-screen negative is retained |
+| neXt interface and messages | Signed text, files/photos, history and identity survived actual iPad upgrades/restarts. 538.1 passed 305 actual cases on each simulator and returned normally after twenty minutes in the background | Qualify the 0.1.34 pin, then repeat longer idle, memory-pressure and locked/suspended cases. Original blank-screen and interrupted attempts remain retained |
 | neXt radios and tools | Native controls and private transport/runtime checks exist | Family's hardware results do not qualify neXt's radio controls. Finish its actual-device radio, picker, interruption and recovery matrix |
-| Suspended alerts | Paired-radio wakeups and mock signed push hints have passed separate tests | Real APNs/PushKit, deployed provider, entitlement and suspended-call tests remain; do not promise always-on TCP or SIP availability |
-| Recovery | neXt's standard private identity export and staged restore are implemented | Complete portable settings/history recovery and physical Files/export checks; identity-only export is not a complete app backup |
-| Wider desktop parity | The neXt Nomad client, files, terminal, network diagnostics and room integrations have native/runtime tests | Complete or explicitly qualify remaining hosting/crawling and platform-specific tools; menus alone do not prove functionality |
-| Apple distribution | Unsigned device/App Store archives and personal test signing are available | Owner authorization for Apple enrollment, distribution signing, TestFlight and submission remains on hold |
-
-The current readiness repair requires visible content rather than an empty
-mounted container. Its complete native/Messages suites passed on both
-simulators, and the physical cold and twenty-minute background-return displays were
-inspected. Preserve original failures and distinguish DOM geometry, visible
-foreground recovery and locked/suspended delivery; none substitutes for the other.
+| Suspended alerts | Paired-radio wakeups and mock signed push hints passed separate tests | Real APNs/PushKit, deployed provider, entitlements and suspended-call tests remain; do not promise always-on TCP or SIP availability |
+| Recovery | Standard private identity export and staged restore are implemented | Portable settings/history recovery and physical Files/export checks; identity-only export is not a complete app backup |
+| Wider desktop parity | Nomad client, files, terminal, network diagnostics and rooms have native/runtime tests | Complete or explicitly qualify remaining hosting/crawling and platform-specific tools; menus alone do not prove functionality |
+| Apple distribution | Unsigned device/App Store archives and personal test signing are available | Apple enrollment, distribution signing, TestFlight and submission remain on hold |
 
 ## Current Apple verification
 
-Family's current-source iPhone and iPad runs each passed all 93 live cases and
-the preview case, with zero failures or skips. The original GitHub artifact
-digests and every result were checked against the pinned test source. Its
-536.1 device and unsigned App Store archives passed all 24 first-party runtime
-module checks and native resource-seal verification; the separately labeled
-Family Mailbox Test candidate is signed with its existing personal key. It was
-installed over 526.1 without changing any of the sixteen saved files before
-launch. All seven contacts, 29 messages, radio profiles, location policy,
-identity and native preferences remained intact after launch. Regular Family
-47.6 and neXt 533.1 were independently checked unchanged. The home screen and
-contact photo are visible. A later owner-confirmed MeshCore receipt is saved in the test inbox, bringing
-its count to thirty; reception on the 9 is not claimed. The bounded current
-radio ownership check connected Fairside J at 4.20 V, but RNode timed out.
-These results do not qualify Apple's suspended alerts.
+Regular Family is **47.6**, unchanged. Family Mailbox Test is **541.1 / 0.6.33**.
+Its same-key upgrade preserved seven contacts, thirty messages, identity,
+preferences and saved radio/location policies. A fresh private LoRa message then
+arrived exactly once with a verified signature and an entry in the native
+notification ledger. Both radios reported connected without changing profiles.
+The controlled comparison paused only the 9's Family app for 97.3 seconds and
+restored it afterward; regular iPad Family stayed byte-identical. This was an
+awake-app check, not a new physical lock-screen-banner test. The unsuccessful
+first LoRa attempt and second MeshCore receiver attempt are retained.
 
-The neXt iOS 0.1.32 archive and explicit contact-paste reader passed all
-305 actual cases on each simulator (292 native and thirteen UI), with no
-failures or skips, in run 47062480930. Device and unsigned App Store archives
-passed. The signed 538.1 upgrade preserved all original data, and the physical
-conversation/composer returned normally after a twenty-minute background wait.
-Both Family apps remained byte-identical during that observation. This does
-not qualify physically locked/suspended alerts. The installed iOS pin still
-predates the later RRC/parser repairs.
+The installed neXt preview remains **538.1 / 0.1.32**, with thirteen messages,
+two contacts and four peers intact. Source `a899f77` passed all **305 actual
+cases per simulator**: 292 native cases and thirteen UI journeys, with no
+failures or skips. Its same-key upgrade, cold display and twenty-minute
+background-return check preserved both Family apps. These do not qualify fully
+suspended alerts.
+
+The next neXt source, `51a1e06`, pins the verified **0.1.34** wheel, frontend
+ZIP and native-adapter chunks. Its **542.1** device and unsigned App Store
+archives passed. Each packaged archive matched all **416 backend files**, 55
+first-party iOS runtime modules and 90 native framework/resource checks.
+Simulator qualification is still pending: the initial Intel iPad OS boot timed
+out before app tests; the iPhone passed 292 native cases and one UI case before
+XCTest's accessibility query timed out. The Apple Silicon retry never acquired
+a hosted runner, with GitHub reporting capacity constraints. A failed-only,
+unchanged Intel retry is running with every assertion and deadline retained.
+No 542.1 signing or installation is allowed until both complete 305-case suites
+pass. Original logs, result bundles and the synthetic recording remain retained.
 
 ## Release procedure
 
 1. Resolve applicable software and device gates above. Do not reuse a Family
    result as proof of a neXt feature or an awake result as a locked-screen test.
-2. Pin the source commit and verify actual executed test cases, original CI
-   artifact digests, packaged first-party modules and native signatures/seals.
-3. Sign Android updates with each app's existing key. Qualify the exact signed
-   artifacts and both updater paths over existing installations; preserve all
-   identities and settings. Keep every stable neXt platform on the same version.
+2. Pin the source commit and verify actual executed cases, original CI artifact
+   digests, packaged first-party modules and native signatures/seals.
+3. Sign Android updates with each app's existing key. Qualify exact artifacts
+   and updater paths over existing installs, preserving identities and settings.
+   Keep every stable neXt platform on the same version.
 4. Publish versioned downloads and verified feeds, then independently download
    the public artifacts and verify hashes/version/signature. Check post-release
    workflows and Play review status.
-5. Complete the separate Play production and Apple distribution gates when
-   eligible and authorized. Never substitute a development/personal test IPA
-   for a public iOS release.
+5. Complete separate Play production and Apple distribution gates when eligible
+   and authorized. Never substitute a personal development IPA for a public iOS
+   release.
 
 Setup/recovery: [Family on iPhone/iPad](IOS_SETUP_AND_RECOVERY.md),
 [Family initial setup](INITIAL_SETUP.md), [build instructions](BUILDING.md).
