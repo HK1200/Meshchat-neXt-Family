@@ -48,7 +48,7 @@ final class ProfileSnapshotTests: XCTestCase {
     func testRuntimeCapabilitiesAndDiagnosticCapturesAreExcludedWithoutLosingPreferences() throws {
         let (root, source, db) = try fixture(); defer { sqlite3_close_v2(db) }
         let staged = root.appendingPathComponent("staged")
-        let excluded = ["next-runtime-info.json", "next-interface-state.json", "next-12345678-1234-1234-1234-123456789012.json"]
+        let excluded = ["next-runtime-info.json", "next-interface-state.json", "identity-restore.pending", "next-12345678-1234-1234-1234-123456789012.json"]
         for name in excluded { try Data("ephemeral runtime fixture".utf8).write(to: source.appendingPathComponent(name)) }
         try NextProfileSnapshot.create(from: source, to: staged)
         for name in excluded {

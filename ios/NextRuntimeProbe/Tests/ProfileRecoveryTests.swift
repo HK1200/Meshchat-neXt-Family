@@ -143,6 +143,16 @@ final class ProfileRecoveryTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: outside, encoding: .utf8), "outside file retained")
         XCTAssertEqual(try f.text(f.support), "old complete profile")
     }
+    func testCanonicalBackupRestoresIntoSimulatorStorageWithoutChangingIdentity() throws {
+        let f = try fixture()
+        try FileManager.default.moveItem(at: f.support.appendingPathComponent("reticulum"), to: f.support.appendingPathComponent("reticulum-simulator"))
+        let store = try NextProfileRecovery(support: f.support, defaults: f.defaults, identityDirectory: "reticulum-simulator")
+        try store.stage(f.candidate, manifest: f.manifest)
+        XCTAssertEqual(try store.applyPending(), .applied)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: f.support.appendingPathComponent("reticulum").path))
+        XCTAssertEqual(try Data(contentsOf: f.support.appendingPathComponent("reticulum-simulator/identity")), Data(repeating: 0x42, count: 64))
+        XCTAssertEqual(try f.text(f.support), "imported complete profile")
+    }
     @MainActor
     func testACompletedRestoreRevokesTheActualNativeLocationResumeGrant() throws {
         let f = try fixture(), grants = NextLocationGrants(defaults: f.defaults), store = try f.store()

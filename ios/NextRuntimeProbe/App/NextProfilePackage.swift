@@ -138,6 +138,7 @@ enum NextProfilePackage {
             directories.insert(path)
         }
         for entry in manifest.files {
+            guard !["next-runtime-info.json", "next-interface-state.json", "identity-restore.pending"].contains(entry.path) else { throw Failure.invalid }
             try validate(entry.path)
             guard seen.insert(entry.path.precomposedStringWithCanonicalMapping.lowercased()).inserted,
                   entry.bytes >= 0, entry.bytes <= maximumBytes - total,

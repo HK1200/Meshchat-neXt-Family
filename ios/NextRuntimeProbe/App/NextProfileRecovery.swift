@@ -26,8 +26,11 @@ final class NextProfileRecovery {
     private let support: URL
     private let root: URL
     private let defaults: UserDefaults
+    private let identityDirectory: String
 
-    init(support: URL, defaults: UserDefaults = .standard) throws {
+    init(support: URL, defaults: UserDefaults = .standard, identityDirectory: String = "reticulum") throws {
+        guard ["reticulum", "reticulum-simulator"].contains(identityDirectory) else { throw Failure.invalid }
+        self.identityDirectory = identityDirectory
         self.support = support; self.defaults = defaults
         root = support.deletingLastPathComponent().appendingPathComponent("neXt Profile Recovery", isDirectory: true)
         if mkdir(root.path, 0o700) != 0 && errno != EEXIST { throw Failure.unavailable }
@@ -47,7 +50,7 @@ final class NextProfileRecovery {
         guard try read("pending.json") == nil, try read("journal.json") == nil else { throw Failure.pendingExists }
         try NextProfilePackage.validate(manifest)
         try verify(candidate, manifest: manifest)
-        guard try identity(candidate) != nil else { throw Failure.invalid }
+        guard try identity(candidate, local: false) != nil else { throw Failure.invalid }
         let next = Pending(format: 1, candidate: "candidate-" + UUID().uuidString,
                            previous: "previous-" + UUID().uuidString,
                            originalIdentity: try identity(support), manifest: manifest)
@@ -68,7 +71,7 @@ final class NextProfileRecovery {
             let journal = try JSONDecoder().decode(Journal.self, from: raw)
             try validate(journal.pending)
             if journal.committed {
-                try verify(support, manifest: journal.pending.manifest)
+                try verify(support, manifest: installed(journal.pending.manifest))
                 applyPreferences(journal.pending.manifest.preferences)
                 try clearMetadata()
                 return .applied
@@ -99,6 +102,9 @@ final class NextProfileRecovery {
         try move(support, to: previous)
         try checkpoint(.originalMoved)
         try move(candidate, to: support)
+        if identityDirectory != "reticulum" {
+            try move(support.appendingPathComponent("reticulum"), to: support.appendingPathComponent(identityDirectory))
+        }
         try checkpoint(.replacementMoved)
         applyPreferences(pending.manifest.preferences)
         journal.committed = true
@@ -144,9 +150,20 @@ final class NextProfileRecovery {
         let actual = try NextProfilePackage.describe(url, preferences: manifest.preferences, appVersion: manifest.appVersion)
         guard actual.files == manifest.files.sorted(by: { $0.path < $1.path }), actual.directories == manifest.directories.sorted() else { throw Failure.changed }
     }
-    private func identity(_ url: URL) throws -> String? {
+    private func installed(_ manifest: NextProfilePackage.Manifest) -> NextProfilePackage.Manifest {
+        guard identityDirectory != "reticulum" else { return manifest }
+        func path(_ value: String) -> String {
+            if value == "reticulum" { return identityDirectory }
+            return value.hasPrefix("reticulum/") ? identityDirectory + String(value.dropFirst(9)) : value
+        }
+        return NextProfilePackage.Manifest(format: manifest.format, application: manifest.application,
+            appVersion: manifest.appVersion, created: manifest.created, preferences: manifest.preferences,
+            directories: manifest.directories.map(path).sorted(),
+            files: manifest.files.map { NextProfilePackage.Entry(path: path($0.path), bytes: $0.bytes, sha256: $0.sha256) }.sorted { $0.path < $1.path })
+    }
+    private func identity(_ url: URL, local: Bool = true) throws -> String? {
         let folder = try NextProfilePackage.Directory(url)
-        let directory = openat(folder.descriptor, "reticulum", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        let directory = openat(folder.descriptor, local ? identityDirectory : "reticulum", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         if directory < 0 { if errno == ENOENT { return nil }; throw Failure.invalid }
         defer { Darwin.close(directory) }
         let file = openat(directory, "identity", O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)

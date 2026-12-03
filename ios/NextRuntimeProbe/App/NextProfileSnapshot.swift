@@ -7,7 +7,7 @@ import Foundation
 enum NextProfileSnapshot {
     enum Failure: Error, Equatable { case invalid, unavailable, tooLarge, changed, destinationExists }
     private struct Node { let path: String; let url: URL; let directory: Bool }
-    private static let ephemeral: Set<String> = ["next-runtime-info.json", "next-interface-state.json"]
+    private static let ephemeral: Set<String> = ["next-runtime-info.json", "next-interface-state.json", "identity-restore.pending"]
 
     static func create(from source: URL, to destination: URL,
                        maximumBytes: Int64 = NextProfilePackage.maximumBytes) throws {
