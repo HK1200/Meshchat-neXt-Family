@@ -60,6 +60,29 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(create.exists); XCTAssertFalse(create.isEnabled)
         XCTAssertTrue(choose.exists); XCTAssertFalse(choose.isEnabled)
         XCTAssertFalse(app.staticTexts["next-profile-pending"].exists)
+        let password = app.secureTextFields["next-profile-password"]
+        XCTAssertTrue(password.exists, app.debugDescription)
+        password.tap(); password.typeText("private-profile-test-password")
+        let keyboardDone = app.buttons["Done typing"].firstMatch
+        XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10), app.debugDescription)
+        keyboardDone.tap()
+        let confirmation = app.secureTextFields["next-profile-confirm-password"]
+        XCTAssertTrue(confirmation.exists, app.debugDescription)
+        if !confirmation.isHittable { app.swipeUp(velocity: .slow) }
+        confirmation.tap(); confirmation.typeText("private-profile-test-password")
+        XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10), app.debugDescription)
+        keyboardDone.tap()
+        if !create.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(create.isHittable && create.isEnabled, app.debugDescription)
+        create.tap()
+        // This creates a real encrypted snapshot of the running disposable
+        // simulator profile, including its open Python/SQLite databases.
+        XCTAssertTrue(app.staticTexts["next-profile-backup-ready"].waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertTrue(app.buttons["next-profile-backup-share"].isHittable, app.debugDescription)
+        XCTAssertFalse(app.staticTexts["next-profile-error"].exists, app.debugDescription)
+        app.navigationBars["Private backup"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Private app backup"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(app.staticTexts["next-profile-pending"].exists)
         app.navigationBars["Private app backup"].buttons["Done"].tap()
         XCTAssertTrue(address.waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertEqual(address.label, original)

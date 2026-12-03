@@ -31,13 +31,13 @@ struct NextProfileBackupSettings: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 Section("Backup password") {
-                    if visible { TextField("At least 12 characters", text: $password) }
-                    else { SecureField("At least 12 characters", text: $password) }
+                    if visible { TextField("At least 12 characters", text: $password).accessibilityIdentifier("next-profile-password") }
+                    else { SecureField("At least 12 characters", text: $password).accessibilityIdentifier("next-profile-password") }
                     Toggle("Show password", isOn: $visible)
                     Text("Keep this password. neXt cannot recover a forgotten backup password.").font(.footnote).foregroundStyle(.secondary)
                 }.textInputAutocapitalization(.never).autocorrectionDisabled()
                 Section("Save a backup") {
-                    SecureField("Confirm backup password", text: $confirmation).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    SecureField("Confirm backup password", text: $confirmation).textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityIdentifier("next-profile-confirm-password")
                     Button("Create encrypted backup", action: export)
                         .disabled(busy || !validPassword || confirmation != password)
                         .accessibilityIdentifier("next-profile-export")
@@ -202,8 +202,8 @@ private struct NextProfileBackupShare: View {
         NavigationStack {
             VStack(spacing: 20) {
                 Image(systemName: "lock.doc").font(.largeTitle)
-                Text("Encrypted backup ready")
-                ShareLink(item: file) { Label("Save or share backup", systemImage: "square.and.arrow.up") }
+                Text("Encrypted backup ready").accessibilityIdentifier("next-profile-backup-ready")
+                ShareLink(item: file) { Label("Save or share backup", systemImage: "square.and.arrow.up") }.accessibilityIdentifier("next-profile-backup-share")
                 Text("Keep the file and its password somewhere private.").font(.footnote)
             }.padding().navigationTitle("Private backup")
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
