@@ -304,7 +304,7 @@ public final class SipService extends Service {
     }
     private synchronized void leaveForeground() {
         foregroundActive = false;
-        stopForeground(STOP_FOREGROUND_REMOVE);
+        AppBackgroundNotification.leaveForeground(this, CALL_NOTIFICATION);
     }
     private synchronized void refreshBackgroundStatus() {
         if (!foregroundActive || "incoming".equals(callState)) return;

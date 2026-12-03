@@ -1,0 +1,23 @@
+buildscript { repositories { google(); mavenCentral() }; dependencies { classpath 'com.android.tools.build:gradle:8.10.1' } }
+apply plugin: 'com.android.application'
+android {
+    namespace 'org.meshchat.family.preview'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'org.meshchat.family.notificationproof'
+        minSdk 34
+        targetSdk 35
+        versionCode 1
+        versionName '1'
+        testInstrumentationRunner 'org.meshchat.family.preview.FamilyNotificationInstrumentation'
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets.main.java.srcDir layout.buildDirectory.dir('generated/helper/java')
+    sourceSets.main.res.srcDir layout.buildDirectory.dir('generated/helper/res')
+}
+def helper = tasks.register('stageProductionHelper', Copy) {
+    from('../../app/src/main/java') { include 'org/meshchat/family/preview/AppBackgroundNotification.java'; into 'java' }
+    from('../../app/src/main/res') { include 'drawable/ic_family.xml'; into 'res' }
+    into layout.buildDirectory.dir('generated/helper')
+}
+tasks.named('preBuild').configure { dependsOn helper }

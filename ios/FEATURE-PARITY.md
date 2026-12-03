@@ -1,5 +1,38 @@
 # Family iOS / Android parity audit
 
+## Current follow-up — December 3, 2026 (UTC)
+
+The separate **Family Mailbox Test 526.1 / 0.6.32** now contains source
+`83b057e`. Its in-place personal-signing upgrade preserved all sixteen saved
+files byte for byte before first launch, including seven approved contacts,
+24 messages, the Reticulum identity and native preferences. RNode 2250 and
+Fairside J automatically reconnected after the cold start, with fresh 100%
+and 4.19 V readings. Regular Family 47.6 and the separate neXt 517.1 preview
+were unchanged. No Apple enrollment or public release occurred.
+
+The updated app then saved one approved private MeshCore message exactly once
+in 4.419 seconds and entered its ID in the native notification ledger. The
+new build's outgoing UI reply is still awaiting an owner send; do not count
+this as a completed two-way test of 526.1. The earlier physical 516.1 locked
+radio results below remain valid for that earlier source.
+
+The two later Android-sender routing-test messages were also verified in the
+iPad inbox after USB unlock, exactly once, with both native notification IDs.
+A separate real-radio synthetic location used the fresh-route/flood sender
+and received an acknowledgement in 1.543 seconds. The receiving iPad correctly
+rejected that unapproved location without creating a map pin, chat message or
+notification. That sender used only zero coordinates and no GPS permission;
+it does not qualify actual iPad location transmission.
+
+Current-source CI, Security, Scorecard, device and unsigned App Store archives
+passed. The unchanged native sources and exact Swift cases have explicit
+qualification reuse from the four passing ARM suites on `b796a27`; the changed
+location sender has separate host and real-radio coverage. A fresh complete
+current-source iPhone/iPad simulator run is in progress. Auxiliary Intel
+runner/boot failures and the original WebKit preview negative are retained;
+they are not represented as passing or substituted for a fresh run.
+
+
 ## Current device and qualification status — December 2, 2026 (UTC)
 
 Regular Family **47.6** remains unchanged on the physical iPad. Family Mailbox

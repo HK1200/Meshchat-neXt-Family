@@ -10,9 +10,10 @@ identity and native preferences. Signed Unicode text, a 75,000-byte file and a
 process restart and were followed by a fresh signed exchange. The original
 conversation and visible composer rendered normally after restoration.
 Both Family installations remain intact:
-regular Family **47.6**, and Family Mailbox Test **516.1 / 0.6.32**. The later
-Family test-only upgrade preserved its seven contacts, fifteen messages and
-all fifteen saved files. Its separate Unicode startup check also restored every
+regular Family **47.6**, and Family Mailbox Test **526.1 / 0.6.32**. The later
+Family test-only upgrade preserved its seven contacts, 24 messages and
+all sixteen saved files. The [Family qualification follow-up](FEATURE-PARITY.md)
+records the current radio and routing evidence. Its separate Unicode startup check also restored every
 original saved field and left regular Family unchanged. Personal signing
 expires December 8. Apple enrollment stays on hold.
 
