@@ -28,6 +28,8 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Compile the real runtime and verify separate bootstrap processes
         run: python ios/LiveRuntime/verify-bootstrap.py
+      - name: Verify bounded cleanup of owned test children
+        run: python ios/test-stop-test-processes.py
       - name: Verify the actual neXt Unicode bootstrap
         if: matrix.python == '3.14'
         run: python ios/NextRuntimeProbe/verify-bootstrap.py

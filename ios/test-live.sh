@@ -12,7 +12,7 @@ run="$(mktemp -d "$PWD/RuntimeBuild/simulator-test.XXXXXXXX")"
 peer_pid=
 device_family="${1:-unknown}"
 cleanup() {
-    if [[ -n "$peer_pid" ]]; then kill "$peer_pid" 2>/dev/null || true; wait "$peer_pid" 2>/dev/null || true; fi
+    python3 "$PWD/stop-test-processes.py" --parent "$$" "$peer_pid" || true
     # Retain synthetic-only peer events beside XCTest results so an inbox/UI
     # failure can be distinguished from a missing network delivery.
     mkdir -p "$PWD/RuntimeBuild/results"

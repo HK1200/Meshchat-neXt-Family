@@ -23,6 +23,7 @@ if [[ -n "${NEXT_PROBE_DEVICE:-}" ]]; then
 fi
 probe="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 python3 "$probe/test-run-ui-cases.py"
+python3 "$family_ios/test-stop-test-processes.py"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/next-runtime-probe.XXXXXXXX")"
 peer_pid=
 sip_pid=
@@ -31,14 +32,17 @@ sip_outgoing_pid=
 location_pid=
 owned_simulators=("")
 cleanup() {
-    if [[ -n "$location_pid" ]]; then kill "$location_pid" 2>/dev/null || true; wait "$location_pid" 2>/dev/null || true; fi
-    for call_pid in "$sip_incoming_pid" "$sip_outgoing_pid"; do
-        if [[ -n "$call_pid" ]]; then
-            kill "$call_pid" 2>/dev/null || true; wait "$call_pid" 2>/dev/null || true
-        fi
-    done
-    if [[ -n "$peer_pid" ]]; then kill "$peer_pid" 2>/dev/null || true; wait "$peer_pid" 2>/dev/null || true; fi
-    if [[ -n "$sip_pid" ]]; then kill "$sip_pid" 2>/dev/null || true; wait "$sip_pid" 2>/dev/null || true; fi
+    # A Reticulum fixture can ignore TERM during shutdown. Never wait on it
+    # indefinitely after a real boot/test failure; only our recorded direct
+    # children may receive the bounded TERM/KILL cleanup.
+    if [[ -n "${result_set:-}" ]]; then
+        python3 "$family_ios/stop-test-processes.py" --parent "$$" \
+            --report "$result_set/process-cleanup.json" \
+            "$location_pid" "$sip_incoming_pid" "$sip_outgoing_pid" "$peer_pid" "$sip_pid" || true
+    else
+        python3 "$family_ios/stop-test-processes.py" --parent "$$" \
+            "$location_pid" "$sip_incoming_pid" "$sip_outgoing_pid" "$peer_pid" "$sip_pid" || true
+    fi
     for simulator in "${owned_simulators[@]}"; do
         [[ -n "$simulator" ]] || continue
         python3 "$probe/boot-simulator.py" "$simulator" --cleanup-owned 2>/dev/null || true
