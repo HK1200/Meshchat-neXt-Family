@@ -29,24 +29,39 @@ upgrade after the latest owner-confirmed MeshCore receipt. Its results are recor
 [Family audit](FEATURE-PARITY.md); they do not qualify neXt's radio controls.
 Apple enrollment remains on hold.
 
-Stable desktop/Android neXt **0.1.32** is public. The unpublished **0.1.33**
-candidate passed signed Android upgrade and runtime checks but its Linux release
-job twice failed while pulling the image for the Alpine install gate. Its tag
-and negative logs remain intact; it was not published. The next coordinated
-candidate is **0.1.34 / code 39**, which retains the RRC/parser fixes and verifies
-the Alpine package against a checksum-pinned official rootfs instead. Its full
-Linux package workflow passed. Android 11 default-policy recovery did not:
-Android restarted the process and stopped the service as idle. With the existing
-Background battery access granted, the same APK recovered and preserved its
-identity; the disposable fixture restored its original policy afterward. The
-original negative and an unsuccessful local startup-only experiment are retained;
-that experiment was not shipped. Both independently pinned API-30/API-36 gates
-and all exact-source CI gates passed on `c157abb`, after retrying only a macOS job
-that never acquired a hosted runner. The matching-platform draft release build is
-running. Artifact, updater, upgrade and final mutation gates still precede
-publication. The installed
-538.1 iOS preview still pins 0.1.32; it does not yet contain these later RRC/parser
-repairs. Update its exact pins only after the newer stable artifacts qualify.
+Stable desktop/Android neXt **0.1.34 / code 39** is now public on all supported
+platforms. Its exact source is `c157abb`; all eleven CI/build/candidate gates
+passed. The full mutation run on `17144c5` passed all five shards, its 58.1%
+combined backend threshold and the frontend job. Its production mutation target,
+existing tests, workflow and dependency resolution are unchanged on `c157abb`;
+this is explicitly scoped reuse, rather than a claim that the run executed on
+the later commit. The unpublished 0.1.33 tag and original negative Linux logs
+remain retained.
+
+The 0.1.34 GitHub and Play builds preserve the existing signing key. All 400
+packaged Python modules agree semantically, all 464 nested native libraries
+match byte for byte, and both layouts pass their ABI-specific checks. The actual
+9 passed GitHub → Play → GitHub upgrades while preserving populated settings,
+identity, contacts, conversations and exact image/file attachments. Signed
+manifests selected the correct artifacts for eight platform/architecture
+combinations and staged all ten unique payloads before publication. Ubuntu
+26.04 candidate checks passed with Chromium sandboxing retained; the documented
+raw AppImage policy limitation still applies.
+
+Android 11 default-policy recovery remains unqualified: Android can restart
+the process and stop the service as idle. Both API-30/API-36 checks passed with
+the existing Background battery access granted; the exact signed target-36
+Play APK also passed fresh Android 16/16-KB startup and background recovery.
+Every disposable fixture restored its original battery policy and stopped its
+emulator. The failed default-policy attempt and unsuccessful startup-only
+experiment remain retained; that experiment was not shipped.
+
+The installed iPad neXt preview remains **538.1 / 0.1.32**. The next iOS source
+now pins the verified 0.1.34 wheel, frontend ZIP and every affected native-adapter
+chunk. Existing fail-closed checks and behavior assertions remain intact. Its
+new Xcode archive, simulator and device qualification must pass before replacing
+the current preview. Regular Family remains untouched and Apple enrollment
+remains on hold.
 
 ## Historical device qualification — December 2, 2026 (UTC)
 

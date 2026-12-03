@@ -3,8 +3,8 @@
 import hashlib
 from pathlib import Path
 
-CHUNK = 'assets/RNPathPage-gHO2KVVP.js'
-SHA256 = '474f5e6dbe8f06b5585c0a2c4f67fd504c5b87797d8ddd882ac3f56bf912d1a9'
+CHUNK = 'assets/RNPathPage-CxxMkYbq.js'
+SHA256 = '294bce81c0a9b1b08314d863dc07b1518e0ed5bd4f7d61fde26ac42655bf70cb'
 ACTIONS = ('async dropPath(e){', 'async requestPath(){', 'async dropAllVia(){', 'async dropAnnounceQueues(){')
 NOTICE = 'Return to the local view before changing local paths or announce queues.'
 

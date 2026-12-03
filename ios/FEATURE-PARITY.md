@@ -38,6 +38,31 @@ restored. A passive Mint scan found no matching radio advertisement; this does
 not establish whether another phone owns it. Current-build incoming and locked
 radio qualification remains separate from the earlier 516.1 hardware results.
 
+## Fresh radio ownership check on 541.1 — December 3, 2026 (UTC)
+
+A first new LoRa attempt did not enter the iPad inbox in the bounded window;
+its negative result is retained. The sender later reported propagated delivery,
+which does not qualify that attempt as radio-only delivery. The iPad was on its
+home screen, and its saved radio profiles were unchanged.
+
+Android diagnostics independently showed the 9's regular Family app connected
+to the companion selected by the iPad. During a bounded comparison, releasing
+only that competing app allowed **both saved iPad radios to connect**. The home
+screen reported the RNode at **100%** and the MeshCore companion at **4.20 V**.
+A fresh approved Mint message then arrived exactly once with a verified signature
+through the RNode route. Its ID entered the native notification ledger, and Mint
+recorded **Delivered / opportunistic**, rather than propagation. All original
+contacts, messages, radio profiles and identity were preserved; regular Family's
+state, identity and preferences remained byte-identical. The 9's Family service
+was restored after 97.3 seconds. No pairing, RF setting, contact approval or
+location policy was changed.
+
+This qualifies a new incoming LoRa exchange on 541.1 and its notification ledger.
+It was not a physically locked-screen test or a visual banner observation. The
+current MeshCore receipt remains an outgoing radio acknowledgement; fresh
+incoming MeshCore still needs an available approved second companion. Earlier
+516.1 locked-screen observations remain scoped to that earlier build.
+
 ## Prior qualified test build — December 3, 2026 (UTC)
 
 Family Mailbox Test is now **536.1 / 0.6.33**, source `d5110a4`.
