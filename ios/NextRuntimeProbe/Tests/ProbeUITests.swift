@@ -140,7 +140,9 @@ final class ProbeUITests: XCTestCase {
         tapSettledButton(importing, in: app, app: app, native: true)
         XCTAssertTrue(app.collectionViews["next-contact-import-form"].waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertTrue(app.buttons["next-contact-import-photo"].exists)
-        XCTAssertFalse(app.alerts.firstMatch.exists)
+        // Permission prompts belong to SpringBoard. Querying alerts through the
+        // app also snapshots its covered WebView and can stall accessibility.
+        XCTAssertFalse(XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch.exists)
         let paste = app.buttons["next-contact-import-paste"]
         XCTAssertTrue(paste.waitForExistence(timeout: 15), app.debugDescription)
         paste.tap()
@@ -149,7 +151,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertEqual(address.label, fixture.address)
         XCTAssertTrue(app.staticTexts["Already saved as Simulator Echo"].exists, app.debugDescription)
         XCTAssertFalse(app.buttons["next-contact-import-save"].exists)
-        XCTAssertFalse(app.alerts.firstMatch.exists)
+        XCTAssertFalse(XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch.exists)
         app.navigationBars["Add Reticulum contact"].buttons["Cancel"].tap()
         XCTAssertTrue(app.collectionViews["next-contact-import-form"].waitForNonExistence(timeout: 15), app.debugDescription)
         app.navigationBars["My contact QR"].buttons["Done"].tap()
