@@ -1061,12 +1061,19 @@ final class ProbeUITests: XCTestCase {
     }
 
     private func dismissSimulatorSystemNotice() {
-        // The failure recording shows the keyboard already closed while this
-        // simulator-only system banner remains over the app. Dismiss only the
-        // positively identified notice; retain the actual keyboard assertion.
+        // The retained recording shows a swipe on this small banner opening
+        // Siri settings instead of dismissing it. Return through Home only
+        // for this exact simulator notice; never tap its title or change Siri
+        // settings, notifications, permissions, or the app's saved state.
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let notice = springboard.staticTexts["Ready for Apple Intelligence"].firstMatch
-        if notice.waitForExistence(timeout: 1) { notice.swipeUp() }
+        if notice.waitForExistence(timeout: 1) {
+            XCUIDevice.shared.press(.home)
+            let app = XCUIApplication()
+            app.activate()
+            XCTAssertEqual(app.state, .runningForeground, app.debugDescription)
+            XCTAssertTrue(notice.waitForNonExistence(timeout: 10), springboard.debugDescription)
+        }
     }
 
     private func saveConnections(_ app: XCUIApplication, form: XCUIElement) {

@@ -419,6 +419,17 @@ PYTHON
         xcrun simctl spawn "$destination" log show --style compact --last 45m \
             --predicate 'process == "NextRuntimeProbe" OR process == "SpringBoard" OR process == "runningboardd"' \
             > "$result_set/$device-launch-system.log" 2>&1 || true
+        # Retain the app's bounded, content-free structural renderer report
+        # before deleting this fresh synthetic simulator. No database, private
+        # key, message body, URL or contact data is copied into CI artifacts.
+        next_synthetic_data=$(xcrun simctl get_app_container "$destination" \
+            org.meshchat.next.ios.runtimeprobe data 2>/dev/null) || next_synthetic_data=""
+        if [[ -n "$next_synthetic_data" && -f "$next_synthetic_data/Library/Application Support/next-interface-state.json" ]]; then
+            python3 "$probe/collect-interface-report.py" \
+                "$next_synthetic_data/Library/Application Support/next-interface-state.json" \
+                "$result_set/$device-interface-state.json" \
+                || echo "Structural report unavailable; the original test failure is retained"
+        fi
         mkdir -p "$result_set/crashes-$device"
         for report in "$HOME/Library/Logs/DiagnosticReports/"NextRuntimeProbe*.ips \
                       "$HOME/Library/Logs/DiagnosticReports/"NextRuntimeProbe*.crash; do
