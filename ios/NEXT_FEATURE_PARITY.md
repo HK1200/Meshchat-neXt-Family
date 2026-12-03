@@ -1,6 +1,35 @@
 # neXt iOS completion status
 
-## Current device and qualification status — December 2, 2026 (UTC)
+## Current qualification — December 3, 2026 (UTC)
+
+The separate physical neXt preview is now **533.1 / 0.1.31**, source
+`0b427eb`. Its same-key upgrade preserved **1,016 saved files** byte for byte
+before first launch, including all thirteen messages, two contacts, identity
+and preferences. Both Family installations remained byte-identical. On the
+actual iPad, the conversation and composer then rendered visibly at fifteen
+and ninety seconds. The authenticated backend returned all original message
+hashes, both contacts and all four saved TCP peers. Structural diagnostics also
+recorded accessible, visible controls; an empty Vue container is not accepted
+as ready. A longer background-return check is still underway, so the preceding
+517.1 long-background blank-screen failure is not yet closed.
+
+[Run 47024849528](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47024849528)
+passed **297 actual cases on each simulator**: 284 native cases and thirteen
+real interface journeys, without failures or skips. The matching device and
+unsigned App Store archives passed. Each archive matched all 55 first-party
+runtime modules and 90 native framework/resource checks, including negative
+tamper controls. The installed personal-signed package passed all 92 native
+signature and 5,657 ordinary resource checks. This is development qualification,
+not an App Store or public iOS release. Apple enrollment stays on hold.
+
+Regular Family remains **47.6**, and Family Mailbox Test remains **526.1**.
+The [public-launch gate list](../docs/RELEASE_READINESS.md) distinguishes
+software tests from remaining physical iPhone, radio, recovery and Apple push
+qualification. Stable desktop/Android neXt remains **0.1.31** while the complete
+matching-platform **0.1.32** release build runs; do not advertise the latter as
+available before its signed artifacts and updater paths pass.
+
+## Historical device qualification — December 2, 2026 (UTC)
 
 The separate physical iPad neXt preview is now the full-source Xcode build
 **517.1 / 0.1.31**, source `24e3256`. Its same-key upgrade from 506.1 preserved

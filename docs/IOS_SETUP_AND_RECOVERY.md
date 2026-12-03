@@ -506,7 +506,12 @@ connection through restoration. A failed or overflowing restored stream reports
 an error and reconnects through the ordinary saved-profile path.
 
 If a saved radio remains offline, check its power and Bluetooth mode, then
-check other phones that may have reconnected automatically. One companion can
+check other phones that may have reconnected automatically. Check every app
+on those phones too: another Family or neXt install can hold a companion even
+when the app currently on-screen says disconnected. A saved scan result can
+name a radio that is not currently advertising, so confirm its connected state
+before assuming the pairing is damaged. Keep only the intended app connected;
+do not delete a working pairing to resolve a competing connection. One companion can
 be occupied by another app even while Family shows it offline. Keep existing
 pairings. If a new pairing is necessary, put the radio itself into its PIN or
 pairing mode before responding to iOS; Bluetooth merely being enabled is not

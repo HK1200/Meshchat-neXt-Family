@@ -44,6 +44,26 @@ runtime modules and 90 framework seals matched each archive. Auxiliary Intel
 runner/boot failures and the original WebKit preview negative are retained.
 
 
+## Current radio ownership check — December 3, 2026 (UTC)
+
+The later "Still disconnected" report was traced to regular Family on the
+OnePlus 9 holding the shared RNode and MeshCore companions. neXt's disconnected
+state and a list of paired devices did not establish that another app's GATT
+connection was absent. Releasing that competing Family connection immediately
+allowed the unchanged iPad profiles to connect both radios: RNode 2250 reported
+100%, and Fairside J reported 4.19 V. No pairing, RF profile, contact or location
+policy was edited. The 9's Family app and its native location listeners were
+restored afterward; it was not left stopped.
+
+The iPad scan list can also contain previously restored peripherals. A listed
+name alone is not proof of a fresh advertisement or an available connection.
+Use actual connection state and packets when qualifying a radio. A subsequent
+Myelbowhertz receiver attempt on the 9 failed once and its preceding neXt radio
+selection was restored. The current iPad outgoing-receipt step remains pending;
+these connection readings do not qualify another bidirectional message test.
+Seven approved contacts and 29 saved messages are intact in the separate test
+app. Regular Family on the iPad is unchanged.
+
 ## Android release follow-up — December 3, 2026 (UTC)
 
 [Family 0.6.33](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.33)
@@ -63,10 +83,11 @@ The live public APK hash and signing certificate match the installed test build.
 Current and legacy updater feeds passed locally and in GitHub Actions, retaining
 the original 0.6.21 transfer for old package IDs.
 
-Google accepted the matching code-47 bundle and native symbols. Its quick checks
-completed and the Alpha update is now **in review**, not yet available. Both apps
-still show twelve testers opted in for nine continuous days, so production
-applications remain disabled. The iOS port and real Apple push/call qualification
+Google accepted the matching code-47 bundle and native symbols. The refreshed
+Play release page now shows **47 (0.6.33) serving closed testers**, with no
+unpublished changes. Internal testing remains on code 46. Both refreshed app
+dashboards still show twelve testers opted in for nine continuous days, so
+production applications remain disabled. The iOS port and real Apple push/call qualification
 remain development work; regular Family on the iPad and Apple enrollment were
 not changed.
 
