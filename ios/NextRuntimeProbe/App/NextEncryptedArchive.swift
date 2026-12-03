@@ -38,13 +38,16 @@ enum NextEncryptedArchive {
         try validate(password, maximum: maximumBytes)
         try files(source, destination, sourceLimit: maximumBytes + overhead, outputLimit: maximumBytes) { input, output in
             guard let context = ArchiveEncryptionContext(from: input),
-                  context.profile == .hkdf_sha256_aesctr_hmac__scrypt__none,
-                  context.compressionBlockSize > 0, context.compressionBlockSize <= block else {
+                  context.profile == .hkdf_sha256_aesctr_hmac__scrypt__none else {
                 throw Failure.invalidArchive
             }
             try context.setPassword(password)
-            guard context.decryptAttributes(), context.rawSize >= 0,
+            // Size and compression parameters are encrypted attributes. Inspect
+            // them only after the supplied password authenticates that header.
+            guard context.decryptAttributes(), context.compressionBlockSize > 0,
+                  context.compressionBlockSize <= block, context.rawSize >= 0,
                   Int64(context.rawSize) <= maximumBytes else { throw Failure.invalidArchive }
+            let expectedBytes = Int64(context.rawSize)
             guard let decryption = ArchiveByteStream.decryptionStream(readingFrom: input, encryptionContext: context) else {
                 throw Failure.invalidArchive
             }
@@ -55,7 +58,7 @@ enum NextEncryptedArchive {
             // before its output is eligible for a restore.
             try decryption.close()
             closed = true
-            guard count == Int64(context.rawSize) else { throw Failure.invalidArchive }
+            guard count == expectedBytes else { throw Failure.invalidArchive }
         }
     }
 
