@@ -165,7 +165,7 @@ private struct ProbeScreen: View {
         }
     }
 
-    var body: some View {
+    private var screenContent: some View {
         Group {
             if let url {
                 VStack(spacing: 0) {
@@ -263,6 +263,10 @@ private struct ProbeScreen: View {
                 setupForm
             }
         }
+    }
+
+    var body: some View {
+        screenContent
         // The native sheet owns accessibility while it is presented. Apply
         // this at the SwiftUI container as well as WKWebView: WebKit exposes
         // its remote accessibility tree independently of UIKit descendants.
@@ -365,19 +369,20 @@ private struct ProbeScreen: View {
             get: { notificationRouteError != nil },
             set: { if !$0 { notificationRouteError = nil } }
         )) { Button("OK", role: .cancel) { notificationRouteError = nil } } message: { Text(notificationRouteError ?? "") }
-        .task {
-            guard url == nil, error == nil, !starting, !setupReviewFixture else { return }
-            if simulator {
-                starting = true
-                await launch(savedPeers.isEmpty ? nil : settings)
-            } else if (!savedPeers.isEmpty || ProcessInfo.processInfo.arguments.contains("--open-saved-conversation")),
-                      let settings {
-                // The USB regression test can reopen the saved conversation without
-                // entering an address or interacting with the setup screen.
-                starting = true
-                await launch(settings)
-            }
+        .task { await startSavedRuntimeIfNeeded() }
+    }
+
+    @MainActor private func startSavedRuntimeIfNeeded() async {
+        guard url == nil, error == nil, !starting, !setupReviewFixture else { return }
+        if simulator {
+            starting = true
+            await launch(savedPeers.isEmpty ? nil : settings)
+            return
         }
+        let restoreSaved = !savedPeers.isEmpty || ProcessInfo.processInfo.arguments.contains("--open-saved-conversation")
+        guard restoreSaved, let settings else { return }
+        starting = true
+        await launch(settings)
     }
 
     private func watchConnection(at url: URL) async {
