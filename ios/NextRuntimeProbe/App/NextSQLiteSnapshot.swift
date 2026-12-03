@@ -38,6 +38,25 @@ enum NextSQLiteSnapshot {
         if code == SQLITE_BUSY || code == SQLITE_LOCKED || code == SQLITE_INTERRUPT { return .busy }
         return .invalidDatabase
     }
+    private static func standalone(_ db: OpaquePointer) throws {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "PRAGMA journal_mode=DELETE", -1, &statement, nil) == SQLITE_OK,
+              let statement else { throw Failure.invalidDatabase }
+        defer { sqlite3_finalize(statement) }
+        guard sqlite3_step(statement) == SQLITE_ROW, let text = sqlite3_column_text(statement, 0),
+              String(cString: text) == "delete", sqlite3_step(statement) == SQLITE_DONE else { throw Failure.invalidDatabase }
+    }
+    private static func quickCheck(_ db: OpaquePointer) throws {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "PRAGMA quick_check", -1, &statement, nil) == SQLITE_OK,
+              let statement else { throw Failure.invalidDatabase }
+        defer { sqlite3_finalize(statement) }
+        guard sqlite3_step(statement) == SQLITE_ROW, let text = sqlite3_column_text(statement, 0),
+              String(cString: text) == "ok", sqlite3_step(statement) == SQLITE_DONE else {
+            try Task<Never, Never>.checkCancellation()
+            throw Failure.invalidDatabase
+        }
+    }
     static func copy(from source: URL, to destination: URL,
                      maximumBytes: Int64 = 2 * 1024 * 1024 * 1024,
                      timeout: TimeInterval = 30) throws -> Result {
@@ -73,6 +92,11 @@ enum NextSQLiteSnapshot {
         let pages = try integer(reader, "PRAGMA page_count")
         let pageSize = try integer(reader, "PRAGMA page_size")
         guard pages > 0, pageSize > 0, pages <= maximumBytes / pageSize else { throw Failure.tooLarge }
+        for suffix in ["-wal", "-shm", "-journal"] {
+            var existing = stat()
+            if lstat(destination.path + suffix, &existing) == 0 { throw Failure.destinationExists }
+            guard errno == ENOENT else { throw Failure.unavailable }
+        }
         let outputFD = Darwin.open(destination.path, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
         guard outputFD >= 0 else {
             if errno == EEXIST { throw Failure.destinationExists }
@@ -91,10 +115,11 @@ enum NextSQLiteSnapshot {
             if let writer { sqlite3_close_v2(writer) }
             throw failure(created)
         }
-        defer { sqlite3_close_v2(writer) }
+        var writerOpen = true
+        defer { if writerOpen { sqlite3_close_v2(writer) } }
         sqlite3_busy_timeout(writer, 100)
         sqlite3_progress_handler(writer, 1000, progress, context)
-        defer { sqlite3_progress_handler(writer, 0, nil, nil) }
+        defer { if writerOpen { sqlite3_progress_handler(writer, 0, nil, nil) } }
         guard let backup = sqlite3_backup_init(writer, "main", reader, "main") else {
             throw Failure.invalidDatabase
         }
@@ -114,31 +139,28 @@ enum NextSQLiteSnapshot {
         let finished = sqlite3_backup_finish(backup)
         backupOpen = false
         guard finished == SQLITE_OK else { throw failure(finished) }
-        // sqlite3_backup also copies the source database's WAL journal mode.
-        // Only the NEW destination is made standalone for portable recovery.
-        // The live reader and its WAL are never checkpointed or reconfigured.
-        var modeStatement: OpaquePointer?
-        guard sqlite3_prepare_v2(writer, "PRAGMA journal_mode=DELETE", -1, &modeStatement, nil) == SQLITE_OK,
-              let modeStatement else { throw Failure.invalidDatabase }
-        defer { sqlite3_finalize(modeStatement) }
-        guard sqlite3_step(modeStatement) == SQLITE_ROW,
-              let mode = sqlite3_column_text(modeStatement, 0), String(cString: mode) == "delete",
-              sqlite3_step(modeStatement) == SQLITE_DONE else { throw Failure.invalidDatabase }
-        var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(writer, "PRAGMA quick_check", -1, &statement, nil) == SQLITE_OK,
-              let statement else { throw Failure.invalidDatabase }
-        defer { sqlite3_finalize(statement) }
-        let first = sqlite3_step(statement)
-        guard first == SQLITE_ROW, let text = sqlite3_column_text(statement, 0),
-              String(cString: text) == "ok", sqlite3_step(statement) == SQLITE_DONE else {
-            try Task<Never, Never>.checkCancellation()
-            throw Failure.invalidDatabase
+        try standalone(writer)
+        try quickCheck(writer)
+        let resultPages = try integer(writer, "PRAGMA page_count")
+        sqlite3_progress_handler(writer, 0, nil, nil)
+        guard sqlite3_close(writer) == SQLITE_OK else { throw Failure.invalidDatabase }
+        writerOpen = false
+        // Apple's VFS can retain an empty -shm after changing journal mode.
+        // All SQLite handles/statements are now closed. These names were absent
+        // before our O_EXCL destination was created, so remove only our copies.
+        for suffix in ["-wal", "-shm", "-journal"] {
+            let path = destination.path + suffix
+            var info = stat()
+            if lstat(path, &info) == 0 {
+                guard (info.st_mode & mode_t(S_IFMT)) == mode_t(S_IFREG),
+                      info.st_uid == getuid(), unlink(path) == 0 else { throw Failure.unavailable }
+            } else if errno != ENOENT { throw Failure.unavailable }
         }
         var outputInfo = stat()
         guard fstat(outputFD, &outputInfo) == 0, outputInfo.st_size > 0,
               outputInfo.st_size <= maximumBytes, fsync(outputFD) == 0 else { throw Failure.unavailable }
         try Task<Never, Never>.checkCancellation()
-        let result = Result(pages: try integer(writer, "PRAGMA page_count"), pageSize: pageSize, bytes: Int64(outputInfo.st_size))
+        let result = Result(pages: resultPages, pageSize: pageSize, bytes: Int64(outputInfo.st_size))
         completed = true
         return result
     }

@@ -72,6 +72,19 @@ final class ProfileSQLiteSnapshotTests: XCTestCase {
         }
         XCTAssertEqual(try Data(contentsOf: target), original)
     }
+    func testExistingSidecarIsNotTouchedWhenTheDestinationDoesNotExist() throws {
+        let folder = try directory(), source = folder.appendingPathComponent("source.sqlite3"), target = folder.appendingPathComponent("snapshot.sqlite3")
+        let db = try open(source); defer { sqlite3_close_v2(db) }
+        try execute(db, "CREATE TABLE messages(id INTEGER);")
+        let sidecar = URL(fileURLWithPath: target.path + "-shm"), original = Data("an existing unrelated file".utf8)
+        try original.write(to: sidecar)
+        XCTAssertThrowsError(try NextSQLiteSnapshot.copy(from: source, to: target)) {
+            XCTAssertEqual($0 as? NextSQLiteSnapshot.Failure, .destinationExists)
+        }
+        XCTAssertEqual(try Data(contentsOf: sidecar), original)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: target.path))
+        XCTAssertEqual(try count(source), 0)
+    }
     func testSymbolicLinkSourceIsRejected() throws {
         let folder = try directory(), original = folder.appendingPathComponent("source.sqlite3"), link = folder.appendingPathComponent("link.sqlite3"), target = folder.appendingPathComponent("snapshot.sqlite3")
         let db = try open(original)
