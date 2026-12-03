@@ -36,7 +36,7 @@ private struct ProbeScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var appActive = true
     private enum Panel: String, Identifiable {
-        case alerts, rnode, connections, myContact, permissions, sip, mailbox, reticulum, calling, location, callAlerts, recipientCallAlerts, identityBackup
+        case alerts, rnode, connections, myContact, permissions, sip, mailbox, reticulum, calling, location, callAlerts, recipientCallAlerts, identityBackup, profileBackup
         var id: String { rawValue }
     }
     @State private var panel: Panel?
@@ -130,6 +130,8 @@ private struct ProbeScreen: View {
     private var setupForm: some View {
         Form {
             Section("Get started") {
+                Button("Private app backup or restore") { panel = .profileBackup }
+                    .accessibilityIdentifier("next-setup-profile-backup")
                 Button("Identity backup or restore") { panel = .identityBackup }
                     .accessibilityIdentifier("next-setup-identity-backup")
                 Button("Review device permissions") { panel = .permissions }
@@ -242,6 +244,7 @@ private struct ProbeScreen: View {
                         .padding(.horizontal)
                     Button("Review connection settings") { self.error = nil; starting = false }
                     Button("Identity backup or restore") { panel = .identityBackup }
+                    Button("Private app backup or restore") { panel = .profileBackup }
                 }
             } else if (simulator && !setupReviewFixture) || starting {
                 ProgressView("Starting neXt…")
@@ -316,9 +319,11 @@ private struct ProbeScreen: View {
                 NextMessageAlertSettings(alerts: alerts) {
                     guard let url else { throw URLError(.notConnectedToInternet) }
                     return try await Self.unreadMessages(at: url)
-                } onPermissionCheckup: { panel = .permissions } onIdentityBackup: { panel = .identityBackup }
+                } onPermissionCheckup: { panel = .permissions } onIdentityBackup: { panel = .identityBackup } onProfileBackup: { panel = .profileBackup }
             case .identityBackup:
                 NextIdentitySettings()
+            case .profileBackup:
+                NextProfileBackupSettings()
             case .permissions:
                 NextPermissionCheckup(alerts: alerts) {
                     guard let url else { return [] }

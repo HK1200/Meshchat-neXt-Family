@@ -46,6 +46,25 @@ final class ProbeUITests: XCTestCase {
         XCTAssertEqual(address.label, original)
     }
 
+    func testPrivateBackupControlsRequireAPasswordAndLeaveIdentityUnchanged() throws {
+        let app = XCUIApplication(); app.launch()
+        let address = ownLXMFAddress(in: app)
+        XCTAssertTrue(address.waitForExistence(timeout: 120), app.debugDescription)
+        let original = address.label
+        app.buttons["next-message-alerts"].tap()
+        let entry = app.buttons["next-open-profile-backup"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 15), app.debugDescription)
+        entry.tap()
+        XCTAssertTrue(app.navigationBars["Private app backup"].waitForExistence(timeout: 15), app.debugDescription)
+        let create = app.buttons["next-profile-export"], choose = app.buttons["next-profile-import"]
+        XCTAssertTrue(create.exists); XCTAssertFalse(create.isEnabled)
+        XCTAssertTrue(choose.exists); XCTAssertFalse(choose.isEnabled)
+        XCTAssertFalse(app.staticTexts["next-profile-pending"].exists)
+        app.navigationBars["Private app backup"].buttons["Done"].tap()
+        XCTAssertTrue(address.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertEqual(address.label, original)
+    }
+
     private struct EchoFixture: Decodable {
         let message: String
         let address: String

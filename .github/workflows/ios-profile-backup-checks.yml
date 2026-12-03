@@ -17,6 +17,7 @@ on:
       - 'ios/NextRuntimeProbe/App/NextProfilePackage.swift'
       - 'ios/NextRuntimeProbe/App/NextProfileSnapshot.swift'
       - 'ios/NextRuntimeProbe/App/NextProfileRecovery.swift'
+      - 'ios/NextRuntimeProbe/App/NextProfileNotificationBaselines.swift'
       - 'ios/NextRuntimeProbe/App/NextProfileBackupOperations.swift'
       - 'ios/NextRuntimeProbe/App/NextLocationGrants.swift'
       - 'ios/NextRuntimeProbe/Tests/ProfileSQLiteSnapshotTests.swift'
@@ -24,6 +25,7 @@ on:
       - 'ios/NextRuntimeProbe/Tests/ProfilePackageTests.swift'
       - 'ios/NextRuntimeProbe/Tests/ProfileSnapshotTests.swift'
       - 'ios/NextRuntimeProbe/Tests/ProfileRecoveryTests.swift'
+      - 'ios/NextRuntimeProbe/Tests/ProfileNotificationBaselineTests.swift'
       - 'ios/NextRuntimeProbe/Tests/ProfileBackupOperationsTests.swift'
       - '.github/workflows/ios-profile-backup-checks.yml'
   pull_request:
@@ -34,6 +36,7 @@ on:
       - 'ios/NextRuntimeProbe/App/NextProfilePackage.swift'
       - 'ios/NextRuntimeProbe/App/NextProfileSnapshot.swift'
       - 'ios/NextRuntimeProbe/App/NextProfileRecovery.swift'
+      - 'ios/NextRuntimeProbe/App/NextProfileNotificationBaselines.swift'
       - 'ios/NextRuntimeProbe/App/NextProfileBackupOperations.swift'
       - 'ios/NextRuntimeProbe/App/NextLocationGrants.swift'
       - 'ios/NextRuntimeProbe/Tests/ProfileSQLiteSnapshotTests.swift'
@@ -41,6 +44,7 @@ on:
       - 'ios/NextRuntimeProbe/Tests/ProfilePackageTests.swift'
       - 'ios/NextRuntimeProbe/Tests/ProfileSnapshotTests.swift'
       - 'ios/NextRuntimeProbe/Tests/ProfileRecoveryTests.swift'
+      - 'ios/NextRuntimeProbe/Tests/ProfileNotificationBaselineTests.swift'
       - 'ios/NextRuntimeProbe/Tests/ProfileBackupOperationsTests.swift'
       - '.github/workflows/ios-profile-backup-checks.yml'
 

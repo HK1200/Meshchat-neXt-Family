@@ -1,0 +1,172 @@
+// SPDX-License-Identifier: 0BSD
+import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
+
+struct NextProfileBackupSettings: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var password = "", confirmation = "", error = "", notice = ""
+    @State private var visible = false, importing = false, busy = false, confirmRestore = false
+    @State private var work: Task<Void, Never>?
+    @State private var exportItem: NextExportItem?
+    @State private var exportFolder: URL?
+    @State private var candidate: NextProfileBackupOperations.Import?
+    @State private var candidateAddress = ""
+    @State private var pending: NextProfileRecovery.Pending?
+    private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0" }
+    private var validPassword: Bool { password.count >= 12 && password.utf8.count <= 1024 }
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Private app backup") {
+                    Text("Save your Reticulum identity, contacts, conversations, received files and app settings in one encrypted file.")
+                    Text("Saved passwords, push enrollment and Bluetooth pairing stay on this device. Location sharing stays stopped after a restore. Backups support up to 2 GB, including downloaded maps.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                Section("Backup password") {
+                    if visible { TextField("At least 12 characters", text: $password) }
+                    else { SecureField("At least 12 characters", text: $password) }
+                    Toggle("Show password", isOn: $visible)
+                    Text("Keep this password. neXt cannot recover a forgotten backup password.").font(.footnote).foregroundStyle(.secondary)
+                }.textInputAutocapitalization(.never).autocorrectionDisabled()
+                Section("Save a backup") {
+                    SecureField("Confirm backup password", text: $confirmation).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    Button("Create encrypted backup", action: export)
+                        .disabled(busy || !validPassword || confirmation != password)
+                        .accessibilityIdentifier("next-profile-export")
+                }
+                Section("Restore a backup") {
+                    Button("Choose encrypted backup") { importing = true }
+                        .disabled(busy || !validPassword || pending != nil)
+                        .accessibilityIdentifier("next-profile-import")
+                    if let candidate {
+                        Text("Backup from \(candidate.manifest.created.formatted(date: .abbreviated, time: .shortened)) · neXt \(candidate.manifest.appVersion)")
+                        Text(candidateAddress).font(.caption.monospaced()).textSelection(.enabled)
+                        Button("Restore after restart") { confirmRestore = true }
+                            .disabled(busy).accessibilityIdentifier("next-profile-prepare-restore")
+                        Button("Discard selected backup", role: .destructive) { discardCandidate() }.disabled(busy)
+                    }
+                    if pending != nil {
+                        Text("Restore prepared. Close neXt from the app switcher, then reopen it. Your current setup is retained on this device.")
+                            .accessibilityIdentifier("next-profile-pending")
+                        Button("Cancel pending restore") {
+                            do { try store().cancel(); pending = nil; notice = "Restore canceled. Your current setup is unchanged." }
+                            catch { report(error) }
+                        }.disabled(busy).accessibilityIdentifier("next-profile-cancel")
+                    }
+                }
+                if busy { Section { ProgressView("Preparing private backup…"); Button("Cancel") { work?.cancel() } } }
+                if !notice.isEmpty { Section { Text(notice).accessibilityIdentifier("next-profile-notice") } }
+                if !error.isEmpty { Section { Text(error).foregroundStyle(.red).accessibilityIdentifier("next-profile-error") } }
+            }
+            .navigationTitle("Private app backup")
+            .accessibilityIdentifier("next-profile-backup-form")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.disabled(busy) }
+                ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done typing") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) } }
+            }
+            .task { do { pending = try store().pending() } catch { report(error) } }
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in
+                switch result { case .success(let url): load(url); case .failure(let problem): report(problem) }
+            }
+            .sheet(item: $exportItem, onDismiss: { cleanup(exportFolder); exportFolder = nil }) { item in
+                NextProfileBackupShare(file: item.file)
+            }
+            .alert("Restore this app backup?", isPresented: $confirmRestore) {
+                Button("Prepare restore", role: .destructive, action: stage)
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This replaces neXt’s current identity, conversations and settings after a full restart. The original setup is retained on this device. Only restore a backup you trust.")
+            }
+            .onDisappear { work?.cancel(); discardCandidate(); cleanup(exportFolder) }
+        }
+    }
+    private func store() throws -> NextProfileRecovery {
+        try NextProfileRecovery(support: NextIdentityRecovery.support(), identityDirectory: NextIdentityRecovery.identityDirectoryName)
+    }
+    private func cache() throws -> URL {
+        try FileManager.default.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+    }
+    private func export() {
+        guard validPassword, confirmation == password, !busy else { return }
+        do {
+            let supportURL = try NextIdentityRecovery.support(), cacheURL = try cache(), secret = password, appVersion = version
+            let directory = NextIdentityRecovery.identityDirectoryName
+            let preferences = ["tcpHost", "tcpPort", "testAddress", "tcpPeers"].reduce(into: [String: String]()) { values, key in
+                if let value = UserDefaults.standard.string(forKey: key) { values[key] = value }
+            }
+            busy = true; error = ""; notice = ""
+            work = Task { @MainActor in
+                defer { busy = false }
+                do {
+                    let value = try await background { try NextProfileBackupOperations.export(support: supportURL, cache: cacheURL, preferences: preferences, appVersion: appVersion, password: secret, identityDirectory: directory) }
+                    if Task.isCancelled { cleanup(value.folder); throw CancellationError() }
+                    exportFolder = value.folder; exportItem = NextExportItem(file: value.archive)
+                    password = ""; confirmation = ""
+                } catch { report(error) }
+            }
+        } catch { report(error) }
+    }
+    private func load(_ url: URL) {
+        guard validPassword, !busy else { return }
+        do {
+            let cacheURL = try cache(), secret = password, appVersion = version
+            busy = true; error = ""; notice = ""; discardCandidate()
+            work = Task { @MainActor in
+                defer { busy = false }
+                do {
+                    let value = try await background { try NextProfileBackupOperations.import(archive: url, cache: cacheURL, password: secret, maximumAppVersion: appVersion) }
+                    if Task.isCancelled { cleanup(value.folder); throw CancellationError() }
+                    let key = try NextIdentityRecovery.Key(Data(contentsOf: value.profile.appendingPathComponent("reticulum/identity")))
+                    candidate = value; candidateAddress = key.messagingAddress; password = ""; confirmation = ""
+                } catch { report(error) }
+            }
+        } catch { report(error) }
+    }
+    private func stage() {
+        guard let candidate, !busy else { return }
+        do {
+            let support = try NextIdentityRecovery.support(), directory = NextIdentityRecovery.identityDirectoryName
+            busy = true; error = ""
+            work = Task { @MainActor in
+                defer { busy = false }
+                do {
+                    try await background {
+                        let identity = try NextIdentityRecovery.status(support: support)
+                        guard identity.pending == nil, identity.pendingError == nil else { throw NextProfileRecovery.Failure.pendingExists }
+                        try NextProfileRecovery(support: support, identityDirectory: directory).stage(candidate.profile, manifest: candidate.manifest)
+                    }
+                    discardCandidate(); pending = try store().pending(); notice = "Restore prepared for the next full restart."
+                } catch { report(error) }
+            }
+        } catch { report(error) }
+    }
+    private func background<T: Sendable>(_ action: @escaping @Sendable () throws -> T) async throws -> T {
+        let worker = Task.detached(priority: .userInitiated) { try action() }
+        return try await withTaskCancellationHandler { try await worker.value } onCancel: { worker.cancel() }
+    }
+    private func discardCandidate() { cleanup(candidate?.folder); candidate = nil; candidateAddress = "" }
+    private func cleanup(_ url: URL?) { if let url { try? FileManager.default.removeItem(at: url) } }
+    private func report(_ problem: Error) {
+        if problem is CancellationError { notice = "Canceled."; return }
+        let value = problem as NSError
+        if value.domain == NSCocoaErrorDomain && value.code == NSUserCancelledError { return }
+        error = "The backup could not be prepared. Check the password, available space and backup version. Existing setup files are kept. Close and reopen neXt if a restore was interrupted."
+    }
+}
+
+private struct NextProfileBackupShare: View {
+    let file: URL
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 20) {
+                Image(systemName: "lock.doc").font(.largeTitle)
+                Text("Encrypted backup ready")
+                ShareLink(item: file) { Label("Save or share backup", systemImage: "square.and.arrow.up") }
+                Text("Keep the file and its password somewhere private.").font(.footnote)
+            }.padding().navigationTitle("Private backup")
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+    }
+}

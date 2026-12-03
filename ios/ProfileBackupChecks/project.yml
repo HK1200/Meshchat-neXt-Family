@@ -15,6 +15,7 @@ targets:
       - path: ../NextRuntimeProbe/App/NextProfilePackage.swift
       - path: ../NextRuntimeProbe/App/NextProfileSnapshot.swift
       - path: ../NextRuntimeProbe/App/NextProfileRecovery.swift
+      - path: ../NextRuntimeProbe/App/NextProfileNotificationBaselines.swift
       - path: ../NextRuntimeProbe/App/NextProfileBackupOperations.swift
       - path: ../NextRuntimeProbe/App/NextLocationGrants.swift
     settings:
@@ -31,6 +32,7 @@ targets:
       - path: ../NextRuntimeProbe/Tests/ProfilePackageTests.swift
       - path: ../NextRuntimeProbe/Tests/ProfileSnapshotTests.swift
       - path: ../NextRuntimeProbe/Tests/ProfileRecoveryTests.swift
+      - path: ../NextRuntimeProbe/Tests/ProfileNotificationBaselineTests.swift
       - path: ../NextRuntimeProbe/Tests/ProfileBackupOperationsTests.swift
     dependencies:
       - target: NextRuntimeProbe

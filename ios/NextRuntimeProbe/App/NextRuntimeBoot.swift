@@ -18,13 +18,22 @@ private enum NextRuntimeBoot {
             for: .applicationSupportDirectory,
             in: .userDomainMask, appropriateFor: nil, create: true
         )
+        let identityDirectory = NextIdentityRecovery.identityDirectoryName
+        // Complete recovery off the main actor, before CPython or transports own
+        // any database handles. The old setup stays in the retained directory.
+        let recovered = try await Task.detached(priority: .userInitiated) {
+            try NextProfileRecovery(support: directory, identityDirectory: identityDirectory).applyPending()
+        }.value
+        let startupConfiguration: Data?
+        if recovered == .none { startupConfiguration = configuration }
+        else { startupConfiguration = try restoredConfiguration(configuration) }
         try NextIdentityRecovery.applyPending(support: directory)
         let ready = directory.appendingPathComponent("next-\(UUID().uuidString).url")
         let config = ready.deletingPathExtension().appendingPathExtension("json")
         let address = ready.deletingPathExtension().appendingPathExtension("address")
         let error = ready.deletingPathExtension().appendingPathExtension("error")
-        if let configuration {
-            try configuration.write(to: config, options: .atomic)
+        if let startupConfiguration {
+            try startupConfiguration.write(to: config, options: .atomic)
         }
         let home = resources.appendingPathComponent("python").path
         let modulePath = modules.path
@@ -75,4 +84,20 @@ private enum NextRuntimeBoot {
         }
         throw URLError(.timedOut)
     }
+    private static func restoredConfiguration(_ original: Data?) throws -> Data {
+        var body = try original.map { try JSONSerialization.jsonObject(with: $0) as? [String: Any] ?? [:] } ?? [:]
+        let defaults = UserDefaults.standard
+        let host = defaults.string(forKey: "tcpHost") ?? "rmap.world"
+        let port = Int(defaults.string(forKey: "tcpPort") ?? "4343") ?? 4343
+        let peers: [NextTCPPeer]
+        if let raw = defaults.string(forKey: "tcpPeers"), !raw.isEmpty {
+            peers = try JSONDecoder().decode([NextTCPPeer].self, from: Data(raw.utf8))
+        } else { peers = NextTCPPeer.initial(host: host, port: port) }
+        body["host"] = host; body["port"] = port
+        body["address"] = defaults.string(forKey: "testAddress") ?? ""
+        body["peers"] = try JSONSerialization.jsonObject(with: Data(NextTCPPeer.encodeSettings(peers).utf8))
+        body["notification_floor"] = defaults.integer(forKey: NextProfileNotificationBaselines.reticulumKey)
+        return try JSONSerialization.data(withJSONObject: body)
+    }
+
 }

@@ -1,6 +1,8 @@
 import XCTest
 import UIKit
 import UserNotifications
+import SQLite3
+@testable import NextRuntimeProbe
 
 @MainActor
 private final class FakeNextAlerts: NextAlertPosting {
@@ -61,6 +63,34 @@ final class MessageAlertTests: XCTestCase {
         XCTAssertEqual(reopened.reticulumBaselineID, 9_000_000_000_000_000)
         defaults.set(-1, forKey: "next.notificationBaselineID.v1")
         XCTAssertEqual(reopened.reticulumBaselineID, 0)
+    }
+
+    @MainActor
+    func testRestoredHistorySkipsOldAlertsAndStillPostsNewMessagesOnBothServices() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("meshcore"), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func database(_ path: URL, _ sql: String) throws {
+            var db: OpaquePointer?
+            guard sqlite3_open(path.path, &db) == SQLITE_OK, let db else { throw CocoaError(.fileReadCorruptFile) }
+            defer { sqlite3_close_v2(db) }
+            XCTAssertEqual(sqlite3_exec(db, sql, nil, nil, nil), SQLITE_OK)
+        }
+        try database(folder.appendingPathComponent("messages-restored.sqlite3"), "CREATE TABLE messages(id INTEGER PRIMARY KEY); INSERT INTO messages VALUES(2);")
+        try database(folder.appendingPathComponent("meshcore/native-alerts.sqlite3"), "CREATE TABLE notices(sequence INTEGER PRIMARY KEY); INSERT INTO notices VALUES(3);")
+        let suite = "next-alert-restored." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite)); defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(900, forKey: "next.notificationBaselineID.v1")
+        defaults.set(900, forKey: "next.meshcoreNotificationBaselineID.v1")
+        defaults.set([notice(3).hash], forKey: "next.notifiedMessageIDs.v1")
+        let center = FakeNextAlerts(), alerts = NextMessageAlerts(center: center, defaults: defaults)
+        try NextProfileNotificationBaselines.seed(folder, defaults: defaults)
+        let oldMesh = NextUnreadNotice(id: 3, hash: String(repeating: "a", count: 64), peer: String(repeating: "c", count: 32), meshcoreKey: "meshcore-" + String(repeating: "b", count: 64))
+        let newMesh = NextUnreadNotice(id: 4, hash: String(repeating: "b", count: 64), peer: oldMesh.peer, meshcoreKey: oldMesh.meshcoreKey)
+        await alerts.publish([notice(2), notice(3), oldMesh, newMesh], appActive: false)
+        XCTAssertEqual(center.posted, [notice(3), newMesh])
+        XCTAssertEqual(alerts.reticulumBaselineID, 2)
+        XCTAssertEqual(center.requests, 0)
     }
 
     private func notice(_ id: Int, peer: String = String(repeating: "a", count: 32)) -> NextUnreadNotice {

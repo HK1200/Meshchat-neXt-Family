@@ -72,7 +72,7 @@ final class NextProfileRecovery {
             try validate(journal.pending)
             if journal.committed {
                 try verify(support, manifest: installed(journal.pending.manifest))
-                applyPreferences(journal.pending.manifest.preferences)
+                try applyPreferences(journal.pending.manifest.preferences)
                 try clearMetadata()
                 return .applied
             }
@@ -81,7 +81,7 @@ final class NextProfileRecovery {
                 guard try identity(previous) == journal.pending.originalIdentity else { throw Failure.invalid }
                 if exists(support) { try move(support, to: root.appendingPathComponent("interrupted-" + UUID().uuidString)) }
                 try move(previous, to: support)
-                applyPreferences(journal.preferences)
+                try applyPreferences(journal.preferences)
             } else {
                 guard exists(support), try identity(support) == journal.pending.originalIdentity else { throw Failure.unavailable }
             }
@@ -106,14 +106,15 @@ final class NextProfileRecovery {
             try move(support.appendingPathComponent("reticulum"), to: support.appendingPathComponent(identityDirectory))
         }
         try checkpoint(.replacementMoved)
-        applyPreferences(pending.manifest.preferences)
+        try applyPreferences(pending.manifest.preferences)
         journal.committed = true
         try write("journal.json", JSONEncoder().encode(journal))
         try checkpoint(.committed)
         try clearMetadata()
         return .applied
     }
-    private func applyPreferences(_ preferences: [String: String]) {
+    private func applyPreferences(_ preferences: [String: String]) throws {
+        try NextProfileNotificationBaselines.seed(support, defaults: defaults)
         for key in Self.preferenceKeys {
             if let value = preferences[key] { defaults.set(value, forKey: key) }
             else { defaults.removeObject(forKey: key) }
