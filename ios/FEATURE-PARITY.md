@@ -1,6 +1,35 @@
 # Family iOS / Android parity audit
 
-## Current follow-up — December 3, 2026 (UTC)
+## Current qualified test build — December 3, 2026 (UTC)
+
+Family Mailbox Test is now **536.1 / 0.6.33**, source `d5110a4`.
+The same-key in-place upgrade preserved all sixteen saved files before launch:
+seven contacts, 29 messages, identity, location policy, radio profiles and native
+preferences. The home screen and selected contact photo were inspected.
+Regular Family 47.6 and the separate neXt preview were independently verified
+unchanged during this upgrade. The device and unsigned App Store archives
+passed all 24 first-party runtime-module checks and native resource seals.
+[Run 47058842177](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47058842177)
+passed all 93 live cases on each simulator and both sample preview cases,
+with no failures or skips.
+
+A bounded radio ownership comparison on 536.1 again found regular Family on
+the 9 retaining a shared companion. Releasing that competing connection allowed
+Fairside J to connect on the unchanged iPad profile and report **4.20 V** at
+forty and seventy seconds. The RNode still timed out in that particular window;
+do not report both radios as qualified by this check. The 9's Family app was
+reopened and its active location status was verified afterward. No saved RF
+settings, pairing, contact or location approval was edited.
+
+The owner then reported **Delivered · MeshCore receipt** for an outgoing private
+message. The 536.1 saved history independently confirms that exact status,
+leaving thirty messages and seven contacts. This qualifies the radio receipt;
+it does not establish reception in the 9's inbox. A fresh 9 receiver attempt
+returned a MeshCore transport error before sending; its original disconnected
+selection was restored. Current-source incoming/locked exchange qualification
+therefore remains separate from the earlier successful 516.1 hardware results.
+
+## Earlier follow-up — December 3, 2026 (UTC)
 
 The separate **Family Mailbox Test 526.1 / 0.6.32** now contains source
 `83b057e`. Its in-place personal-signing upgrade preserved all sixteen saved
@@ -44,7 +73,7 @@ runtime modules and 90 framework seals matched each archive. Auxiliary Intel
 runner/boot failures and the original WebKit preview negative are retained.
 
 
-## Current radio ownership check — December 3, 2026 (UTC)
+## Earlier radio ownership check — December 3, 2026 (UTC)
 
 The later "Still disconnected" report was traced to regular Family on the
 OnePlus 9 holding the shared RNode and MeshCore companions. neXt's disconnected

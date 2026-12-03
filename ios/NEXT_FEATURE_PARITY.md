@@ -2,42 +2,42 @@
 
 ## Current qualification — December 3, 2026 (UTC)
 
-The separate physical neXt preview is now **533.1 / 0.1.31**, source
-`0b427eb`. Its same-key upgrade preserved **1,016 saved files** byte for byte
-before first launch, including all thirteen messages, two contacts, identity
-and preferences. Both Family installations remained byte-identical. On the
-actual iPad, the conversation and composer then rendered visibly at fifteen
-and ninety seconds. The authenticated backend returned all original message
-hashes, both contacts and all four saved TCP peers. Structural diagnostics also
-recorded accessible, visible controls; an empty Vue container is not accepted
-as ready. After **twenty minutes in the background**, the conversation and
-composer returned at fifteen and ninety seconds with all original message
-hashes, contacts, identity and peers intact. Both Family installations remained
-byte-identical. This qualifies that background-return case; longer repeated
-idle, memory-pressure and physical lock/suspension cases remain in the matrix.
-The original 517.1 blank-screen failure and interrupted 530.1 attempt are
-retained rather than counted as passes.
+The separate physical neXt preview is **538.1 / 0.1.32**, source `a899f77`.
+[Run 47062480930](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47062480930)
+passed **305 actual cases on each simulator**: 292 native cases and thirteen
+real interface journeys, with no failures or skips. Both device and unsigned
+App Store archives passed. Every packaged first-party runtime module and all
+90 native framework/resource checks matched; the personal-signed package also
+passed all 92 native signature checks. The explicit Apple Paste reader passed
+its timeout, cancellation, size and error cases and the actual contact-import UI
+journey on both simulators.
 
-[Run 47024849528](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47024849528)
-passed **297 actual cases on each simulator**: 284 native cases and thirteen
-real interface journeys, without failures or skips. The matching device and
-unsigned App Store archives passed. Each archive matched all 55 first-party
-runtime modules and 90 native framework/resource checks, including negative
-tamper controls. The installed personal-signed package passed all 92 native
-signature and 5,657 ordinary resource checks. This is development qualification,
-not an App Store or public iOS release. Apple enrollment stays on hold.
+The same-key upgrade from 533.1 preserved every saved file before launch,
+including all thirteen messages, two contacts, identity, native preferences
+and all four TCP peers. On the actual iPad, the conversation, navigation and
+composer rendered at fifteen and ninety seconds. After **twenty minutes in the
+background**, the same visible interface and authenticated backend returned;
+all original message hashes, contacts, identity and peers remained intact.
+Both Family apps' saved state, identity and preferences were byte-identical
+during this observation. This is a background-return test, not a qualification
+of physically locked or fully suspended notifications. The original blank-page
+and interrupted attempts are retained separately.
 
-Regular Family remains **47.6**, and Family Mailbox Test remains **526.1**.
-The [public-launch gate list](../docs/RELEASE_READINESS.md) distinguishes
-software tests from remaining physical iPhone, radio, recovery and Apple push
-qualification. Stable desktop/Android neXt **0.1.32** is now public on every supported
-platform. All eight updater selections and ten actual public downloads passed,
-and the physical 9 accepted the signed current manifest without changing its
-setup. Play code 37 is queued for closed-test review; code 36 remains available
-until approval. The next iOS candidate pins this verified frontend and backend,
-updates its exact chunk checksums without weakening call/location guards, and
-passed 61 frontend/archive and 185 staged-runtime checks locally. Its fresh
-Xcode/simulator qualification is pending; the installed iPad remains 533.1.
+Regular Family remains **47.6**, unchanged. Family Mailbox Test is **536.1 /
+0.6.33**, with seven contacts and thirty messages after the latest owner-confirmed
+MeshCore receipt. Its results are recorded separately in the
+[Family audit](FEATURE-PARITY.md); they do not qualify neXt's radio controls.
+Apple enrollment remains on hold.
+
+Stable desktop/Android neXt **0.1.32** is public. The unpublished **0.1.33**
+candidate passed signed Android upgrade and runtime checks but its Linux release
+job twice failed while pulling the image for the Alpine install gate. Its tag
+and negative logs remain intact; it was not published. The next coordinated
+candidate is **0.1.34 / code 39**, which retains the RRC/parser fixes and verifies
+the Alpine package against a checksum-pinned official rootfs instead. Fresh
+matching-platform artifact and upgrade gates remain required. The installed
+538.1 iOS preview still pins 0.1.32; it does not yet contain these later RRC/parser
+repairs. Update its exact pins only after the newer stable artifacts qualify.
 
 ## Historical device qualification — December 2, 2026 (UTC)
 

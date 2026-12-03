@@ -37,6 +37,10 @@ struct FamilyMeshCoreSettings: View {
                         if !radio.error.isEmpty { Text(radio.error).foregroundStyle(.red) }
                     }
                     if !family.error.isEmpty { Text(family.error).foregroundStyle(.red) }
+                    if family.state?.meshcore?.connected != true {
+                        Text("If it stays disconnected, disconnect this radio from other phones and apps, then leave Family open while it retries the saved connection.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                 }
                 Section("Advertise this companion") {
                     Button("Send local advert") { advertise(flood: false) }

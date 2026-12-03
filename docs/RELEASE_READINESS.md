@@ -25,9 +25,12 @@ neXt code 37 remains under Changes in review; code 36 remains available until
 Google approves it. Family code 47 (0.6.33) is serving closed testers, with no
 unpublished changes. Both live Play dashboards, checked December 3, show twelve
 testers opted in continuously for ten days; Apply for production remains
-disabled. Recheck before applying. The next coordinated neXt 0.1.33/code 38
-candidate includes the tested Relay Chat lifecycle and Nomad parser repairs;
-it remains unpublished until its source, artifact and upgrade gates pass.
+disabled. Recheck before applying. The next coordinated neXt 0.1.34/code 39
+candidate includes the tested Relay Chat lifecycle and Nomad parser repairs plus
+a pinned-rootfs Alpine package gate. The unpublished 0.1.33 candidate passed
+physical populated upgrades on the 9, but two Linux image-pull failures stopped
+its release. Its immutable tag and original failure records remain retained.
+The new candidate remains unpublished until its own gates pass.
 
 Family's GitHub edition retains approved rooms and Relay Chat. Its Play edition
 excludes those features. The current-package updater offers 0.6.33; the retired
@@ -41,10 +44,10 @@ Neither iOS app is a public release. Regular Family on the owner's iPad remains
 
 | Area | Evidence already obtained | Remaining launch gate |
 | --- | --- | --- |
-| Family Bluetooth messaging | Separate Mailbox Test 516.1 passed text in both directions through RNode and MeshCore; owner confirmed both physically locked-screen banners. 526.1 preserved the profiles and received new approved MeshCore messages after restart | Repeat current-source outgoing, network-change and long-idle cases; test on a physical iPhone |
+| Family Bluetooth messaging | Separate Mailbox Test 516.1 passed both radios and owner-confirmed locked-screen banners. 536.1 preserved the profiles and saved an owner-confirmed outgoing MeshCore receipt; its new 9 receiver attempt failed before sending | Finish current-source incoming/locked exchange, network-change and long-idle cases; test on a physical iPhone |
 | Family location | Locked-screen updates and the Stop control passed on the separate iPad app | Repeat current-source expiry/movement and actual map/picker gestures; keep sharing off outside an explicit test |
 | Family calls | Private SIP speech passed both directions with the 9; Reticulum and native call controls have simulator/device evidence | Acoustic level, headset/interruption and locked incoming-call matrix on current source |
-| neXt interface and messages | Signed text, files/photos, original history and identity survived actual iPad upgrades/restarts; 533.1 passed 297 actual cases on each simulator; its upgrade retained all thirteen messages and two contacts, and the physical conversation/composer returned after twenty minutes in the background | Repeat longer idle, memory-pressure and locked/suspended cases; the original 517.1 blank-screen negative is retained |
+| neXt interface and messages | Signed text, files/photos, original history and identity survived actual iPad upgrades/restarts; 538.1 passed 305 actual cases on each simulator; its upgrade retained all thirteen messages and two contacts, and the physical conversation/composer returned after twenty minutes in the background | Repeat longer idle, memory-pressure and locked/suspended cases; the original 517.1 blank-screen negative is retained |
 | neXt radios and tools | Native controls and private transport/runtime checks exist | Family's hardware results do not qualify neXt's radio controls. Finish its actual-device radio, picker, interruption and recovery matrix |
 | Suspended alerts | Paired-radio wakeups and mock signed push hints have passed separate tests | Real APNs/PushKit, deployed provider, entitlement and suspended-call tests remain; do not promise always-on TCP or SIP availability |
 | Recovery | neXt's standard private identity export and staged restore are implemented | Complete portable settings/history recovery and physical Files/export checks; identity-only export is not a complete app backup |
@@ -69,14 +72,19 @@ installed over 526.1 without changing any of the sixteen saved files before
 launch. All seven contacts, 29 messages, radio profiles, location policy,
 identity and native preferences remained intact after launch. Regular Family
 47.6 and neXt 533.1 were independently checked unchanged. The home screen and
-contact photo are visible. These results do not qualify another radio exchange
-or Apple's suspended alerts.
+contact photo are visible. A later owner-confirmed MeshCore receipt is saved in the test inbox, bringing
+its count to thirty; reception on the 9 is not claimed. The bounded current
+radio ownership check connected Fairside J at 4.20 V, but RNode timed out.
+These results do not qualify Apple's suspended alerts.
 
-The neXt iOS 0.1.32 archive and new explicit contact-paste reader are still in
-full simulator qualification. The installed neXt preview remains 533.1 until
-both simulator suites and package checks pass. The reader has bounded progress,
-timeout, cancellation and user-facing error handling; its Apple framework and
-actual UI tests remain release gates.
+The neXt iOS 0.1.32 archive and explicit contact-paste reader passed all
+305 actual cases on each simulator (292 native and thirteen UI), with no
+failures or skips, in run 47062480930. Device and unsigned App Store archives
+passed. The signed 538.1 upgrade preserved all original data, and the physical
+conversation/composer returned normally after a twenty-minute background wait.
+Both Family apps remained byte-identical during that observation. This does
+not qualify physically locked/suspended alerts. The installed iOS pin still
+predates the later RRC/parser repairs.
 
 ## Release procedure
 
