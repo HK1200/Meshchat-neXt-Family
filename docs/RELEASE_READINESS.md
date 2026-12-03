@@ -10,21 +10,24 @@ entries in the iOS audits retain historical results and failed attempts.
 | neXt | [0.1.32](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.32), Android code 37 | Ten exact-source CI gates; matching platform versions; eight updater selections and ten actual downloads; GitHub/Play candidate upgrades and process-death recovery passed | GitHub release available; code 37 queued for Play closed-test review |
 | Family | [0.6.33](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.33), Android code 47 | Existing signing key; public APK/feed hashes; GitHub → Play → GitHub in-place candidate upgrades on the OnePlus 9 preserved settings, contacts, history and identity | GitHub release and code 47 Play closed test available |
 
-The OnePlus 9 upgrade profile contained one approved contact and no saved chat
-messages. Its complete saved state was compared, but that alone does not
-qualify a nonempty physical-device message/photo-history upgrade. The exact
-neXt 0.1.32 GitHub and Play APKs separately preserved five real signed messages,
-a valid PNG, a file, contact, settings and identity on an Android 16 emulator,
-including actual process-death recovery. Keep the physical nonempty case in the
-remaining device matrix. The separate iPad upgrade preserved thirteen neXt
-messages and seven Family test contacts with nonempty history.
+The exact neXt 0.1.32 GitHub and Play APKs also passed a populated physical
+OnePlus 9 check: two real signed messages, a valid PNG and file, all original
+message fields, contact, settings, interfaces, identity and Android UID survived
+GitHub → Play → GitHub in-place edition changes. The disposable conversation,
+contact and interface were removed afterward, restoring the original owner
+profile. These were same-version edition changes; the physical 0.1.31 → 0.1.32
+case remains distinct. An Android 16 emulator separately passed that version
+upgrade with five real signed messages and exact photo/file bytes, plus actual
+process-death recovery. The separate iPad neXt upgrade preserved thirteen
+messages and two contacts.
 
-neXt code 37 is queued under Changes in review while quick checks complete;
-code 36 remains available until Google approves it. The Play release page shows
-Family code 47 (0.6.33) serving closed testers;
-there are no unpublished changes. Internal testing still shows code 46. Both
-refreshed Play dashboards show twelve testers opted in continuously for nine
-days, and production access remains disabled. Recheck before applying.
+neXt code 37 remains under Changes in review; code 36 remains available until
+Google approves it. Family code 47 (0.6.33) is serving closed testers, with no
+unpublished changes. Both live Play dashboards, checked December 3, show twelve
+testers opted in continuously for ten days; Apply for production remains
+disabled. Recheck before applying. The next coordinated neXt 0.1.33/code 38
+candidate includes the tested Relay Chat lifecycle and Nomad parser repairs;
+it remains unpublished until its source, artifact and upgrade gates pass.
 
 Family's GitHub edition retains approved rooms and Relay Chat. Its Play edition
 excludes those features. The current-package updater offers 0.6.33; the retired
@@ -53,6 +56,27 @@ mounted container. Its complete native/Messages suites passed on both
 simulators, and the physical cold and twenty-minute background-return displays were
 inspected. Preserve original failures and distinguish DOM geometry, visible
 foreground recovery and locked/suspended delivery; none substitutes for the other.
+
+## Current Apple verification
+
+Family's current-source iPhone and iPad runs each passed all 93 live cases and
+the preview case, with zero failures or skips. The original GitHub artifact
+digests and every result were checked against the pinned test source. Its
+536.1 device and unsigned App Store archives passed all 24 first-party runtime
+module checks and native resource-seal verification; the separately labeled
+Family Mailbox Test candidate is signed with its existing personal key. It was
+installed over 526.1 without changing any of the sixteen saved files before
+launch. All seven contacts, 29 messages, radio profiles, location policy,
+identity and native preferences remained intact after launch. Regular Family
+47.6 and neXt 533.1 were independently checked unchanged. The home screen and
+contact photo are visible. These results do not qualify another radio exchange
+or Apple's suspended alerts.
+
+The neXt iOS 0.1.32 archive and new explicit contact-paste reader are still in
+full simulator qualification. The installed neXt preview remains 533.1 until
+both simulator suites and package checks pass. The reader has bounded progress,
+timeout, cancellation and user-facing error handling; its Apple framework and
+actual UI tests remain release gates.
 
 ## Release procedure
 

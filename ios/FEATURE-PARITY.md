@@ -731,3 +731,28 @@ consumption, clock failure and the real embedded-Python boundary. The test clock
 override is absent from production objects. The guardian opt-in, PushKit owner
 and CallKit transport handoff still need to be wired before this window is
 armed by an actual app. No installed personal preview has enabled Apple push.
+
+
+## Current-source upgrade and qualification — December 3, 2026 (UTC)
+
+Source `d5110a4` passed all four Family simulator jobs in
+[run 47058842177](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47058842177):
+93 live cases per device and both one-case previews, with zero failures or
+skips. Original artifact digests and every expected Swift case were verified.
+Its separate device and unsigned App Store archives passed
+[run 47058838137](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47058838137),
+including all 24 first-party runtime modules and 90 native framework seals.
+
+The same-key personal Mailbox Test **536.1 / 0.6.33** was then installed over
+526.1. All sixteen saved files were byte-identical before launch; all seven
+contacts, 29 messages, radio profiles, location policy, identity and native
+preferences remained intact afterward. The visible home screen includes the
+saved contact photo. Regular Family 47.6 and the separate neXt 533.1 profile
+were checked unchanged. Apple enrollment was not performed.
+
+The initial post-upgrade screen showed RNode connecting and MeshCore offline.
+The 9 still had Bluetooth links to these shared radios; a fresh Android dump
+retained regular Family's registered radio clients. This observation is kept
+separate from the earlier successful connection/exchange results. No pairing,
+radio setting or location session was changed for this upgrade, and another
+536.1 two-way radio exchange remains unqualified.
