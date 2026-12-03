@@ -28,7 +28,10 @@ final class ProfileRecoveryTests: XCTestCase {
         defaults.set("old.example", forKey: "tcpHost"); defaults.set("4242", forKey: "tcpPort")
         defaults.set("keep unrelated setting", forKey: "unrelated")
         let manifest = try NextProfilePackage.describe(candidate, preferences: ["tcpHost": "new.example", "tcpPort": "4343"], appVersion: "0.1.34")
-        addTeardownBlock { defaults.removePersistentDomain(forName: suite); try FileManager.default.removeItem(at: root) }
+        addTeardownBlock {
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+            try FileManager.default.removeItem(at: root)
+        }
         return Fixture(root: root, support: support, candidate: candidate, defaults: defaults, manifest: manifest)
     }
     func testColdRestoreKeepsCompleteOriginalAndChangesOnlyApprovedPreferences() throws {
