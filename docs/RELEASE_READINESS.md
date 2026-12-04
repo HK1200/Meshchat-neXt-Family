@@ -21,29 +21,35 @@ backup build has not replaced it; real-device picker/restore and current-source
 hardware checks remain. Apple enrollment stays on hold. See the
 [current iOS audit](../ios/NEXT_FEATURE_PARITY.md).
 
-neXt's unpublished coordinated candidate is **0.1.38 / code 43**, with DOMPurify
-**3.5.0**, immutable qualification tag `v0.1.38` at `b492884`. All platform builds
-and three signed-provenance groups passed in the same
-[staged run](https://github.com/HK1200/Meshchat-neXt/actions/runs/47331486665).
-Both publication jobs were skipped; no new release or updater feed is public.
-The exact official signed APK's eight-hour test began December 4 at **12:35 UTC**
-and cannot finish before **20:35 UTC**. Earlier stopped local-APK soaks do not
-qualify it. Native startup checks passed on supported Android API-30/API-36
-WebViews, and the final official APK visibly reached fresh setup and Messages.
-The matching Play package passed signing and runtime-equivalence audits.
-Fresh GitHub/Play startup, populated edition upgrades, physical in-place
-preservation, staged signed updater downloads and all desktop backend checks
-have passed. Complete the full exact-APK run and actual phone startup/notification
-tap before publication. Verify public updater transport immediately afterward.
-The exact Play code-43 bundle and diagnostics are saved in unpublished closed
-and internal drafts, with no release errors or newly excluded devices. The
-separate CI repairs do not change the immutable tag or tested APK.
+The coordinated neXt **0.1.38 / code 43** release is public, with DOMPurify
+**3.5.0**, immutable tag `v0.1.38` at `b492884`. All sixteen pre-publication gates
+passed. The exact official signed APK completed eight real hours and 97
+bidirectional private Relay Chat rounds with every expected incoming Android
+notification and four automatic server-restart recoveries. Final visible
+startup and the actual notification tap passed on the OnePlus 9. Its original
+setup and both Family installs were preserved. This is private, screen-off
+Relay Chat qualification; the radio and network-change matrix is separate.
+
+All 25 original build assets and three signed-provenance groups verified. The
+public release contains those original files plus four signed updater/checksum
+assets. Both public signed feeds offer 0.1.38, and the real updater downloaded,
+verified and staged ten unique payloads for eight platform/architecture
+selections. Disposable test profiles were removed; original packages and
+installed app data were preserved. Populated in-place edition-upgrade tests
+separately passed. The original failed upload and private draft-tag repair
+records remain retained; neither required rebuilding the tested APK.
+
+Play internal testers can obtain **43 (0.1.38)**. Its closed Alpha rollout is
+submitted for review, with the same bundle, accepted diagnostic symbols and
+zero newly excluded devices. A closed-test submission is separate from
+production access. The iOS 0.1.38 integration is now undergoing fresh native
+qualification; see the [current iOS audit](../ios/NEXT_FEATURE_PARITY.md).
 
 ## Released Android and desktop builds
 
 | Product | Current public version | Verified release gates | Distribution status |
 | --- | --- | --- | --- |
-| neXt | [0.1.34](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.34), Android code 39 | Eleven exact-source CI/build/candidate gates; matching platform versions; signed public updater downloads; populated GitHub/Play upgrades on the OnePlus 9 | GitHub release and internal/closed Play tests available |
+| neXt | [0.1.38](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.38), Android code 43 | Sixteen release gates; matching platform versions; real signed public updater downloads; eight-hour exact-APK private Relay Chat run; final phone startup/notification tap and preserved setup | GitHub release and internal Play update available; closed Alpha update submitted for review |
 | Family | [0.6.33](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.33), Android code 47 | Existing signing key; public APK/feed hashes; GitHub → Play → GitHub in-place upgrades on the OnePlus 9 preserved settings, contacts, history and identity | GitHub release and internal/closed Play tests available |
 
 The exact neXt 0.1.34 GitHub and Play APKs passed a populated physical
@@ -99,7 +105,7 @@ test install.
 | neXt interface and messages | Signed text, files/photos, history and identity survived actual iPad upgrades/restarts. 557.1 preserved thirteen messages, two contacts and four peers and returned normally after twenty minutes in the background; its runtime passed 385 actual cases on each simulator | The installed 0.1.34 pin passed cold startup, twelve private signed round trips across eleven outages, file/photo delivery and a twenty-minute return. Finish longer idle, memory-pressure and locked/suspended cases; the instrumented raw-receiver reply stall and original blank-screen attempts remain retained |
 | neXt radios and tools | Native controls and private transport/runtime checks exist | Family's hardware results do not qualify neXt's radio controls. Finish its actual-device radio, picker, interruption and recovery matrix |
 | Suspended alerts | Paired-radio wakeups and mock signed push hints passed separate tests | Real APNs/PushKit, deployed provider, entitlements and suspended-call tests remain; do not promise always-on TCP or SIP availability |
-| Recovery | Encrypted private settings/history/identity backups and staged restore are implemented; 75 component checks passed on all four ARM/Intel simulator configurations | Complete full simulator integration and physical Files/export/restore checks; component coverage does not qualify real picker interaction |
+| Recovery | Encrypted private settings/history/identity backups and staged restore are implemented; both 393-case suites passed the actual Files export/import/cold-restore journey and private-peer restoration regressions | Physical Files/export/restore checks and current 0.1.38 native qualification remain; no owner profile was exported or restored as a test |
 | Wider desktop parity | Nomad client, files, terminal, network diagnostics and rooms have native/runtime tests | Static Nomad page/file hosting passed private protocol and Linux WebKit controls; finish native integration and remaining crawling/platform-specific tools. Menus alone do not prove functionality |
 | Apple distribution | Unsigned device/App Store archives and personal test signing are available | Apple enrollment, distribution signing, TestFlight and submission remain on hold |
 
@@ -154,8 +160,8 @@ been exported or restored as a test. The later 557.1 upgrade is recorded above.
 The earlier 0.1.36 desktop/Android draft was superseded before publication by
 0.1.38 with DOMPurify 3.5.0. Its original platform, provenance, updater and
 populated-upgrade records remain retained. The completed mutation run passed;
-the corrected final Android startup and eight-hour gates remain pending.
-Public feeds still offer 0.1.34.
+the later official 0.1.38 APK passed its final startup and complete eight-hour
+checks. Public feeds now offer 0.1.38, as recorded above.
 
 ## Release procedure
 

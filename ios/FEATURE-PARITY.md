@@ -1,6 +1,35 @@
 # Family iOS / Android parity audit
 
-## Current qualified test build — December 3, 2026 (UTC)
+## Simulator and production-archive qualification — December 4, 2026 (UTC)
+
+The current Family product passed **93 actual cases on each Apple Silicon
+simulator**: 89 native checks and all four interface journeys, with no failures
+or skips. The [iPhone run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47414032952)
+and [iPad run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47396949922)
+retain their original artifact digests and every executed passing case record.
+The scoped comparison from production archive source `272a695` to `a8e34a0`
+contains no Family app, runtime, shared-test or project configuration changes.
+The earlier Intel test, OS boot and runner-capacity failures remain retained;
+they are not counted as successful jobs.
+
+The qualified unsigned device and App Store archives are **563.1 / 0.6.33**.
+Both retain the actual iPhone/iPad targets, packaged runtime and native framework
+seals. The App Store archive uses production push metadata and excludes rooms,
+Relay Chat and private test fixtures. The personal archive leaves Apple push
+enrollment disabled. Neither archive has been submitted to Apple or installed over
+regular Family. Real APNs/PushKit, suspended calling, a physical iPhone and the
+current-source hardware matrix remain launch gates; enrollment stays on hold.
+
+Store-edition home and message screenshots have passed visual and pixel checks
+for both iPhone display classes and iPad 13-inch, using actual simulator captures.
+Each complete Store job passed all 89 native and three interface cases. The
+final iPad retry acquired a runner and passed; its two earlier attempts never
+acquired one and remain recorded as capacity failures. Regular Family **47.6**, Family
+Mailbox Test **541.1** and their saved data are unchanged by these simulator and
+archive checks. The historical physical-radio and location results below retain
+their original build scope.
+
+## Installed separate test build — December 3, 2026 (UTC)
 
 Family Mailbox Test is now **541.1 / 0.6.33**, device source `0e51795`.
 Its same-key in-place update preserved all sixteen saved files before the

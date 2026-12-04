@@ -39,33 +39,43 @@ inserted production peers into the private fixture; the original recording and
 failed result are retained. The repair preserves production defaults and the
 network-isolation assertion. No owner profile was exported or restored as a test.
 
-The coordinated Android/desktop candidate is **0.1.38 / code 43**, tag
-`v0.1.38` at `b492884`, with DOMPurify **3.5.0**. The
-[unpublished platform build](https://github.com/HK1200/Meshchat-neXt/actions/runs/47331486665)
-passed all package and signed-provenance jobs, with both publishing jobs skipped.
-The official CI-signed APK has SHA-256
+The coordinated Android/desktop release is now
+[**0.1.38 / code 43**](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.38),
+with DOMPurify **3.5.0**, immutable tag `v0.1.38` at `b492884`. All 25 original
+build assets and three signed-provenance groups verified before publication;
+the complete public release contains those original files and four signed
+updater/checksum assets. The official CI-signed APK has SHA-256
 `ceacfec791e23a0fb1425fe63835039dbca688e05dfcc0e3d57a4a63f5ce4f9c`.
-All 330 first-party compiled modules match the tagged source; all 464 native
-payloads, the existing signing key, actual DOMPurify code and notice verified.
-The native startup regression passed on Android API 30 with a supported WebView
-and API 36. The matching Play APK/bundle retains the same key, all 400 packaged
-Python modules are semantically identical, and app resources and native payloads
-match the GitHub runtime.
+All 330 first-party compiled modules, 464 native payloads, the existing signing
+key, actual DOMPurify code and notice verified. The matching Play package
+retains the same key and semantically identical packaged Python modules.
 
-The exact official APK's eight-hour screen-off private Relay Chat run began
-**December 4 at 12:35 UTC**; its earliest finish is **20:35 UTC**. All 97 planned
-rounds must prove both directions, saved login and each incoming native
-notification across four private hub restarts. It does not qualify radios,
-public peers, Wi-Fi switching or forced Doze. Earlier stopped local-APK soaks
-are not eight-hour passes. The exact fresh GitHub/Play startup checks,
-populated edition upgrades, physical in-place preservation, staged signed
-updaters and Windows/Mac/Linux backend checks have passed. The full eight-hour
-result and final visible phone startup/actual notification tap still gate
-publication. Public updater transport is verified immediately after publication.
-The exact Play code-43 bundle and authentic diagnostics are accepted in private
-closed/internal drafts; no rollout or review submission has occurred. The
-immutable tag and tested APK have not changed. Public neXt stays **0.1.34** and
-Family stays **0.6.33** until release gates pass.
+That exact APK passed **eight actual hours** of screen-off private Relay Chat:
+**97 bidirectional rounds**, every expected incoming Android notification and
+four automatic saved-key rejoins after private server restarts. Original
+settings, identity, contacts, messages and interfaces were restored. Final
+physical startup and a real notification tap opened the correct private room
+on the 9; the disposable fixture was removed and Messages restored. This
+qualifies that private Relay Chat path. Radio, public-network handover and
+forced-Doze qualification retain their separate scope.
+
+The release and both signed feeds are public. The real updater verified eight
+platform/architecture selections and downloaded, verified and staged all ten
+unique offered payloads in disposable profiles. Existing installed apps were
+not updated as part of those download tests. The separate populated GitHub →
+Play → GitHub upgrade tests preserved identity, history, settings and exact
+attachment bytes. Google Play **43 (0.1.38)** is available to internal testers;
+the closed Alpha update is submitted for review. Production access remains
+subject to Google's closed-test requirement. Family remains **0.6.33**.
+
+The iOS integration at `1f45a6a` now pins the public 0.1.38 backend and frontend.
+Their actual public download bytes match their pinned digests, and the full
+host integration suite passed. Fresh iPhone/iPad native tests and both unsigned
+archives are running in the
+[coordinated native run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47427752475).
+The earlier **393-case** results above apply to source `1d476f4`; the new
+0.1.38 native results remain required before replacing the separate iPad preview.
+No regular Family app or settings were changed, and Apple enrollment stays on hold.
 
 Physical iPhone verification, current-source radio/audio/picker/recovery tests,
 real APNs/PushKit delivery and Apple distribution remain launch gates. A
@@ -569,8 +579,8 @@ and the installed-build baseline above state the current qualification level.
 | RNCP file transfers | Development source connects the released RNCP send/fetch/listener contracts, streaming Files imports and native Share/Save exports. Private standard-engine tests prove send, fetch and approved reverse receive with exact bytes. Sender identities, path confinement, size/disk bounds, cancellation before saving and shutdown are tested. Chat attachment limits are unchanged | A physical 2 MiB send exposed premature completion after the first resource segment. The development repair now waits for the standard final callback, passes a paced real three-segment exchange and preserves cancellation. The pinned iOS backport passed actual iPad send/fetch/approved reverse-receive checks with 2 MiB files and exact-byte downloads on builds 383.1 and 384.1. The separate receiver repair also prevents later segments from reserving the same file repeatedly; cancellation and link closure release the reservation. Native export-policy checks, picker/share gestures, long-radio transfers and suspension/reconnect remain unqualified. The listener is off at startup and remote fetching exposes only explicitly imported shared files |
 | RNSh remote terminals | The released controls use standard encrypted RNSh with the app identity and interfaces. On November 27, the actual iPad backend authenticated to the standard private listener, exchanged 622 bytes of ordered Unicode across packets, resized, received the reported exit status, stopped a second session and preserved stopped history after process restart without replaying commands. Temporary sessions and peer settings were restored. Local subprocesses and command listeners are unavailable on iOS; the page explains this | Physical native-page interaction and fully suspended sessions remain unqualified. The unmodified upstream listener reported exit 0 for a worker asked to exit 7; the client preserves the status actually received |
 | Reticulum diagnostics | Local RNStatus, RNPath tables/rates, interface statistics and saved interface metadata are wired to the actual desktop handlers. Conversation path snapshots and explicit path request/drop controls use the released HTTP contracts. Fifty-three tests against the checksum-pinned iOS backend verify filtering, bounds, blocked requests, read-only GETs, cancellation, truthful radio battery state and the conversation header’s explicit path request/drop/wait actions | Both simulators passed all 98 native/UI checks. Actual iPad build 358.1 passed read-only status/path/interface checks, local zero-hop lookup and rejection of five invalid or transmitting GETs. Development source now also returns read-only route traces with unknown intermediate hops explicitly labelled; it does not broadcast when the page refreshes. Development source also connects RNProbe to standard bounded encrypted packets and receipt proofs, with Stop cancellation and contact-block checks; two private loopback probes passed real standard-RNS delivery proofs. The local transport-blackhole snapshot now uses the standard Reticulum getter through the released read-only endpoint; the diagnostics suite passed 54 private HTTP checks, including this snapshot without transmissions, list fetching or settings changes. Remote management is now integrated and has passed standard-server, authenticated rejection and native identity-store checks. Physical remote-query UI and any remaining tool services still need qualification; bundled menus alone do not qualify them |
-| Offline mailbox and push | Optional native relay-address editor and periodic receiving while running are integrated. Real encrypted relay tests prove failed writes retain messages and recovery saves once. Explicitly opted-in manual/Automatic outbound propagation now passes a real offline-recipient/file test; relay acceptance is shown as Sent | Verify the native editor; qualify opted-in outbound propagation, then qualify the new native recipient-route editor and signed sender hints. Native receiving-side enrollment, token rotation, explicit sender approvals and alert-tap retrieval are integrated in development source and await Xcode qualification. Personal-signed previews leave Apple enrollment disabled. Real suspended APNs delivery needs Apple signing entitlements, a deployed provider and device tests |
-| Recovery and distribution | Unsigned arm64 device packages build; same-account personal upgrades preserve the separate preview | Finish identity/settings backup and restore paths, release configuration, signing, TestFlight and store listing/review |
+| Offline mailbox and push | Optional native relay-address editor and periodic receiving while running are integrated. Real encrypted relay tests prove failed writes retain messages and recovery saves once. Explicitly opted-in manual/Automatic outbound propagation now passes a real offline-recipient/file test; relay acceptance is shown as Sent | Both complete simulator suites passed the native mailbox and recipient-route editors. Repeat actual-device outbound propagation, inbox recovery and signed-hint delivery after network changes. Native receiving-side enrollment, token rotation, explicit sender approvals and alert-tap components passed in both 393-case simulator suites, including the actual recipient-route editor. Physical enrollment and alert-tap retrieval still need verification. Personal-signed previews leave Apple enrollment disabled. Real suspended APNs delivery needs Apple signing entitlements, a deployed provider and device tests |
+| Recovery and distribution | Password-encrypted full-profile snapshots, reviewed Files import/export, retained originals and cold restoration are integrated. Both 393-case simulator suites passed the real Files export/import/cold-restore journey and all eight private-peer restoration regressions. Same-account personal upgrades preserve the separate preview | Physical Files/share-sheet/restore gestures, production signing, TestFlight and store listing/review remain. No owner profile was exported or restored as a test |
 
 ## Native location follow-up under qualification
 
@@ -671,10 +681,14 @@ those require device tests.
   power cycles and network transitions. Existing Family results remain separate.
 * The map backend is wired and privately tested; its native UI/download checks
   remain pending. Location sharing and Relay Chat
-  now have real backend integrations but need native/device qualification. Other
-  Reticulum tools still need integration. Bundled menus do not qualify those services.
-* Native recipient alert routes and signed hints are integrated with explicit consent, atomic private storage and revocation; their new native UI tests still need to pass on both simulators. Real suspended mailbox alerts and complete
-  identity/settings recovery need integration and device verification.
+  now have real backend integrations but need native/device qualification. The standard remote-query and transfer tools have private protocol and native
+  component evidence; their physical controls and interruption behavior still
+  need qualification. Static Nomad hosting controls also need a native UI check.
+  Bundled menus do not qualify those services.
+* Native recipient alert routes, signed hints and full-profile recovery passed
+  the complete simulator suites, including the route editor and Files restore.
+  Real suspended mailbox alerts and physical recovery gestures remain
+  unqualified. No owner profile was used for a restore test.
 * A physical iPhone is still needed for the final phone-specific reliability
   matrix. Simulator success does not replace this.
 * Release signing, TestFlight, listing/review and production qualification remain
