@@ -49,6 +49,11 @@ on:
         description: Capture Store-edition screenshots using disposable local test contacts
         type: boolean
         default: false
+      store_display:
+        description: Retry one Store screenshot class, or all for full qualification
+        type: choice
+        options: [all, iPhone-6.9, iPhone-6.3, iPad-13]
+        default: all
       appstore_archive:
         description: Validate the unsigned AppStore archive with rooms disabled
         type: boolean
@@ -296,16 +301,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - device: iPhone
-            display: iPhone-6.9
-            phone_class: large
-          - device: iPhone
-            display: iPhone-6.3
-            phone_class: compact
-          - device: iPad
-            display: iPad-13
-            phone_class: large
+        include: ${{ fromJSON(inputs.store_display == 'iPhone-6.9' && '[{"device":"iPhone","display":"iPhone-6.9","phone_class":"large"}]' || inputs.store_display == 'iPhone-6.3' && '[{"device":"iPhone","display":"iPhone-6.3","phone_class":"compact"}]' || inputs.store_display == 'iPad-13' && '[{"device":"iPad","display":"iPad-13","phone_class":"large"}]' || '[{"device":"iPhone","display":"iPhone-6.9","phone_class":"large"},{"device":"iPhone","display":"iPhone-6.3","phone_class":"compact"},{"device":"iPad","display":"iPad-13","phone_class":"large"}]') }}
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
         with:
@@ -332,12 +328,13 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: family-store-test-results-${{ matrix.device }}-${{ github.run_attempt }}
+          name: family-store-test-results-${{ matrix.display }}-${{ github.run_attempt }}
           path: |
             ios/RuntimeBuild/results/*.xcresult
             ios/RuntimeBuild/results/*-summary.json
             ios/RuntimeBuild/results/peer-*.log
             ios/RuntimeBuild/results/*-failed-attachments
+            ios/RuntimeBuild/results/*-boot.*
           if-no-files-found: ignore
           retention-days: 7
 

@@ -7,10 +7,16 @@ import time
 import uuid
 
 
-def boot(identifier, report, *, timeout=480, command=None):
+# Intel hosted simulators can spend more than eight minutes in first-boot OS
+# migration. App-test deadlines remain separate; only terminal boot success is
+# accepted and every timed-out boot still fails with its original diagnostics.
+MAX_BOOT_SECONDS = 900
+
+
+def boot(identifier, report, *, timeout=MAX_BOOT_SECONDS, command=None):
     identifier = str(uuid.UUID(identifier))
     report = Path(report)
-    if not 0 < timeout <= 480:
+    if not 0 < timeout <= MAX_BOOT_SECONDS:
         raise ValueError('Simulator boot requires a bounded positive deadline')
     arguments = command or ['xcrun', 'simctl', 'bootstatus', identifier, '-b']
     started = time.monotonic()

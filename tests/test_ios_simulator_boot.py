@@ -111,3 +111,10 @@ def test_cleanup_timeout_does_not_start_a_global_reset(monkeypatch):
     monkeypatch.setattr(boot.subprocess, 'run', run)
     assert boot.remove_owned(ID) == {'shutdown': 'timed_out', 'delete': 'timed_out'}
     assert len(calls) == 2 and all(c[-1] == ID for c in calls)
+
+
+@pytest.mark.parametrize('timeout', [0, -1, 901, float('inf'), float('nan')])
+def test_invalid_boot_deadlines_never_launch_a_child(monkeypatch, tmp_path, timeout):
+    monkeypatch.setattr(boot.subprocess, 'Popen', lambda *a, **k: pytest.fail('Unbounded boot started'))
+    with pytest.raises(ValueError, match='bounded positive deadline'):
+        boot.boot(ID, tmp_path/'invalid-deadline.json', timeout=timeout)
