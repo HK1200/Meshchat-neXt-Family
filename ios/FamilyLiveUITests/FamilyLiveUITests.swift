@@ -38,7 +38,15 @@ final class FamilyLiveUITests: XCTestCase {
             let dismissed = XCTNSPredicateExpectation(
                 predicate: NSPredicate(format: "exists == false"), object: enableNotifications
             )
-            XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 10), .completed)
+            let result = XCTWaiter.wait(for: [dismissed], timeout: 10)
+            if result != .completed {
+                for (name, application) in [("Family notification permission", app), ("iOS notification prompt", springboard)] {
+                    let attachment = XCTAttachment(screenshot: application.screenshot())
+                    attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
+                }
+            }
+            XCTAssertEqual(result, .completed,
+                "Family must confirm notification permission. App: \(app.debugDescription) System: \(springboard.debugDescription)")
         }
     }
 
@@ -296,6 +304,10 @@ final class FamilyLiveUITests: XCTestCase {
             XCTAssertEqual(app.launchEnvironment["FAMILY_TEST_PROFILE"], profileID)
             app.launch()
             XCTAssertTrue(app.buttons[contactName].waitForExistence(timeout: 30))
+            // A saved contact can appear before the relaunched runtime has
+            // finished loading its connection/status rows. Use the same ready
+            // condition as initial setup before tapping the shifting home form.
+            XCTAssertTrue(app.staticTexts["Reticulum TCP connected"].waitForExistence(timeout: 25))
             // Enabling now seeds the already-read capture exchange into the
             // notification ledger. Only the fresh nonce challenge below can
             // satisfy the original background notification assertion.
