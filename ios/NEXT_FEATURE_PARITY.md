@@ -1,6 +1,41 @@
 # neXt iOS completion status
 
-## Current qualification — December 3, 2026 (UTC)
+## Current qualification — December 4, 2026 (UTC)
+
+The latest development runtime, source
+`53b579ccbbf2e9af924817f34d0298916650cd0d`, passed **385 actual cases on each
+Apple Silicon simulator**: 371 native cases and all fourteen interface journeys,
+with no failures or skips. Both complete result bundles and their original
+artifact digests were verified. The [successful run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47230047283)
+includes the retained iPhone retry. The separate Intel run failed accessibility
+and app-launch checks; those failures remain retained and are not counted as passes.
+
+The [unsigned device and App Store archive checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47308619012)
+passed on `b0d34d5c533ed09916ae4e097a017c4e5a74ad9e`; its difference from the tested
+runtime is documentation only. Build **557.1 / 0.1.34** supports iPhone and iPad.
+Both original artifact digests verified, and the production archive excludes
+personal profiles, simulator fixtures and developer Web Inspector access.
+It remains unsigned and was not submitted to Apple or installed on the iPad.
+
+Installed neXt **542.1**, regular Family **47.6** and Family Mailbox Test **541.1**
+remain unchanged. The physical preview's twelve signed round trips, file/photo
+exchange and preserved data are recorded below. They do not qualify the newer
+backup controls or fully suspended alerts. Apple enrollment remains on hold.
+
+The coordinated Android/desktop candidate is now unpublished **0.1.38 / code 43**
+with DOMPurify **3.5.0**. The earlier drafts were superseded before publication.
+The completed mutation run and current source CI gates passed. A cold Android
+startup race has been reproduced against the old native code; the repair and
+fresh signed-startup qualification are still being tested. Publication requires
+the corrected exact signed APK to pass its full eight-hour test. The current
+phone soak uses the preceding candidate and is supplemental evidence only.
+Public neXt stays **0.1.34** and Family stays **0.6.33** until release gates pass.
+
+Physical iPhone verification, current-source radio/audio/picker/recovery tests,
+real APNs/PushKit delivery and Apple distribution remain launch gates. A
+successful unsigned archive does not establish App Store readiness.
+
+## Prior qualification — December 3, 2026 (UTC)
 
 The separate physical neXt iPad preview is **542.1 / 0.1.34**, source
 `51a1e06870f57a7c72426e37317d8da3bd50fb11`. Its exact-source

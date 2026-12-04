@@ -1,7 +1,25 @@
 # Public-launch readiness
 
-Last reconciled: December 3, 2026 (UTC). This is the current gate list; older
+Last reconciled: December 4, 2026 (UTC). This is the current gate list; older
 entries in the iOS audits retain historical results and failed attempts.
+
+## December 4 qualification update
+
+Both Apple Silicon simulator suites now passed **371 native and fourteen UI
+cases each**, without skips, on development source `53b579c`. The complete
+original result bundles and artifact digests verified. Both unsigned device and
+App Store archives passed on documentation-only successor `b0d34d5`, producing
+**557.1 / 0.1.34**; their original digests verified too. No new iPad install or
+Apple enrollment has occurred. See the [current iOS audit](../ios/NEXT_FEATURE_PARITY.md).
+The failed Intel runs and earlier device failures remain retained.
+
+neXt's current unpublished candidate is **0.1.38 / code 43**, with DOMPurify
+**3.5.0**. Current source CI, Security, Scorecard, Android, native and Linux jobs
+passed, and the corrected full mutation run passed. The remaining cold Android
+startup race was reproduced against the old native code. Its repair still needs
+fresh signed-build verification and a full eight-hour run of that exact APK.
+The preceding APK's active phone soak cannot qualify the corrected build.
+No new tag, release or public updater feed has been published.
 
 ## Released Android and desktop builds
 
@@ -67,7 +85,7 @@ test install.
 | Wider desktop parity | Nomad client, files, terminal, network diagnostics and rooms have native/runtime tests | Static Nomad page/file hosting passed private protocol and Linux WebKit controls; finish native integration and remaining crawling/platform-specific tools. Menus alone do not prove functionality |
 | Apple distribution | Unsigned device/App Store archives and personal test signing are available | Apple enrollment, distribution signing, TestFlight and submission remain on hold |
 
-## Current Apple verification
+## December 3 physical Apple verification
 
 Regular Family is **47.6**, unchanged. Family Mailbox Test is **541.1 / 0.6.33**.
 Its same-key upgrade preserved seven contacts, thirty messages, identity,
@@ -109,16 +127,17 @@ source. All four ARM/Intel simulator configurations passed the 75-case component
 suite, including committed SQLite snapshots, authenticated encryption, safe
 paths, interrupted restores and old-notification baselines. The new complete
 iPhone suite passed 371 native and fourteen interface cases on `f467968`;
-the iPad passed its 371 native cases but needs the system-alert query repair
-qualified. Device and unsigned App Store archives passed. Actual Files/share
+the iPad's then-pending system-alert query repair has since passed the complete
+385-case suite, as recorded in the December 4 update. Device and unsigned App
+Store archives passed. Actual Files/share
 and restoration on a physical device remain unverified; no owner profile has
 been exported or restored as a test, and installed 542.1 remains unchanged.
 
-The 0.1.36 desktop/Android candidate remains unpublished while the fresh Android
-startup/notification-open issue, corrected full mutation run and physical 9
-upgrade are pending. Its platform builds, artifact signatures/provenance,
-private updater staging, Linux candidate and exact populated emulator upgrades
-passed. Public feeds still offer 0.1.34.
+The earlier 0.1.36 desktop/Android draft was superseded before publication by
+0.1.38 with DOMPurify 3.5.0. Its original platform, provenance, updater and
+populated-upgrade records remain retained. The completed mutation run passed;
+the corrected final Android startup and eight-hour gates remain pending.
+Public feeds still offer 0.1.34.
 
 ## Release procedure
 
