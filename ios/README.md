@@ -119,12 +119,12 @@ To install through internal TestFlight, use an active Apple Developer Program
 team. Register the explicit bundle ID and create its app record in App Store
 Connect. Create an Apple Distribution certificate with an exportable private
 key and an App Store provisioning profile for the same bundle and certificate.
-Create a team App Store Connect API key authorized to upload builds. The
+Enable Push Notifications for the App ID and regenerate an App Store distribution profile containing `aps-environment=production`. Create a team App Store Connect API key authorized to upload builds. The
 account holder should complete Apple's encryption export-compliance answers
 for Family's Reticulum and TLS features in App Store Connect.
 
 Configure a GitHub environment named `ios-beta` restricted to the reviewed
-`feature/family-ios` branch. Add these environment secrets through GitHub's
+`main` branch after Apple enrollment is explicitly approved. Keep the repository variable `APPLE_DISTRIBUTION_ENABLED` unset or false while enrollment is on hold. Add these environment secrets through GitHub's
 settings or CLI.
 
 | Secret | Value |
@@ -136,13 +136,15 @@ settings or CLI.
 | `APPLE_CONNECT_KEY_ID` | App Store Connect API key ID |
 | `APPLE_CONNECT_ISSUER_ID` | App Store Connect issuer ID |
 
-Run the workflow on `feature/family-ios` with `testflight` selected. It
+After enrollment, set `APPLE_DISTRIBUTION_ENABLED=true` and run the workflow on `main` with `testflight` selected. It
 validates the provisioning profile, signs the app and embedded frameworks,
 and uploads an internal-testing-only build to App Store Connect. After
 processing, assign it to an internal tester group and accept the invitation
 in TestFlight on the iPad. Internal TestFlight does not require the iPad's UDID.
 
 [Apple TestFlight guide](https://developer.apple.com/testflight/)
+
+Both unsigned store archive paths now include the production push configuration. This prepares the signing inputs; it does not prove live alerts or enroll an account. Personal Release/device test builds retain their empty default and existing free signing. Apple requires the production environment for [TestFlight and store push notifications](https://developer.apple.com/documentation/bundleresources/entitlements/aps-environment).
 
 Use the **AppStore** build configuration when archiving Family for the App Store. It disables room access and room networking. Local and GitHub builds use Debug or Release and include rooms.
 

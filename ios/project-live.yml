@@ -75,6 +75,8 @@ targets:
       configs:
         AppStore:
           GCC_PREPROCESSOR_DEFINITIONS: "$(inherited) FAMILY_APP_STORE=1"
+          FAMILY_APNS_ENVIRONMENT: production
+          CODE_SIGN_ENTITLEMENTS: FamilyLive/FamilyPush.entitlements
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.meshchat.family.ios.live
         MARKETING_VERSION: 0.6.33

@@ -7,7 +7,14 @@ case "$mode" in simulators|device|inspection-device|appstore) ;; *) exit 2 ;; es
 # macOS ships Bash 3.2: expanding an empty array under nounset fails.
 # Pass an explicit empty build setting for the normal personal-signing case.
 push_settings=("NEXT_APNS_ENVIRONMENT=")
-if [[ -n "${NEXT_APNS_ENVIRONMENT:-}" ]]; then
+# Store/TestFlight builds require production APNs. Personal device builds keep
+# their existing empty default and do not acquire a paid signing requirement.
+if [[ "$mode" == appstore ]]; then
+    if [[ -n "${NEXT_APNS_ENVIRONMENT:-}" && "$NEXT_APNS_ENVIRONMENT" != production ]]; then
+        echo "App Store archives require the production push environment" >&2; exit 2
+    fi
+    push_settings=("NEXT_APNS_ENVIRONMENT=production" "CODE_SIGN_ENTITLEMENTS=AppPush.entitlements")
+elif [[ -n "${NEXT_APNS_ENVIRONMENT:-}" ]]; then
     case "$NEXT_APNS_ENVIRONMENT" in development|production) ;;
         *) echo "NEXT_APNS_ENVIRONMENT must be development or production" >&2; exit 2 ;;
     esac

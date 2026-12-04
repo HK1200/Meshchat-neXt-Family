@@ -36,7 +36,7 @@ def verify(archive):
     assert isinstance(toolchain, str) and re.fullmatch(r'\d{4,6}', toolchain) and int(toolchain) >= 2600, 'App Store archive requires Xcode 26 or later'
     assert sorted(info['UIDeviceFamily']) == [1, 2]
     assert tuple(map(int, info['MinimumOSVersion'].split('.'))) >= (17, 0)
-    assert info.get('NextPushEnvironment', '') == ''
+    assert info.get('NextPushEnvironment') == 'production', 'App Store push environment must be production'
     assert not (app / 'embedded.mobileprovision').exists(), 'Unsigned archive contains a personal profile'
     assert not (app / '_CodeSignature').exists(), 'Unsigned app unexpectedly signed'
     assert {'audio', 'voip', 'location', 'bluetooth-central'} <= set(info['UIBackgroundModes'])
@@ -62,7 +62,7 @@ def verify(archive):
                    for path in app.rglob('*')), 'Test fixture included in production archive'
     return dict(bundle_identifier=BUNDLE, version=info['CFBundleShortVersionString'],
                 build=info['CFBundleVersion'], sdk=sdk, xcode=toolchain, submission_toolchain_verified=True,
-                unsigned=True, personal_profile_absent=True,
+                unsigned=True, production_push_configuration_present=True, live_APNs_delivery_verified=False, personal_profile_absent=True,
                 simulator_fixtures_absent=True, developer_web_inspection_absent=True, iphone_and_ipad=True,
                 privacy_manifest_present=True, native_runtime_and_notices_present=True,
                 executable_sha256=hashlib.file_digest((app / 'NextRuntimeProbe').open('rb'), 'sha256').hexdigest(),

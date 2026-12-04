@@ -55,6 +55,8 @@ if app_id.rsplit(".", 1)[0].split(".", 1)[0] not in prefixes:
     raise SystemExit("Unexpected App ID prefix in the profile.")
 if not any(app_id == f"{prefix}.org.meshchat.family.ios.live" for prefix in prefixes):
     raise SystemExit("The profile must target org.meshchat.family.ios.live.")
+if entitlements.get("aps-environment") != "production":
+    raise SystemExit("The App Store profile must enable production push notifications.")
 if (entitlements.get("get-task-allow") or profile.get("ProvisionedDevices")
         or profile.get("ProvisionsAllDevices")
         or profile["ExpirationDate"] <= datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)):
@@ -83,7 +85,13 @@ PY
              "PROVISIONING_PROFILE_SPECIFIER=$uuid")
 fi
 
-if [[ -n "${FAMILY_APNS_ENVIRONMENT:-}" ]]; then
+if [[ "$mode" != unsigned ]]; then
+    if [[ -n "${FAMILY_APNS_ENVIRONMENT:-}" && "$FAMILY_APNS_ENVIRONMENT" != production ]]; then
+        echo "App Store and TestFlight require production push notifications" >&2; exit 2
+    fi
+    signing+=("CODE_SIGN_ENTITLEMENTS=FamilyLive/FamilyPush.entitlements"
+              "FAMILY_APNS_ENVIRONMENT=production")
+elif [[ -n "${FAMILY_APNS_ENVIRONMENT:-}" ]]; then
     case "$FAMILY_APNS_ENVIRONMENT" in development|production) ;; *) exit 2 ;; esac
     signing+=("CODE_SIGN_ENTITLEMENTS=FamilyLive/FamilyPush.entitlements"
               "FAMILY_APNS_ENVIRONMENT=$FAMILY_APNS_ENVIRONMENT")
@@ -108,6 +116,9 @@ test -s "$app/offline-tiles/index.json"
 test -f "$app/PrivacyInfo.xcprivacy"
 test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = org.meshchat.family.ios.live
 /usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon' "$app/Info.plist" >/dev/null
+if [[ "$mode" != unsigned ]]; then
+    test "$(/usr/libexec/PlistBuddy -c 'Print :FamilyPushEnvironment' "$app/Info.plist")" = production
+fi
 
 if [[ "$mode" == unsigned ]]; then
     packaging="$(mktemp -d "$PWD/RuntimeBuild/device-ipa.XXXXXXXX")"

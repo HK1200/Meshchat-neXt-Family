@@ -18,7 +18,7 @@ def archive(tmp_path):
                 CFBundleVersion='1.1', CFBundleExecutable='NextRuntimeProbe',
                 CFBundleSupportedPlatforms=['iPhoneOS'], UIDeviceFamily=[1, 2],
                 DTSDKName='iphoneos26.2', DTXcode='2620',
-                MinimumOSVersion='17.0', UIBackgroundModes=['audio', 'voip', 'location', 'bluetooth-central'])
+                MinimumOSVersion='17.0', NextPushEnvironment='production', UIBackgroundModes=['audio', 'voip', 'location', 'bluetooth-central'])
     for key in ('NSMicrophoneUsageDescription', 'NSBluetoothAlwaysUsageDescription',
                 'NSLocalNetworkUsageDescription', 'NSCameraUsageDescription',
                 'NSPhotoLibraryUsageDescription', 'NSPhotoLibraryAddUsageDescription',
@@ -60,7 +60,7 @@ def test_rejects_personal_signing_or_fixture_contamination(archive, name):
 
 @pytest.mark.parametrize('key,value', [('CFBundleIdentifier', 'org.meshchat.next.ios.runtimeprobe'),
     ('CFBundleSupportedPlatforms', ['iPhoneSimulator']), ('UIDeviceFamily', [2]),
-    ('NextPushEnvironment', 'development'), ('NSMicrophoneUsageDescription', ''),
+    ('NextPushEnvironment', 'development'), ('NextPushEnvironment', ''), ('NSMicrophoneUsageDescription', ''),
     ('UIBackgroundModes', ['audio']), ('CFBundleVersion', 'stale')])
 def test_rejects_wrong_build_or_missing_native_capability(archive, key, value):
     target = archive[1] / 'Info.plist'
