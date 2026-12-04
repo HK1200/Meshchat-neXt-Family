@@ -38,7 +38,12 @@ private enum NextRuntimeBoot {
         trace("recovery-complete")
         let startupConfiguration: Data?
         if recovered == .none { startupConfiguration = configuration }
-        else { startupConfiguration = try restoredConfiguration(configuration) }
+        else {
+            let fixtureURL = modules.appendingPathComponent("peer.json")
+            let fixture = FileManager.default.fileExists(atPath: fixtureURL.path) ? try Data(contentsOf: fixtureURL) : nil
+            startupConfiguration = try NextRestoredPeerConfiguration.make(
+                original: configuration, defaults: .standard, simulatorFixture: fixture)
+        }
         try NextIdentityRecovery.applyPending(support: directory)
         let ready = directory.appendingPathComponent("next-\(UUID().uuidString).url")
         let config = ready.deletingPathExtension().appendingPathExtension("json")
@@ -100,20 +105,6 @@ private enum NextRuntimeBoot {
         trace("startup-timeout")
         throw URLError(.timedOut)
     }
-    private static func restoredConfiguration(_ original: Data?) throws -> Data {
-        var body = try original.map { try JSONSerialization.jsonObject(with: $0) as? [String: Any] ?? [:] } ?? [:]
-        let defaults = UserDefaults.standard
-        let host = defaults.string(forKey: "tcpHost") ?? "rmap.world"
-        let port = Int(defaults.string(forKey: "tcpPort") ?? "4343") ?? 4343
-        let peers: [NextTCPPeer]
-        if let raw = defaults.string(forKey: "tcpPeers"), !raw.isEmpty {
-            peers = try JSONDecoder().decode([NextTCPPeer].self, from: Data(raw.utf8))
-        } else { peers = NextTCPPeer.initial(host: host, port: port) }
-        body["host"] = host; body["port"] = port
-        body["address"] = defaults.string(forKey: "testAddress") ?? ""
-        body["peers"] = try JSONSerialization.jsonObject(with: Data(NextTCPPeer.encodeSettings(peers).utf8))
-        body["notification_floor"] = defaults.integer(forKey: NextProfileNotificationBaselines.reticulumKey)
-        return try JSONSerialization.data(withJSONObject: body)
-    }
+
 
 }
