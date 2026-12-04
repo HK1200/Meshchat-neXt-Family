@@ -145,7 +145,13 @@ final class ProbeUITests: XCTestCase {
         if !sidebar.exists || !sidebar.isHittable {
             // On a compact phone, Browse reveals the same Locations list.
             let browse = app.tabBars["DOC.browsingModeTabBar"].buttons["Browse"].firstMatch
-            if browse.waitForExistence(timeout: 3) && browse.isHittable { browse.tap() }
+            // DocumentManager first presents an empty sheet on a cold phone.
+            // The retained recording takes over ten seconds to publish Browse;
+            // wait for the real control rather than searching Recents for a root.
+            let browseReady = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "exists == true AND hittable == true"), object: browse
+            )
+            if XCTWaiter.wait(for: [browseReady], timeout: 30) == .completed { browse.tap() }
             else {
                 let navigationBrowse = app.navigationBars.buttons["Browse"].firstMatch
                 if navigationBrowse.exists && navigationBrowse.isHittable { navigationBrowse.tap() }
