@@ -58,6 +58,32 @@ settings belong to this installation. This identity-only file does not contain
 message history, preferences, SIP passwords or radio pairing; it is not a
 complete app backup.
 
+### neXt private app backup (development source)
+
+The bell opens **Message alerts**. Choose **Private app backup** to save the
+messaging identity, contacts, conversations, received files and local app
+settings together. This is separate from the identity-only file above. The
+complete system Files save/import/restore journey is under native qualification;
+use a disposable profile for development checks.
+
+Enter a password of at least twelve characters, confirm it, then choose
+**Create encrypted backup**. In **Private backup**, choose **Save or share
+backup** and use **Save to Files**. Keep both the `.nxtbackup` file and its
+password somewhere private; neXt cannot recover a forgotten backup password.
+The encrypted snapshot supports up to 2 GB, including downloaded maps.
+
+To restore, enter the backup's password and choose **Choose encrypted backup**.
+Browse to the file in Files; a newly saved file may not appear in Recents.
+After import, review the backup date, app version and messaging address. Choose
+**Restore after restart**, then **Prepare restore** in the confirmation. Close
+neXt from the app switcher and reopen it. The original setup is retained on the
+device; **Cancel pending restore** leaves it active.
+
+Restore into the same or a newer neXt version. Saved passwords, push enrollment
+and Bluetooth pairing stay with the device and are not included in the portable
+file. Location sharing stays stopped after restoration. This is a neXt profile
+backup, not an import into Family or a public contact card.
+
 ## First setup and approved contacts
 
 1. Create and confirm a guardian password. A fresh install has no preset password.

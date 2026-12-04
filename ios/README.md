@@ -174,10 +174,13 @@ attachment limits remain as described below.
 
 The renderer remains an opaque sandbox without access to the private API or native bridge. Only its bundled document and public code assets receive the frame/CORS exceptions. Disabling a TCP peer retires its secure service links and stale paths without dropping connections on another peer.
 
-This integration has private host protocol tests. Both simulator UI runs and
-physical browser/export checks are still required; local page hosting and
-crawling are not implemented by this mobile adapter. See
-[NEXT_FEATURE_PARITY.md](NEXT_FEATURE_PARITY.md) for the current qualification.
+This integration has private host protocol tests and complete simulator UI
+qualification recorded in the current audit. Development source also provides
+explicit static page/file hosting with start and stop controls; executable
+pages and automatic crawling remain unsupported on this mobile adapter.
+Physical browser/export gestures, interruptions and long-radio transfers still
+need qualification. See [NEXT_FEATURE_PARITY.md](NEXT_FEATURE_PARITY.md) for
+exact tested sources and the remaining device checks.
 
 ## Native neXt TCP connections
 
