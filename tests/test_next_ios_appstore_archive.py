@@ -24,6 +24,7 @@ def archive(tmp_path):
                 'NSPhotoLibraryUsageDescription', 'NSPhotoLibraryAddUsageDescription',
                 'NSLocationWhenInUseUsageDescription'):
         info[key] = 'Explicitly chosen feature'
+    info['UTExportedTypeDeclarations'] = [dict(UTTypeIdentifier='org.meshchat.next.private-profile-backup', UTTypeConformsTo=['public.data', 'public.content'], UTTypeTagSpecification={'public.filename-extension': ['nxtbackup']})]
     (app / 'Info.plist').write_bytes(plistlib.dumps(info))
     (tmp_path / 'Info.plist').write_bytes(plistlib.dumps(dict(ApplicationProperties=dict(
         ApplicationPath='Applications/NextRuntimeProbe.app', CFBundleIdentifier=module.BUNDLE,
@@ -96,4 +97,18 @@ def test_rejects_older_missing_or_malformed_submission_toolchain(archive, key, v
 def test_rejects_missing_mobile_remote_diagnostics(archive):
     (archive[1] / 'staged/remote_diagnostics.py').unlink()
     with pytest.raises(AssertionError, match='remote_diagnostics'):
+        module.verify(archive[0])
+
+
+@pytest.mark.parametrize('declarations', [[],
+    [dict(UTTypeIdentifier='different.type')],
+    [dict(UTTypeIdentifier='org.meshchat.next.private-profile-backup', UTTypeConformsTo=['public.content'])],
+    [dict(UTTypeIdentifier='org.meshchat.next.private-profile-backup', UTTypeConformsTo=['public.data', 'public.content'], UTTypeTagSpecification={'public.filename-extension': ['wrong']})],
+])
+def test_rejects_backup_archives_that_files_cannot_recognize(archive, declarations):
+    path = archive[1] / 'Info.plist'
+    info = plistlib.loads(path.read_bytes())
+    info['UTExportedTypeDeclarations'] = declarations
+    path.write_bytes(plistlib.dumps(info))
+    with pytest.raises(AssertionError, match='backup'):
         module.verify(archive[0])

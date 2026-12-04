@@ -25,6 +25,13 @@ targets:
         CFBundleShortVersionString: "0.1.34"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: org.meshchat.next.private-profile-backup
+            UTTypeDescription: Meshchat neXt encrypted app backup
+            UTTypeConformsTo: [public.data, public.content]
+            UTTypeTagSpecification:
+              public.filename-extension: [nxtbackup]
+              public.mime-type: application/vnd.meshchat.next.private-profile-backup
         NextPushEnvironment: "$(NEXT_APNS_ENVIRONMENT)"
         NSPhotoLibraryUsageDescription: Choose photos to attach to a message.
         NSPhotoLibraryAddUsageDescription: Save a received photo when you choose Save Image.

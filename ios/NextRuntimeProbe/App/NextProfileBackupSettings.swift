@@ -82,7 +82,7 @@ struct NextProfileBackupSettings: View {
                 ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done typing") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) } }
             }
             .task { do { let value = try store(); pending = try value.pending(); retained = try value.retained() } catch { report(error) } }
-            .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in
+            .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(exportedAs: "org.meshchat.next.private-profile-backup", conformingTo: .data), .data]) { result in
                 switch result { case .success(let url): load(url); case .failure(let problem): report(problem) }
             }
             .sheet(item: $exportItem, onDismiss: { cleanup(exportFolder); exportFolder = nil }) { item in

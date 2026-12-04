@@ -21,6 +21,11 @@ def verify(archive):
     assert info['CFBundleShortVersionString'] == properties['CFBundleShortVersionString'] == '0.1.34'
     assert info['CFBundleVersion'] == properties['CFBundleVersion'] and info['CFBundleVersion']
     assert info['CFBundleExecutable'] == 'NextRuntimeProbe'
+    backup_types = info.get('UTExportedTypeDeclarations', [])
+    backup = [row for row in backup_types if row.get('UTTypeIdentifier') == 'org.meshchat.next.private-profile-backup']
+    assert len(backup) == 1, 'Encrypted backup file type must be declared once'
+    assert {'public.data', 'public.content'} <= set(backup[0].get('UTTypeConformsTo', [])), 'Encrypted backup file type must support Files and sharing'
+    assert backup[0].get('UTTypeTagSpecification', {}).get('public.filename-extension') == ['nxtbackup'], 'Encrypted backup filename extension is missing'
     assert info['CFBundleSupportedPlatforms'] == ['iPhoneOS']
     # Apple's submission minimum effective April 28, 2026. Check the built
     # artifact, not merely the runner image or the app's deployment target.

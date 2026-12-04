@@ -48,6 +48,7 @@ final class ProbeUITests: XCTestCase {
     }
 
     func testPrivateBackupControlsRequireAPasswordAndLeaveIdentityUnchanged() throws {
+        continueAfterFailure = false
         let app = XCUIApplication(); app.launch()
         let address = ownLXMFAddress(in: app)
         XCTAssertTrue(address.waitForExistence(timeout: 120), app.debugDescription)
@@ -108,9 +109,11 @@ final class ProbeUITests: XCTestCase {
         if !choose.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(choose.isHittable && choose.isEnabled); choose.tap()
         openLocalFilesRoot(in: app)
-        let savedFile = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Meshchat-neXt-private")).firstMatch
-        XCTAssertTrue(savedFile.waitForExistence(timeout: 15) && savedFile.isHittable, "Select the actual encrypted archive saved through Files")
+        let savedFile = app.cells.matching(NSPredicate(format: "label BEGINSWITH %@", "Meshchat-neXt-private")).firstMatch
+        XCTAssertTrue(savedFile.waitForExistence(timeout: 15) && savedFile.isEnabled && savedFile.isHittable, "Select the actual encrypted archive saved through Files")
         savedFile.tap()
+        let pickerClosed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: savedFile)
+        XCTAssertEqual(XCTWaiter.wait(for: [pickerClosed], timeout: 20), .completed, "The real saved archive must be accepted by the system picker")
         let restore = app.buttons["next-profile-prepare-restore"]
         XCTAssertTrue(restore.waitForExistence(timeout: 60), "The saved backup must decrypt and validate through the real importer")
         if !restore.isHittable { app.swipeUp(velocity: .slow) }
@@ -141,11 +144,15 @@ final class ProbeUITests: XCTestCase {
         let sidebar = app.cells["DOC.sidebar.item." + label].firstMatch
         if !sidebar.exists || !sidebar.isHittable {
             // On a compact phone, Browse reveals the same Locations list.
-            let browse = app.buttons["Browse"].firstMatch
-            if browse.exists && browse.isHittable { browse.tap() }
+            let browse = app.tabBars["DOC.browsingModeTabBar"].buttons["Browse"].firstMatch
+            if browse.waitForExistence(timeout: 3) && browse.isHittable { browse.tap() }
             else {
-                let parent = app.navigationBars.buttons[label].firstMatch
-                if parent.exists && parent.isHittable { parent.tap(); return }
+                let navigationBrowse = app.navigationBars.buttons["Browse"].firstMatch
+                if navigationBrowse.exists && navigationBrowse.isHittable { navigationBrowse.tap() }
+                else {
+                    let parent = app.navigationBars.buttons[label].firstMatch
+                    if parent.exists && parent.isHittable { parent.tap(); return }
+                }
             }
         }
         let local = fileAction(label, in: app)

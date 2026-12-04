@@ -19,6 +19,11 @@ def inspect(products, reports):
         info = plistlib.loads((app / 'Info.plist').read_bytes())
         if info.get('CFBundleIdentifier') != identifier:
             raise ValueError('Unexpected simulator app identity')
+        if name == 'NextRuntimeProbe':
+            backup = [row for row in info.get('UTExportedTypeDeclarations', [])
+                      if row.get('UTTypeIdentifier') == 'org.meshchat.next.private-profile-backup']
+            if len(backup) != 1 or backup[0].get('UTTypeTagSpecification', {}).get('public.filename-extension') != ['nxtbackup'] or not {'public.data', 'public.content'} <= set(backup[0].get('UTTypeConformsTo', [])):
+                raise ValueError('Actual simulator app is missing its encrypted backup file type')
         subprocess.run(['codesign', '--verify', str(app)], check=True)
         observed = subprocess.check_output(['codesign', '-d', '--entitlements', ':-', str(app)])
         (reports / (name + '-signed-entitlements.plist')).write_bytes(observed)
