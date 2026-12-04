@@ -1,5 +1,6 @@
 import XCTest
 import CoreImage
+import UIKit
 
 final class ProbeUITests: XCTestCase {
     private func ownLXMFAddress(in app: XCUIApplication) -> XCUIElement {
@@ -80,12 +81,75 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["next-profile-backup-ready"].waitForExistence(timeout: 60), app.debugDescription)
         XCTAssertTrue(app.buttons["next-profile-backup-share"].isHittable, app.debugDescription)
         XCTAssertFalse(app.staticTexts["next-profile-error"].exists, app.debugDescription)
+        // Exercise the real system share and document pickers. No test-only
+        // app route or direct write into the running profile bypasses these.
+        app.buttons["next-profile-backup-share"].tap()
+        let saveToFiles = fileAction("Save to Files", in: app)
+        if !saveToFiles.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(saveToFiles.isHittable, "The system share sheet must offer Save to Files")
+        saveToFiles.tap()
+        let saveFile = app.navigationBars.buttons["Save"].firstMatch
+        XCTAssertTrue(saveFile.waitForExistence(timeout: 20), "The system Files save picker must open")
+        if !saveFile.isEnabled {
+            let local = fileAction(UIDevice.current.userInterfaceIdiom == .pad ? "On My iPad" : "On My iPhone", in: app)
+            XCTAssertTrue(local.isHittable, "A local Files destination must be available without iCloud")
+            local.tap()
+            let downloads = app.staticTexts["Downloads"].firstMatch
+            if downloads.exists && downloads.isHittable { downloads.tap() }
+        }
+        XCTAssertTrue(saveFile.isHittable && saveFile.isEnabled, "The encrypted backup must have a writable local destination")
+        saveFile.tap()
+        XCTAssertTrue(app.staticTexts["next-profile-backup-ready"].waitForExistence(timeout: 20), "Saving through Files must return to the private backup")
         app.navigationBars["Private backup"].buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Private app backup"].waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertFalse(app.staticTexts["next-profile-pending"].exists)
+        // Import that actual saved archive and prepare a cold restore.
+        let importPassword = app.secureTextFields["next-profile-password"]
+        if !importPassword.isHittable { app.swipeDown(velocity: .slow) }
+        XCTAssertTrue(importPassword.isHittable)
+        importPassword.tap(); importPassword.typeText("private-profile-test-password")
+        XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10)); keyboardDone.tap()
+        if !choose.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(choose.isHittable && choose.isEnabled); choose.tap()
+        let savedFile = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Meshchat-neXt-private")).firstMatch
+        if !savedFile.waitForExistence(timeout: 15) {
+            let recents = app.tabBars.buttons["Recents"].firstMatch
+            XCTAssertTrue(recents.exists && recents.isHittable, "The Files picker must offer the recently saved archive")
+            recents.tap()
+        }
+        XCTAssertTrue(savedFile.waitForExistence(timeout: 15) && savedFile.isHittable, "Select the actual encrypted archive saved through Files")
+        savedFile.tap()
+        let restore = app.buttons["next-profile-prepare-restore"]
+        XCTAssertTrue(restore.waitForExistence(timeout: 60), "The saved backup must decrypt and validate through the real importer")
+        if !restore.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(restore.isHittable && restore.isEnabled); restore.tap()
+        let confirmationAlert = app.alerts["Restore this app backup?"]
+        XCTAssertTrue(confirmationAlert.waitForExistence(timeout: 10))
+        confirmationAlert.buttons["Prepare restore"].tap()
+        XCTAssertTrue(app.staticTexts["next-profile-pending"].waitForExistence(timeout: 60), "The restore must be staged before restarting")
+        app.terminate(); app.launch()
+        XCTAssertTrue(address.waitForExistence(timeout: 120), "The restored runtime must reopen")
+        XCTAssertEqual(address.label, original, "A full backup restore must retain the Reticulum identity")
+        requireWebInterfaceReady(app)
+        app.buttons["next-message-alerts"].tap()
+        XCTAssertTrue(entry.waitForExistence(timeout: 15)); entry.tap()
+        XCTAssertTrue(app.navigationBars["Private app backup"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.staticTexts["next-profile-pending"].exists, "Cold startup must have consumed the staged restore")
+        let retained = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Review setup saved")).firstMatch
+        if !retained.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(retained.exists, "The original setup must remain available after the actual restore")
+        XCTAssertFalse(app.staticTexts["next-profile-error"].exists)
         app.navigationBars["Private app backup"].buttons["Done"].tap()
         XCTAssertTrue(address.waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertEqual(address.label, original)
+    }
+
+    private func fileAction(_ label: String, in app: XCUIApplication) -> XCUIElement {
+        let button = app.buttons.matching(identifier: label).firstMatch
+        if button.waitForExistence(timeout: 3) { return button }
+        let text = app.staticTexts.matching(identifier: label).firstMatch
+        XCTAssertTrue(text.waitForExistence(timeout: 15), "The system file control must exist: \(label)")
+        return text
     }
 
     private struct EchoFixture: Decodable {
