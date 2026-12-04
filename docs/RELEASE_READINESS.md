@@ -60,7 +60,7 @@ test install.
 | Family Bluetooth messaging | 516.1 passed both radios and owner-confirmed locked-screen banners. 541.1 preserved the profiles and outgoing MeshCore receipt; fresh signed LoRa reception and the native notification ledger passed after isolating radio ownership | Current-source incoming MeshCore and locked/long-idle matrix; physical iPhone. A radio receipt alone does not prove reception on the 9 |
 | Family location | Locked-screen updates and the Stop control passed on the separate iPad app | Current-source expiry/movement and actual map/picker gestures; keep sharing off outside an explicit test |
 | Family calls | Private SIP speech passed both directions with the 9; Reticulum and native call controls have simulator/device evidence | Acoustic level, headset/interruption and locked incoming-call matrix on current source |
-| neXt interface and messages | Signed text, files/photos, history and identity survived actual iPad upgrades/restarts. 542.1 passed 305 actual cases on each simulator and returned normally after twenty minutes in the background | The installed 0.1.34 pin passed cold startup, four private round trips and a twenty-minute return. Finish longer idle, memory-pressure and locked/suspended cases; the instrumented raw-receiver reply stall and original blank-screen attempts remain retained |
+| neXt interface and messages | Signed text, files/photos, history and identity survived actual iPad upgrades/restarts. 542.1 passed 305 actual cases on each simulator and returned normally after twenty minutes in the background | The installed 0.1.34 pin passed cold startup, twelve private signed round trips across eleven outages, file/photo delivery and a twenty-minute return. Finish longer idle, memory-pressure and locked/suspended cases; the instrumented raw-receiver reply stall and original blank-screen attempts remain retained |
 | neXt radios and tools | Native controls and private transport/runtime checks exist | Family's hardware results do not qualify neXt's radio controls. Finish its actual-device radio, picker, interruption and recovery matrix |
 | Suspended alerts | Paired-radio wakeups and mock signed push hints passed separate tests | Real APNs/PushKit, deployed provider, entitlements and suspended-call tests remain; do not promise always-on TCP or SIP availability |
 | Recovery | Encrypted private settings/history/identity backups and staged restore are implemented; 75 component checks passed on all four ARM/Intel simulator configurations | Complete full simulator integration and physical Files/export/restore checks; component coverage does not qualify real picker interaction |
@@ -92,6 +92,17 @@ framework/resource checks. The same-account personal-signing upgrade preserved
 all 259 existing saved files before launch. Cold startup returned a working
 backend and visible conversation, with both Family apps unchanged. These checks
 do not qualify fully suspended notifications or physical iPhone behavior.
+
+The separate iPad preview also passed twelve signed message/reply round trips
+across eleven controlled TCP outages of three, ten and thirty seconds, followed
+by exact file and valid PNG delivery. Each original outgoing hash arrived once.
+This was an authenticated API test with the app running, not a physical Wi-Fi
+switch or locked-screen delivery test. The receiving fixture used the same
+existing reconnect recovery as the application. Earlier bare-SDK receiver
+stalls remain retained; the captured pending reply recovered when that existing
+recovery hook was applied. All original neXt history/attachment fields,
+contacts, identity and peer settings were restored, and both Family apps'
+saved state, identity and preferences remained byte-identical.
 
 Full encrypted-profile backup and cold recovery are integrated in development
 source. All four ARM/Intel simulator configurations passed the 75-case component
