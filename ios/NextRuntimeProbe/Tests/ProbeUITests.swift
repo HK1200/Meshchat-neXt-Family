@@ -526,9 +526,18 @@ final class ProbeUITests: XCTestCase {
             app.typeText(text)
             let typed = web.textViews.matching(NSPredicate(format: "value == %@", text)).firstMatch
             XCTAssertTrue(typed.waitForExistence(timeout: 15), app.debugDescription)
+            // Finish the real keyboard interaction before asking WebKit for
+            // the send target. The failure recording retained the unsent text
+            // after a tap during keyboard/composer layout changes.
+            let keyboardDone = app.toolbars.buttons["Done"].firstMatch
+            if keyboardDone.exists && keyboardDone.isHittable {
+                keyboardDone.tap()
+                XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
+            }
             let send = web.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", "Send", "Send (")).firstMatch
-            XCTAssertTrue(send.waitForExistence(timeout: 10) && send.isEnabled, app.debugDescription)
+            XCTAssertTrue(send.waitForExistence(timeout: 10) && send.isEnabled && send.isHittable, app.debugDescription)
             send.tap()
+            XCTAssertTrue(typed.waitForNonExistence(timeout: 15), "Sending must clear the actual composer before waiting for the signed reply")
             let reply = "Echo: " + text
             XCTAssertTrue(web.staticTexts[reply].waitForExistence(timeout: 105), app.debugDescription)
             return reply
