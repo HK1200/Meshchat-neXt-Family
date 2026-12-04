@@ -24,14 +24,17 @@ enum NextContactPaste {
         return try await Reader().read(provider, timeout: timeout)
     }
 
-    private final class Reader {
+    @MainActor
+    final class Reader {
         var continuation: CheckedContinuation<String, Error>?
+        private var result: Result<String, Error>?
         var provider: NSItemProvider?
         var progress: Progress?
         var deadline: Task<Void, Never>?
 
         func read(_ provider: NSItemProvider, timeout: Duration) async throws -> String {
             try Task.checkCancellation()
+            if let result { return try result.get() }
             let utf8 = provider.hasItemConformingToTypeIdentifier(UTType.utf8PlainText.identifier)
             let strings = provider.canLoadObject(ofClass: NSString.self)
             guard utf8 || strings || provider.canLoadObject(ofClass: NSURL.self) else { throw Failure.unsupported }
@@ -39,8 +42,19 @@ enum NextContactPaste {
             // representation owner alive until completion or cancellation.
             self.provider = provider
             return try await withTaskCancellationHandler {
-                try await withCheckedThrowingContinuation { continuation in
+                try Task.checkCancellation()
+                return try await withCheckedThrowingContinuation { continuation in
+                    // Cancellation can reach the main actor before this
+                    // continuation is installed. Retain and deliver it once.
+                    if let result {
+                        continuation.resume(with: result)
+                        return
+                    }
                     self.continuation = continuation
+                    guard !Task.isCancelled else {
+                        finish(.failure(CancellationError()))
+                        return
+                    }
                     deadline = Task { [weak self] in
                         do { try await Task.sleep(for: timeout) } catch { return }
                         self?.finish(.failure(Failure.timedOut))
@@ -85,12 +99,14 @@ enum NextContactPaste {
         }
 
         func finish(_ result: Result<String, Error>) {
-            guard let pending = continuation else { return }
+            guard self.result == nil else { return }
+            self.result = result
+            let pending = continuation
             continuation = nil
             deadline?.cancel(); deadline = nil
             progress?.cancel(); progress = nil
             provider = nil
-            pending.resume(with: result)
+            pending?.resume(with: result)
         }
     }
 }

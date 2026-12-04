@@ -95,4 +95,31 @@ final class ContactPasteTests: XCTestCase {
         do { _ = try await task.value; XCTFail("Canceled paste completed") }
         catch { XCTAssertTrue(error is CancellationError) }
     }
+
+    func testCancellationBeforeContinuationRegistrationIsRetained() async {
+        let reader = NextContactPaste.Reader()
+        let provider = NSItemProvider()
+        provider.registerDataRepresentation(forTypeIdentifier: UTType.utf8PlainText.identifier, visibility: .all) { _ in
+            XCTFail("An already canceled read requested the provider")
+            return Progress(totalUnitCount: 1)
+        }
+        reader.finish(.failure(CancellationError()))
+        do {
+            _ = try await reader.read(provider, timeout: .milliseconds(20))
+            XCTFail("Early cancellation was lost")
+        } catch { XCTAssertTrue(error is CancellationError) }
+    }
+
+    func testLateProviderResultCannotReplaceEarlyCancellation() async {
+        let reader = NextContactPaste.Reader()
+        let code = "lxmf://" + String(repeating: "d", count: 32)
+        let provider = NSItemProvider(object: code as NSString)
+        reader.finish(.failure(CancellationError()))
+        reader.received("lxmf://" + String(repeating: "e", count: 32), failed: false)
+        do {
+            _ = try await reader.read(provider, timeout: .milliseconds(20))
+            XCTFail("A late result replaced cancellation")
+        } catch { XCTAssertTrue(error is CancellationError) }
+    }
+
 }
