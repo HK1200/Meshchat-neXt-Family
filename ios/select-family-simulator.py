@@ -30,7 +30,11 @@ def select(inventory, family, *, store=False, phone_class='large'):
                     suffix = ' Pro Max' if phone_class == 'large' else ' Pro'
                     if re.fullmatch(r'iPhone (?:1[5-9]|2[0-9])' + suffix, name) is None:
                         continue
-            identifier = str(uuid.UUID(device['udid']))
+            identifier = device['udid']
+            # simctl accepts normalized UUIDs, but Xcode destination matching
+            # requires the exact identifier spelling in the SDK inventory.
+            if str(uuid.UUID(identifier)) != identifier.lower():
+                raise ValueError('Expected the canonical installed simulator identifier')
             candidates.append((version, name, identifier, runtime))
     if not candidates:
         raise ValueError('No compatible installed simulator for the requested display class')

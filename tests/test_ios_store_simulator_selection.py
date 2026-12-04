@@ -52,3 +52,10 @@ def test_non_simulator_unavailable_or_unsupported_inputs_cannot_be_selected(chan
     else:
         for d in devices: d['udid'] = '00008020-real-device-shaped'
     with pytest.raises(ValueError): module.select(value, 'iPhone', store=True)
+
+
+def test_preserves_the_exact_simctl_destination_identifier_including_case():
+    value = inventory()
+    expected = '53F06185-FD9D-4901-B900-E241B9D45EB6'
+    value['devices']['com.apple.CoreSimulator.SimRuntime.iOS-26-5'][1]['udid'] = expected
+    assert module.select(value, 'iPhone', store=True)['simulator'] == expected
