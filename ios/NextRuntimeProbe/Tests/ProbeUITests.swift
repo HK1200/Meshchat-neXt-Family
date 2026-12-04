@@ -240,9 +240,11 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Already saved as Simulator Echo"].exists, app.debugDescription)
         XCTAssertFalse(app.buttons["next-contact-import-save"].exists)
         XCTAssertFalse(XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch.exists)
-        app.navigationBars["Add Reticulum contact"].buttons["Cancel"].tap()
+        let importBar = app.navigationBars["Add Reticulum contact"]
+        tapSettledButton(importBar.buttons["Cancel"], in: importBar, app: app, native: true)
         XCTAssertTrue(app.collectionViews["next-contact-import-form"].waitForNonExistence(timeout: 15), app.debugDescription)
-        app.navigationBars["My contact QR"].buttons["Done"].tap()
+        let qrBar = app.navigationBars["My contact QR"]
+        tapSettledButton(qrBar.buttons["Done"], in: qrBar, app: app, native: true)
         XCTAssertTrue(app.navigationBars["My contact QR"].waitForNonExistence(timeout: 15), app.debugDescription)
         XCTAssertEqual(ownLXMFAddress(in: app).label, own)
     }

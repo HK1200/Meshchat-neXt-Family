@@ -31,13 +31,19 @@ final class SIPRegistrationTests: XCTestCase {
         XCTAssertEqual(service.perform(["op": "start", "session": id, "user": account.user,
             "host": account.host, "port": account.port, "password": account.password])["ok"] as? Bool, true)
         var registered = false
+        // Keep only bounded state names/codes in a failed private-fixture
+        // assertion; never expose its account, password, peer or packet body.
+        var states: [String] = []
         for _ in 0..<150 {
             let events = service.perform(["op": "poll", "session": id])["events"] as? [[String: Any]] ?? []
+            states = Array((states + events.map {
+                "\($0["state"] as? String ?? "unknown"):\($0["code"] as? Int ?? 0)"
+            }).suffix(24))
             if events.contains(where: { $0["state"] as? String == "registered" }) { registered = true; break }
             if events.contains(where: { ["engine_failed", "stopped"].contains($0["state"] as? String ?? "") }) { break }
             try await Task.sleep(for: .milliseconds(100))
         }
-        XCTAssertTrue(registered, "The app adapter did not authenticate with the private registrar")
+        XCTAssertTrue(registered, "The app adapter did not authenticate with the private registrar; states=" + states.joined(separator: ","))
         _ = service.perform(["op": "close", "session": id])
         var closed = false
         for _ in 0..<60 {
