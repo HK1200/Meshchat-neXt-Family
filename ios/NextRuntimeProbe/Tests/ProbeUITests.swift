@@ -90,13 +90,9 @@ final class ProbeUITests: XCTestCase {
         saveToFiles.tap()
         let saveFile = app.navigationBars.buttons["Save"].firstMatch
         XCTAssertTrue(saveFile.waitForExistence(timeout: 20), "The system Files save picker must open")
-        if !saveFile.isEnabled {
-            let local = fileAction(UIDevice.current.userInterfaceIdiom == .pad ? "On My iPad" : "On My iPhone", in: app)
-            XCTAssertTrue(local.isHittable, "A local Files destination must be available without iCloud")
-            local.tap()
-            let downloads = app.staticTexts["Downloads"].firstMatch
-            if downloads.exists && downloads.isHittable { downloads.tap() }
-        }
+        // Choose the same visible local root for export and import. Files'
+        // Recents contains opened documents, not every newly saved archive.
+        openLocalFilesRoot(in: app)
         XCTAssertTrue(saveFile.isHittable && saveFile.isEnabled, "The encrypted backup must have a writable local destination")
         saveFile.tap()
         XCTAssertTrue(app.staticTexts["next-profile-backup-ready"].waitForExistence(timeout: 20), "Saving through Files must return to the private backup")
@@ -111,12 +107,8 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10)); keyboardDone.tap()
         if !choose.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(choose.isHittable && choose.isEnabled); choose.tap()
+        openLocalFilesRoot(in: app)
         let savedFile = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Meshchat-neXt-private")).firstMatch
-        if !savedFile.waitForExistence(timeout: 15) {
-            let recents = app.tabBars.buttons["Recents"].firstMatch
-            XCTAssertTrue(recents.exists && recents.isHittable, "The Files picker must offer the recently saved archive")
-            recents.tap()
-        }
         XCTAssertTrue(savedFile.waitForExistence(timeout: 15) && savedFile.isHittable, "Select the actual encrypted archive saved through Files")
         savedFile.tap()
         let restore = app.buttons["next-profile-prepare-restore"]
@@ -144,7 +136,26 @@ final class ProbeUITests: XCTestCase {
         XCTAssertEqual(address.label, original)
     }
 
+    private func openLocalFilesRoot(in app: XCUIApplication) {
+        let label = UIDevice.current.userInterfaceIdiom == .pad ? "On My iPad" : "On My iPhone"
+        let sidebar = app.cells["DOC.sidebar.item." + label].firstMatch
+        if !sidebar.exists || !sidebar.isHittable {
+            // On a compact phone, Browse reveals the same Locations list.
+            let browse = app.buttons["Browse"].firstMatch
+            if browse.exists && browse.isHittable { browse.tap() }
+            else {
+                let parent = app.navigationBars.buttons[label].firstMatch
+                if parent.exists && parent.isHittable { parent.tap(); return }
+            }
+        }
+        let local = fileAction(label, in: app)
+        XCTAssertTrue(local.isHittable, "The system Files picker must offer a local destination without iCloud: \(label)")
+        local.tap()
+    }
+
     private func fileAction(_ label: String, in app: XCUIApplication) -> XCUIElement {
+        let cell = app.cells.matching(NSPredicate(format: "label == %@ OR identifier == %@", label, "DOC.sidebar.item." + label)).firstMatch
+        if cell.exists && cell.isHittable { return cell }
         let button = app.buttons.matching(identifier: label).firstMatch
         if button.waitForExistence(timeout: 3) { return button }
         let text = app.staticTexts.matching(identifier: label).firstMatch
