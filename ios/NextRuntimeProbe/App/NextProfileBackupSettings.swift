@@ -24,77 +24,93 @@ struct NextProfileBackupSettings: View {
     private var validPassword: Bool { password.count >= 12 && password.utf8.count <= 1024 }
     var body: some View {
         NavigationStack {
-            Form {
-                Section("Private app backup") {
-                    Text("Save your Reticulum identity, contacts, conversations, received files and app settings in one encrypted file.")
-                    Text("Saved passwords, push enrollment and Bluetooth pairing stay on this device. Location sharing stays stopped after a restore. Backups support up to 2 GB, including downloaded maps.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-                Section("Backup password") {
-                    if visible { TextField("At least 12 characters", text: $password).accessibilityIdentifier("next-profile-password") }
-                    else { SecureField("At least 12 characters", text: $password).accessibilityIdentifier("next-profile-password") }
-                    Toggle("Show password", isOn: $visible)
-                    Text("Keep this password. neXt cannot recover a forgotten backup password.").font(.footnote).foregroundStyle(.secondary)
-                }.textInputAutocapitalization(.never).autocorrectionDisabled()
-                Section("Save a backup") {
-                    SecureField("Confirm backup password", text: $confirmation).textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityIdentifier("next-profile-confirm-password")
-                    Button("Create encrypted backup", action: export)
-                        .disabled(busy || !validPassword || confirmation != password)
-                        .accessibilityIdentifier("next-profile-export")
-                }
-                Section("Restore a backup") {
-                    Button("Choose encrypted backup") { importing = true }
-                        .disabled(busy || !validPassword || pending != nil)
-                        .accessibilityIdentifier("next-profile-import")
-                    if let candidate {
-                        Text("Backup from \(candidate.manifest.created.formatted(date: .abbreviated, time: .shortened)) · neXt \(candidate.manifest.appVersion)")
-                        Text(candidateAddress).font(.caption.monospaced()).textSelection(.enabled)
-                        Button("Restore after restart") { confirmRestore = true }
-                            .disabled(busy).accessibilityIdentifier("next-profile-prepare-restore")
-                        Button("Discard selected backup", role: .destructive) { discardCandidate() }.disabled(busy)
+            ScrollViewReader { reader in
+                Form {
+                    Section("Private app backup") {
+                        Text("Save your Reticulum identity, contacts, conversations, received files and app settings in one encrypted file.")
+                        Text("Saved passwords, push enrollment and Bluetooth pairing stay on this device. Location sharing stays stopped after a restore. Backups support up to 2 GB, including downloaded maps.")
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
-                    if pending != nil {
-                        Text("Restore prepared. Close neXt from the app switcher, then reopen it. Your current setup is retained on this device.")
-                            .accessibilityIdentifier("next-profile-pending")
-                        Button("Cancel pending restore") {
-                            do { try store().cancel(); pending = nil; notice = "Restore canceled. Your current setup is unchanged." }
-                            catch { report(error) }
-                        }.disabled(busy).accessibilityIdentifier("next-profile-cancel")
+                    Section("Backup password") {
+                        if visible { TextField("At least 12 characters", text: $password).accessibilityIdentifier("next-profile-password") }
+                        else { SecureField("At least 12 characters", text: $password).accessibilityIdentifier("next-profile-password") }
+                        Toggle("Show password", isOn: $visible)
+                        Text("Keep this password. neXt cannot recover a forgotten backup password.").font(.footnote).foregroundStyle(.secondary)
+                    }.textInputAutocapitalization(.never).autocorrectionDisabled()
+                    Section("Save a backup") {
+                        SecureField("Confirm backup password", text: $confirmation).textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityIdentifier("next-profile-confirm-password")
+                        Button("Create encrypted backup", action: export)
+                            .disabled(busy || !validPassword || confirmation != password)
+                            .accessibilityIdentifier("next-profile-export")
                     }
-                }
-                if !retained.isEmpty {
-                    Section("Previous setups kept on this device") {
-                        Text("Restoring makes a new copy. The saved setup remains available afterward.").font(.footnote).foregroundStyle(.secondary)
-                        ForEach(retained) { previous in
-                            Button("Review setup saved \(previous.saved.formatted(date: .abbreviated, time: .shortened))") { loadRetained(previous.id) }
-                                .disabled(busy || pending != nil)
+                    Section("Restore a backup") {
+                        Button("Choose encrypted backup") { importing = true }
+                            .disabled(busy || !validPassword || pending != nil)
+                            .accessibilityIdentifier("next-profile-import")
+                        if let candidate {
+                            Text("Backup from \(candidate.manifest.created.formatted(date: .abbreviated, time: .shortened)) · neXt \(candidate.manifest.appVersion)")
+                            Text(candidateAddress).font(.caption.monospaced()).textSelection(.enabled)
+                            Button("Restore after restart") { confirmRestore = true }
+                                .disabled(busy).accessibilityIdentifier("next-profile-prepare-restore")
+                            Button("Discard selected backup", role: .destructive) { discardCandidate() }.disabled(busy)
+                        }
+                        if pending != nil {
+                            Text("Restore prepared. Close neXt from the app switcher, then reopen it. Your current setup is retained on this device.")
+                                .accessibilityIdentifier("next-profile-pending")
+                            Button("Cancel pending restore") {
+                                do { try store().cancel(); pending = nil; notice = "Restore canceled. Your current setup is unchanged." }
+                                catch { report(error) }
+                            }.disabled(busy).accessibilityIdentifier("next-profile-cancel")
+                        }
+                    }.id("next-profile-restore-review")
+                    if !retained.isEmpty {
+                        Section("Previous setups kept on this device") {
+                            Text("Restoring makes a new copy. The saved setup remains available afterward.").font(.footnote).foregroundStyle(.secondary)
+                            ForEach(retained) { previous in
+                                Button("Review setup saved \(previous.saved.formatted(date: .abbreviated, time: .shortened))") { loadRetained(previous.id) }
+                                    .disabled(busy || pending != nil)
+                            }
                         }
                     }
+                    if busy { Section { ProgressView("Preparing private backup…"); Button("Cancel") { work?.cancel() } } }
+                    if !notice.isEmpty { Section { Text(notice).accessibilityIdentifier("next-profile-notice") } }
+                    if !error.isEmpty { Section { Text(error).foregroundStyle(.red).accessibilityIdentifier("next-profile-error") }.id("next-profile-error") }
                 }
-                if busy { Section { ProgressView("Preparing private backup…"); Button("Cancel") { work?.cancel() } } }
-                if !notice.isEmpty { Section { Text(notice).accessibilityIdentifier("next-profile-notice") } }
-                if !error.isEmpty { Section { Text(error).foregroundStyle(.red).accessibilityIdentifier("next-profile-error") } }
+                .navigationTitle("Private app backup")
+                .accessibilityIdentifier("next-profile-backup-form")
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.disabled(busy) }
+                    ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done typing") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) } }
+                }
+                .task { do { let value = try store(); pending = try value.pending(); retained = try value.retained() } catch { report(error) } }
+                .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(exportedAs: "org.meshchat.next.private-profile-backup", conformingTo: .data), .data]) { result in
+                    switch result { case .success(let url): load(url); case .failure(let problem): report(problem) }
+                }
+                .sheet(item: $exportItem, onDismiss: { cleanup(exportFolder); exportFolder = nil }) { item in
+                    NextProfileBackupShare(file: item.file)
+                }
+                .alert("Restore this app backup?", isPresented: $confirmRestore) {
+                    Button("Prepare restore", role: .destructive, action: stage)
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("This replaces neXt’s current identity, conversations and settings after a full restart. The original setup is retained on this device. Only restore a backup you trust.")
+                }
+                .onDisappear { work?.cancel(); discardCandidate(); cleanup(exportFolder) }
+                .task(id: candidateAddress) {
+                    guard !candidateAddress.isEmpty else { return }
+                    // A selected archive adds its review rows to the lazy Form.
+                    // Reveal that explicit confirmation after the next layout turn.
+                    await Task.yield()
+                    guard !Task.isCancelled, !candidateAddress.isEmpty else { return }
+                    withAnimation { reader.scrollTo("next-profile-restore-review", anchor: .top) }
+                }
+                .task(id: error) {
+                    guard !error.isEmpty else { return }
+                    await Task.yield()
+                    guard !Task.isCancelled, !error.isEmpty else { return }
+                    withAnimation { reader.scrollTo("next-profile-error", anchor: .center) }
+                }
             }
-            .navigationTitle("Private app backup")
-            .accessibilityIdentifier("next-profile-backup-form")
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.disabled(busy) }
-                ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done typing") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) } }
-            }
-            .task { do { let value = try store(); pending = try value.pending(); retained = try value.retained() } catch { report(error) } }
-            .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(exportedAs: "org.meshchat.next.private-profile-backup", conformingTo: .data), .data]) { result in
-                switch result { case .success(let url): load(url); case .failure(let problem): report(problem) }
-            }
-            .sheet(item: $exportItem, onDismiss: { cleanup(exportFolder); exportFolder = nil }) { item in
-                NextProfileBackupShare(file: item.file)
-            }
-            .alert("Restore this app backup?", isPresented: $confirmRestore) {
-                Button("Prepare restore", role: .destructive, action: stage)
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("This replaces neXt’s current identity, conversations and settings after a full restart. The original setup is retained on this device. Only restore a backup you trust.")
-            }
-            .onDisappear { work?.cancel(); discardCandidate(); cleanup(exportFolder) }
         }
     }
     private func store() throws -> NextProfileRecovery {
