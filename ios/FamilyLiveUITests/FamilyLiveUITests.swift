@@ -12,11 +12,17 @@ final class FamilyLiveUITests: XCTestCase {
         let captureReply: String?
     }
 
-    private enum Journey: Equatable { case messages, callRoute, voiceAndMaps }
+    private enum Journey: Equatable { case messages, callRoute, voiceAndMaps, listing }
 
     func testGuardianApprovedMessageRoundTrip() throws {
         try exerciseGuardianJourney(.messages)
     }
+
+    #if FAMILY_STORE_SCREENSHOTS
+    func testStoreListingScreenshots() throws {
+        try exerciseGuardianJourney(.listing)
+    }
+    #endif
 
     #if !FAMILY_STORE_SCREENSHOTS
     func testGuardianVerifiedRecipientCallRoute() throws {
@@ -65,16 +71,13 @@ final class FamilyLiveUITests: XCTestCase {
         app.launchEnvironment["FAMILY_TEST_HOST"] = peer.host
         app.launchEnvironment["FAMILY_TEST_PORT"] = String(peer.port)
         let localTest = peer.host == "127.0.0.1"
-        if localTest && journey == .messages {
-            #if FAMILY_STORE_SCREENSHOTS
-            // Capture the ordinary foreground UI before enabling diagnostic
-            // labels. The complete background/reconnect proof still runs below.
-            app.launchEnvironment["FAMILY_TEST_NOTIFICATIONS"] = "0"
-            app.launchEnvironment["FAMILY_TEST_RECONNECT"] = "0"
-            #else
-            app.launchEnvironment["FAMILY_TEST_NOTIFICATIONS"] = "1"
-            app.launchEnvironment["FAMILY_TEST_RECONNECT"] = "1"
-            #endif
+        if localTest && (journey == .messages || journey == .listing) {
+            // The listing case has its own fresh profile and no diagnostic
+            // labels. The original messaging case keeps every background,
+            // notification and reconnect assertion within its own deadline.
+            let diagnostic = journey == .messages ? "1" : "0"
+            app.launchEnvironment["FAMILY_TEST_NOTIFICATIONS"] = diagnostic
+            app.launchEnvironment["FAMILY_TEST_RECONNECT"] = diagnostic
         }
         app.launch()
         defer { app.terminate() }
@@ -268,51 +271,32 @@ final class FamilyLiveUITests: XCTestCase {
         #else
         XCTAssertTrue(app.staticTexts["relay-chat-ready"].waitForExistence(timeout: 15))
         #endif
-        #if !FAMILY_STORE_SCREENSHOTS
         if localTest && journey == .messages { enableMessageNotifications(in: app) }
-        #endif
         let contact = app.buttons[contactName]
         XCTAssertTrue(contact.waitForExistence(timeout: 10))
         #if FAMILY_STORE_SCREENSHOTS
-        captureListingScreen(app, named: "01-approved-contacts")
+        if journey == .listing { captureListingScreen(app, named: "01-approved-contacts") }
         #endif
         if journey != .voiceAndMaps {
             contact.tap()
             #if FAMILY_STORE_SCREENSHOTS
-            let captureMessage = try XCTUnwrap(peer.captureMessage)
-            let captureReply = try XCTUnwrap(peer.captureReply)
-            fill(app.textFields["message-draft"], captureMessage, in: app)
-            finishTyping("finish-message-entry", in: app)
-            let captureSend = app.buttons["Send"]
-            reveal(captureSend, in: app.collectionViews["private-conversation-form"], app: app)
-            XCTAssertTrue(captureSend.isEnabled)
-            captureSend.tap()
-            XCTAssertTrue(app.staticTexts[captureReply].waitForExistence(timeout: 90))
-            XCTAssertTrue(app.staticTexts["Delivered"].waitForExistence(timeout: 15))
-            XCTAssertFalse(app.keyboards.firstMatch.exists)
-            XCTAssertFalse(app.staticTexts["Message notification delivered"].exists)
-            XCTAssertFalse(app.staticTexts["Native inbox signal received"].exists)
-            let banner = XCUIApplication(bundleIdentifier: "com.apple.springboard").staticTexts["New Family message"]
-            XCTAssertFalse(banner.exists)
-            captureListingScreen(app, named: "02-approved-conversation")
-            // Reopen the same saved profile with diagnostics enabled. Every
-            // original signed-message, notification, reconnect and restart
-            // assertion runs after capture, unchanged.
-            app.terminate()
-            app.launchEnvironment["FAMILY_TEST_NOTIFICATIONS"] = "1"
-            app.launchEnvironment["FAMILY_TEST_RECONNECT"] = "1"
-            XCTAssertEqual(app.launchEnvironment["FAMILY_TEST_PROFILE"], profileID)
-            app.launch()
-            XCTAssertTrue(app.buttons[contactName].waitForExistence(timeout: 30))
-            // A saved contact can appear before the relaunched runtime has
-            // finished loading its connection/status rows. Use the same ready
-            // condition as initial setup before tapping the shifting home form.
-            XCTAssertTrue(app.staticTexts["Reticulum TCP connected"].waitForExistence(timeout: 25))
-            // Enabling now seeds the already-read capture exchange into the
-            // notification ledger. Only the fresh nonce challenge below can
-            // satisfy the original background notification assertion.
-            enableMessageNotifications(in: app)
-            app.buttons[contactName].tap()
+            if journey == .listing {
+                let captureMessage = try XCTUnwrap(peer.captureMessage)
+                let captureReply = try XCTUnwrap(peer.captureReply)
+                fill(app.textFields["message-draft"], captureMessage, in: app)
+                finishTyping("finish-message-entry", in: app)
+                let captureSend = app.buttons["Send"]
+                reveal(captureSend, in: app.collectionViews["private-conversation-form"], app: app)
+                XCTAssertTrue(captureSend.isEnabled)
+                captureSend.tap()
+                XCTAssertTrue(app.staticTexts[captureReply].waitForExistence(timeout: 90))
+                XCTAssertTrue(app.staticTexts["Delivered"].waitForExistence(timeout: 15))
+                XCTAssertFalse(app.keyboards.firstMatch.exists)
+                XCTAssertFalse(app.staticTexts["Message notification delivered"].exists)
+                XCTAssertFalse(app.staticTexts["Native inbox signal received"].exists)
+                captureListingScreen(app, named: "02-approved-conversation")
+                return
+            }
             #endif
             fill(app.textFields["message-draft"], peer.message, in: app)
             finishTyping("finish-message-entry", in: app)
@@ -596,6 +580,12 @@ final class FamilyLiveUITests: XCTestCase {
     }
     #if FAMILY_STORE_SCREENSHOTS
     private func captureListingScreen(_ app: XCUIApplication, named name: String) {
+        // The ordinary message case may already have granted notifications.
+        // Let any real foreground banner expire; never revoke its permission
+        // or replace a native screenshot to make a listing image look clean.
+        let banner = XCUIApplication(bundleIdentifier: "com.apple.springboard").staticTexts["New Family message"]
+        XCTAssertTrue(banner.waitForNonExistence(timeout: 15))
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "family-store-\(name)"
         attachment.lifetime = .keepAlways
