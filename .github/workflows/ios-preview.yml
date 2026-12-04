@@ -40,6 +40,11 @@ on:
         description: Test the Meshchat neXt Messages interface on iPhone and iPad
         type: boolean
         default: false
+      next_simulator:
+        description: Select one neXt simulator for a retry, or both for full qualification
+        type: choice
+        options: [both, iPhone, iPad]
+        default: both
       store_screenshots:
         description: Capture Store-edition screenshots using disposable local test contacts
         type: boolean
@@ -196,7 +201,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [iPhone, iPad]
+        device: ${{ fromJSON(inputs.next_simulator == 'iPhone' && '["iPhone"]' || inputs.next_simulator == 'iPad' && '["iPad"]' || '["iPhone", "iPad"]') }}
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
         with:
