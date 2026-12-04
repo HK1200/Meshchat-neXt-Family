@@ -289,9 +289,10 @@ jobs:
   store-screenshots:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.store_screenshots }}
     runs-on: ${{ inputs.macos_runner || 'macos-26' }}
-    # Cold Intel compilation used 26–31 minutes before either UI journey.
-    # Retain the full native/UI checks and leave time to export real captures.
-    timeout-minutes: 60
+    # Cold Intel compilation used 26–31 minutes before the bounded UI journeys.
+    # Keep the complete native/UI suite and its per-case deadlines; reserve time
+    # for Xcode finalization and actual screenshot/result export after testing.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
