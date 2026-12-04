@@ -13,22 +13,53 @@ and app-launch checks; those failures remain retained and are not counted as pas
 The [unsigned device and App Store archive checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47308619012)
 passed on `b0d34d5c533ed09916ae4e097a017c4e5a74ad9e`; its difference from the tested
 runtime is documentation only. Build **557.1 / 0.1.34** supports iPhone and iPad.
-Both original artifact digests verified, and the production archive excludes
-personal profiles, simulator fixtures and developer Web Inspector access.
-It remains unsigned and was not submitted to Apple or installed on the iPad.
+Both original artifact digests verified. The production archive remains unsigned
+and was not submitted to Apple; it excludes personal profiles, simulator fixtures
+and developer Web Inspector access.
 
-Installed neXt **542.1**, regular Family **47.6** and Family Mailbox Test **541.1**
-remain unchanged. The physical preview's twelve signed round trips, file/photo
-exchange and preserved data are recorded below. They do not qualify the newer
-backup controls or fully suspended alerts. Apple enrollment remains on hold.
+The separately signed neXt **557.1** was installed over **542.1** on the actual
+iPad using the same existing personal signing key and valid profile. All **136
+saved files** were byte-identical before first launch; thirteen messages, two
+contacts, identity, preferences and four TCP peers survived. Cold-start screenshots
+at fifteen and ninety seconds showed the conversation and readable composer.
+A twenty-minute background return also preserved that data and rendered normally.
+Regular Family **47.6** and Family Mailbox Test **541.1** retained byte-identical
+saved data, identity and preferences. The test returned to Family Mailbox Test.
+These are awake and background-return checks, not suspended delivery qualification.
+Apple enrollment remains on hold.
 
-The coordinated Android/desktop candidate is now unpublished **0.1.38 / code 43**
-with DOMPurify **3.5.0**. The earlier drafts were superseded before publication.
-The completed mutation run and current source CI gates passed. A cold Android
-startup race has been reproduced against the old native code; the repair and
-fresh signed-startup qualification are still being tested. Publication requires
-the corrected exact signed APK to pass its full eight-hour test. The current
-phone soak uses the preceding candidate and is supplemental evidence only.
+Development source `06250e0` adds an actual Files save/import/cold-restore journey
+to the existing backup UI test. The first iPhone run passed all 371 native tests
+and contact import, then stopped at the earlier conversation-deletion journey:
+its fresh draft remained unsent after the recorded tap. The original result bundle
+and recording are retained; the backup picker journey has not yet qualified.
+A test-only follow-up finishes the visible keyboard interaction and asserts that
+the actual composer clears before requiring the signed reply. The iPad run and
+native verification of that follow-up remain pending. No assertion is removed,
+and no owner profile has been exported or restored as a test.
+
+The coordinated Android/desktop candidate is **0.1.38 / code 43**, tag
+`v0.1.38` at `b492884`, with DOMPurify **3.5.0**. The
+[unpublished platform build](https://github.com/HK1200/Meshchat-neXt/actions/runs/47331486665)
+passed all package and signed-provenance jobs, with both publishing jobs skipped.
+The official CI-signed APK has SHA-256
+`ceacfec791e23a0fb1425fe63835039dbca688e05dfcc0e3d57a4a63f5ce4f9c`.
+All 330 first-party compiled modules match the tagged source; all 464 native
+payloads, the existing signing key, actual DOMPurify code and notice verified.
+The native startup regression passed on Android API 30 with a supported WebView
+and API 36. The matching Play APK/bundle retains the same key, all 400 packaged
+Python modules are semantically identical, and app resources and native payloads
+match the GitHub runtime.
+
+The exact official APK's eight-hour screen-off private Relay Chat run began
+**December 4 at 12:35 UTC**; its earliest finish is **20:35 UTC**. This verifies
+both directions, saved login and each incoming native notification, with four
+private hub restarts. It does not qualify radios, public peers, Wi-Fi switching
+or forced Doze. Earlier local APK soaks were stopped and restored; they are not
+eight-hour passes. Final visible phone startup, actual notification tap, fresh
+signed-build checks, populated upgrades and public updater/package verification
+remain required before publication. The main CI documentation-mirror mismatch
+was repaired separately without moving the immutable tag or rebuilding the APK.
 Public neXt stays **0.1.34** and Family stays **0.6.33** until release gates pass.
 
 Physical iPhone verification, current-source radio/audio/picker/recovery tests,

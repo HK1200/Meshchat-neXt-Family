@@ -5,21 +5,31 @@ entries in the iOS audits retain historical results and failed attempts.
 
 ## December 4 qualification update
 
-Both Apple Silicon simulator suites now passed **371 native and fourteen UI
-cases each**, without skips, on development source `53b579c`. The complete
-original result bundles and artifact digests verified. Both unsigned device and
+Both Apple Silicon simulator suites passed **371 native and fourteen UI cases
+each**, without skips, on runtime source `53b579c`. Both unsigned device and
 App Store archives passed on documentation-only successor `b0d34d5`, producing
-**557.1 / 0.1.34**; their original digests verified too. No new iPad install or
-Apple enrollment has occurred. See the [current iOS audit](../ios/NEXT_FEATURE_PARITY.md).
-The failed Intel runs and earlier device failures remain retained.
+**557.1 / 0.1.34**. Their original artifact digests verified. The separate neXt
+preview is now upgraded to **557.1** on the iPad: all 136 saved files, thirteen
+messages, two contacts, identity, preferences and four peers survived. Cold and
+twenty-minute background returns rendered normally. Both Family apps' saved data,
+identities and preferences remained byte-identical. Apple enrollment stays on
+hold. The actual Files backup/restore simulator journey is being qualified; its
+first iPhone attempt stopped at an earlier unsent draft, with the original
+failure retained. See the [current iOS audit](../ios/NEXT_FEATURE_PARITY.md).
 
-neXt's current unpublished candidate is **0.1.38 / code 43**, with DOMPurify
-**3.5.0**. Current source CI, Security, Scorecard, Android, native and Linux jobs
-passed, and the corrected full mutation run passed. The remaining cold Android
-startup race was reproduced against the old native code. Its repair still needs
-fresh signed-build verification and a full eight-hour run of that exact APK.
-The preceding APK's active phone soak cannot qualify the corrected build.
-No new tag, release or public updater feed has been published.
+neXt's unpublished coordinated candidate is **0.1.38 / code 43**, with DOMPurify
+**3.5.0**, immutable qualification tag `v0.1.38` at `b492884`. All platform builds
+and three signed-provenance groups passed in the same
+[staged run](https://github.com/HK1200/Meshchat-neXt/actions/runs/47331486665).
+Both publication jobs were skipped; no new release or updater feed is public.
+The exact official signed APK's eight-hour test began December 4 at **12:35 UTC**
+and cannot finish before **20:35 UTC**. Earlier stopped local-APK soaks do not
+qualify it. Native startup checks passed on supported Android API-30/API-36
+WebViews, and the final official APK visibly reached fresh setup and Messages.
+The matching Play package passed signing and runtime-equivalence audits.
+Complete the full exact-APK run, actual phone visibility/notification tap,
+fresh-build/upgrades and final package/updater checks before publication. The
+separate documentation-mirror CI repair does not change the tag or tested APK.
 
 ## Released Android and desktop builds
 
@@ -78,7 +88,7 @@ test install.
 | Family Bluetooth messaging | 516.1 passed both radios and owner-confirmed locked-screen banners. 541.1 preserved the profiles and outgoing MeshCore receipt; fresh signed LoRa reception and the native notification ledger passed after isolating radio ownership | Current-source incoming MeshCore and locked/long-idle matrix; physical iPhone. A radio receipt alone does not prove reception on the 9 |
 | Family location | Locked-screen updates and the Stop control passed on the separate iPad app | Current-source expiry/movement and actual map/picker gestures; keep sharing off outside an explicit test |
 | Family calls | Private SIP speech passed both directions with the 9; Reticulum and native call controls have simulator/device evidence | Acoustic level, headset/interruption and locked incoming-call matrix on current source |
-| neXt interface and messages | Signed text, files/photos, history and identity survived actual iPad upgrades/restarts. 542.1 passed 305 actual cases on each simulator and returned normally after twenty minutes in the background | The installed 0.1.34 pin passed cold startup, twelve private signed round trips across eleven outages, file/photo delivery and a twenty-minute return. Finish longer idle, memory-pressure and locked/suspended cases; the instrumented raw-receiver reply stall and original blank-screen attempts remain retained |
+| neXt interface and messages | Signed text, files/photos, history and identity survived actual iPad upgrades/restarts. 557.1 preserved thirteen messages, two contacts and four peers and returned normally after twenty minutes in the background; its runtime passed 385 actual cases on each simulator | The installed 0.1.34 pin passed cold startup, twelve private signed round trips across eleven outages, file/photo delivery and a twenty-minute return. Finish longer idle, memory-pressure and locked/suspended cases; the instrumented raw-receiver reply stall and original blank-screen attempts remain retained |
 | neXt radios and tools | Native controls and private transport/runtime checks exist | Family's hardware results do not qualify neXt's radio controls. Finish its actual-device radio, picker, interruption and recovery matrix |
 | Suspended alerts | Paired-radio wakeups and mock signed push hints passed separate tests | Real APNs/PushKit, deployed provider, entitlements and suspended-call tests remain; do not promise always-on TCP or SIP availability |
 | Recovery | Encrypted private settings/history/identity backups and staged restore are implemented; 75 component checks passed on all four ARM/Intel simulator configurations | Complete full simulator integration and physical Files/export/restore checks; component coverage does not qualify real picker interaction |
@@ -131,7 +141,7 @@ the iPad's then-pending system-alert query repair has since passed the complete
 385-case suite, as recorded in the December 4 update. Device and unsigned App
 Store archives passed. Actual Files/share
 and restoration on a physical device remain unverified; no owner profile has
-been exported or restored as a test, and installed 542.1 remains unchanged.
+been exported or restored as a test. The later 557.1 upgrade is recorded above.
 
 The earlier 0.1.36 desktop/Android draft was superseded before publication by
 0.1.38 with DOMPurify 3.5.0. Its original platform, provenance, updater and
