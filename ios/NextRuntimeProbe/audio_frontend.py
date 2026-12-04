@@ -3,8 +3,8 @@
 import hashlib
 from pathlib import Path
 
-CHUNK = "assets/MessagesPage-DblN1erS.js"
-SHA256 = "03b7dec591e395d317e19f91df02bac626cce287848d37f909993c894962e0eb"
+CHUNK = 'assets/MessagesPage-pFl2sm86.js'
+SHA256 = '37e0c9917a6b0b74f6c8dcd8b67456d631dd11e3694cc06102fc8916ed94ee9b'
 BEFORE = ',t=ao(t,2097152);const s=new Blob([t],{type:"audio/opus"})'
 AFTER = ';const __nextWav=t.length>=12&&t[0]===82&&t[1]===73&&t[2]===70&&t[3]===70&&t[8]===87&&t[9]===65&&t[10]===86&&t[11]===69;t=ao(t,__nextWav?8388652:2097152);const s=new Blob([t],{type:__nextWav?"audio/wav":"audio/ogg"})'
 

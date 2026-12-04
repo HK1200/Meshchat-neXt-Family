@@ -78,9 +78,9 @@ ln -s "$family_ios/RuntimeBuild/Python.xcframework" Python.xcframework
 ln -s "$family_ios" VoiceBuild
 mkdir staged
 curl --fail --silent --show-error --location --retry 3 \
-    https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.34/meshchatnext-frontend.zip \
+    https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.38/meshchatnext-frontend.zip \
     --output frontend.zip
-printf '%s\n' 'c2e4082822a44d311eb5911f64c05e03c7ef3b97fcc15db88f33a6ba8bf5841f  frontend.zip' \
+printf '%s\n' 'ee24f7647972db25a26ee2c15f53b518abd6341ce7f36ee182424bbd708b6850  frontend.zip' \
     | shasum -a 256 -c -
 unzip -q frontend.zip -d staged/frontend
 python3 "$probe/sip_frontend.py" staged/frontend
@@ -95,7 +95,7 @@ node --test "$probe/test-native-archive-export.mjs"
 python3 "$probe/nomad_frontend.py" staged/frontend
 python3 "$probe/nomad_accessibility.py" staged/frontend
 curl --fail --silent --show-error --location --retry 3 \
-    https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.34/meshchat_next-0.1.34-py3-none-any.whl \
+    https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.38/meshchat_next-0.1.38-py3-none-any.whl \
     --output next-backend.whl
 python3 "$probe/stage-backend.py" next-backend.whl staged "$family_ios"
 python3 -m venv wheels-env

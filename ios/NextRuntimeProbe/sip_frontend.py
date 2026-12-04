@@ -1,4 +1,4 @@
-"""Verify the native iOS SIP platform already present in the pinned 0.1.34 bundle.
+"""Verify the native iOS SIP platform already present in the pinned 0.1.38 bundle.
 
 The upstream SIP feature synchronization includes iOS, and commands carry the
 displayed call ID so delayed controls cannot end a replacement call. Preserve
@@ -8,13 +8,13 @@ from pathlib import Path
 import hashlib
 import re
 
-CHUNK = 'assets/shared-async-B7SGR0aJ.js'
-SOURCE_SHA256 = 'b46dd9417ae6d86dbf3d93f4e499455c2f67dea49b3762786bc658aca2cafdc0'
+CHUNK = 'assets/shared-async-otelOH22.js'
+SOURCE_SHA256 = '7ba39c148fc589bdae7735db45af66639c4de2f0668f6f71e5e3029148fac4db'
 # Whole source bytes are already covered by the pinned frontend ZIP checksum;
 # the small exact expressions additionally fail closed when that bundle changes.
-PLATFORM = re.compile(r'\["linux","windows","ios"\]\.includes\((?:ws|e)\.platform\)')
+PLATFORM = re.compile(r'\["linux","windows","ios"\]\.includes\((?:ks|e)\.platform\)')
 COMMAND = 'a.post(Gt("/sip/command"),{...t,...n,op:e})'
-CALL_GUARD = 'const n="ios"===ws.platform&&["answer","hangup","mute","hold","dtmf","speaker"].includes(e)?{call_id:ws.call_id}:{}'
+CALL_GUARD = 'const n="ios"===ks.platform&&["answer","hangup","mute","hold","dtmf","speaker"].includes(e)?{call_id:ks.call_id}:{}'
 
 
 def rewrite(source):

@@ -8,14 +8,14 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('rncp_frontend', ROOT / 'ios/NextRuntimeProbe/rncp_frontend.py')
 module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-FIXTURE = ROOT / 'tests/fixtures/next-028-rncp-methods.js.txt'
+FIXTURE = ROOT / 'tests/fixtures/next-038-rncp-methods.js.txt'
 
 
 def execute(tmp_path, body, *, patched=True):
     source = FIXTURE.read_text()
     if patched: source = module.rewrite(source)
     script = tmp_path / 'rncp-controls.cjs'
-    script.write_text("const assert=require('node:assert/strict');const alerts=[];const s={alert:async value=>alerts.push(value)};const p=value=>'/api/v1'+value,t=s;const methods=" + source + '\n(async()=>{' + body + "\nconsole.log('RNCP controls completed');})().catch(e=>{console.error(e);process.exitCode=1;});")
+    script.write_text("const assert=require('node:assert/strict');const alerts=[];const s={alert:async value=>alerts.push(value)};const o=value=>'/api/v1'+value;const methods=" + source + '\n(async()=>{' + body + "\nconsole.log('RNCP controls completed');})().catch(e=>{console.error(e);process.exitCode=1;});")
     result = subprocess.run(['node', str(script)], capture_output=True, text=True, timeout=10)
     assert result.returncode == 0, result.stdout + result.stderr
     assert 'RNCP controls completed' in result.stdout

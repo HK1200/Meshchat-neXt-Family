@@ -3,8 +3,8 @@
 import hashlib
 from pathlib import Path
 
-CHUNK = "assets/vendor-micron-CrKKV9Aj.js"
-SHA256 = "650eae665a9b4c42c7d600f5d35d0d3ae0a69439c228b92dc29347fcfb5150d9"
+CHUNK = 'assets/vendor-micron-CPMG7SUZ.js'
+SHA256 = '1eee327d01431cb5996dd0957234f9f88c100698c43fba6a218ce9ba03278b00'
 BEFORE = "static enhanceA11y(t,e={}){"
 
 

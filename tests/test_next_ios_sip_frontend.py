@@ -8,7 +8,7 @@ import sip_frontend
 
 def synthetic_source():
     return ('/* unrelated Android/Linux code stays intact */'
-            + ';'.join('["linux","windows","ios"].includes(ws.platform)' for _ in range(3))
+            + ';'.join('["linux","windows","ios"].includes(ks.platform)' for _ in range(3))
             + ';["linux","windows","ios"].includes(e.platform);'
             + sip_frontend.CALL_GUARD + ';' + sip_frontend.COMMAND + ';'
             + 'Could not update SIP feature settings;/sip/status;SIP calling is unavailable in this build')
@@ -18,7 +18,7 @@ def test_upstream_ios_policy_and_call_context_are_verified_without_rewriting():
     source = synthetic_source()
     assert sip_frontend.rewrite(source) == source
     assert source.count('["linux","windows","ios"]') == 4
-    assert '"ios"===ws.platform' in source and '{call_id:ws.call_id}' in source
+    assert '"ios"===ks.platform' in source and '{call_id:ks.call_id}' in source
 
 
 @pytest.mark.parametrize('source', [synthetic_source().replace('/sip/status', '/changed'),

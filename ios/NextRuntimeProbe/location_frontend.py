@@ -2,14 +2,14 @@
 import hashlib
 from pathlib import Path
 
-CHUNK = 'assets/shared-async-B7SGR0aJ.js'
+CHUNK = 'assets/shared-async-otelOH22.js'
 # The prior SIP compatibility step verifies this upstream source without rewriting it.
-SHA256 = 'b46dd9417ae6d86dbf3d93f4e499455c2f67dea49b3762786bc658aca2cafdc0'
+SHA256 = '7ba39c148fc589bdae7735db45af66639c4de2f0668f6f71e5e3029148fac4db'
 
 
 def rewrite(source, client):
-    start = 'function uo(e,t,a){'
-    end = 'function mo('
+    start = 'function po(e,t,a){'
+    end = 'function ho('
     if source.count(start) != 1 or source.count(end) != 1:
         raise ValueError('The pinned location controls changed; review the native binding')
     left = source.index(start)
@@ -22,10 +22,10 @@ def rewrite(source, client):
         raise ValueError('Missing native location client')
     factory = client.replace('export function createNativeLocationClient', 'function __nextCreateNativeLocationClient', 1)
     bridge = '''
-const __nextNativeLocations=__nextCreateNativeLocationClient({sessions:co,
+const __nextNativeLocations=__nextCreateNativeLocationClient({sessions:mo,
  request:async(method,body)=>{const path="/api/v1/preview/location-sessions"+(method==="GET"?"?summary=1":"");const response=await window.api[method.toLowerCase()](path,body);return response.data;},
  report:(message,type)=>nn.emit(Xt.TOAST,{message,type})});
-function uo(e,t,a){if(__nextNativeLocations.handles(e,a)){__nextNativeLocations.start(e,t,a);return;}return __nextLegacyLocation(e,t,a);}
+function po(e,t,a){if(__nextNativeLocations.handles(e,a)){__nextNativeLocations.start(e,t,a);return;}return __nextLegacyLocation(e,t,a);}
 '''
     return source[:left] + legacy + factory + bridge + source[right:]
 

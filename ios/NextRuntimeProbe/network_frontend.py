@@ -3,15 +3,15 @@
 import hashlib
 from pathlib import Path
 
-CHUNK = 'assets/RNPathPage-CxxMkYbq.js'
-SHA256 = '294bce81c0a9b1b08314d863dc07b1518e0ed5bd4f7d61fde26ac42655bf70cb'
+CHUNK = 'assets/RNPathPage-DpKLzg0r.js'
+SHA256 = 'e2eb84bde4376cabaf09235ed001e3e7e9e8b83be71bb560b85101767118cfc8'
 ACTIONS = ('async dropPath(e){', 'async requestPath(){', 'async dropAllVia(){', 'async dropAnnounceQueues(){')
 NOTICE = 'Return to the local view before changing local paths or announce queues.'
 
 
 def rewrite(source):
     import json
-    guard = 'if((this.remoteHash||"").trim())return void r.error(' + json.dumps(NOTICE) + ');'
+    guard = 'if((this.remoteHash||"").trim())return void i.error(' + json.dumps(NOTICE) + ');'
     for marker in ACTIONS:
         if source.count(marker) != 1:
             raise ValueError('The pinned path actions changed; review their local/remote boundary')
