@@ -12,6 +12,16 @@ on:
         type: choice
         options: [macos-26, macos-26-intel]
         default: macos-26
+      family_simulator:
+        description: Select one Family simulator for a retry, or both for full qualification
+        type: choice
+        options: [both, iPhone, iPad]
+        default: both
+      family_suite:
+        description: Retry live or preview checks, or both for full qualification
+        type: choice
+        options: [both, live, preview]
+        default: both
       sip_signaling:
         description: Run only the private native SIP registration and call-signaling tests
         type: boolean
@@ -157,8 +167,8 @@ jobs:
       # Leave hosted macOS capacity for native and archive qualification jobs.
       max-parallel: 2
       matrix:
-        device: [iPhone, iPad]
-        suite: [live, preview]
+        device: ${{ fromJSON(inputs.family_simulator == 'iPhone' && '["iPhone"]' || inputs.family_simulator == 'iPad' && '["iPad"]' || '["iPhone","iPad"]') }}
+        suite: ${{ fromJSON(inputs.family_suite == 'live' && '["live"]' || inputs.family_suite == 'preview' && '["preview"]' || '["live","preview"]') }}
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
         with:
