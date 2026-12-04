@@ -5,17 +5,21 @@ entries in the iOS audits retain historical results and failed attempts.
 
 ## December 4 qualification update
 
-Both Apple Silicon simulator suites passed **371 native and fourteen UI cases
-each**, without skips, on runtime source `53b579c`. Both unsigned device and
-App Store archives passed on documentation-only successor `b0d34d5`, producing
-**557.1 / 0.1.34**. Their original artifact digests verified. The separate neXt
-preview is now upgraded to **557.1** on the iPad: all 136 saved files, thirteen
-messages, two contacts, identity, preferences and four peers survived. Cold and
-twenty-minute background returns rendered normally. Both Family apps' saved data,
-identities and preferences remained byte-identical. Apple enrollment stays on
-hold. The actual Files backup/restore simulator journey is being qualified; its
-first iPhone attempt stopped at an earlier unsent draft, with the original
-failure retained. See the [current iOS audit](../ios/NEXT_FEATURE_PARITY.md).
+Both Apple Silicon simulator suites passed **379 native and fourteen UI cases
+each**, without failures or skips, on source `1d476f4`. Both original artifact
+digests and every actual passing case record verified. The same-source unsigned
+device and App Store archives are **572.1 / 0.1.34**, with all packaged first-party
+modules and 90 native-framework seals verified. The real Files export/import and
+cold-restore journey now passes on both simulators, including private peer
+isolation after restoration. Earlier failed attempts remain retained.
+
+The separate physical neXt preview remains **557.1** on the iPad: its prior
+upgrade preserved all 136 saved files, thirteen messages, two contacts, identity,
+preferences and four peers. Cold and twenty-minute background returns rendered
+normally. Both Family apps remained byte-identical. The new simulator-qualified
+backup build has not replaced it; real-device picker/restore and current-source
+hardware checks remain. Apple enrollment stays on hold. See the
+[current iOS audit](../ios/NEXT_FEATURE_PARITY.md).
 
 neXt's unpublished coordinated candidate is **0.1.38 / code 43**, with DOMPurify
 **3.5.0**, immutable qualification tag `v0.1.38` at `b492884`. All platform builds
@@ -27,9 +31,13 @@ and cannot finish before **20:35 UTC**. Earlier stopped local-APK soaks do not
 qualify it. Native startup checks passed on supported Android API-30/API-36
 WebViews, and the final official APK visibly reached fresh setup and Messages.
 The matching Play package passed signing and runtime-equivalence audits.
-Complete the full exact-APK run, actual phone visibility/notification tap,
-fresh-build/upgrades and final package/updater checks before publication. The
-separate documentation-mirror CI repair does not change the tag or tested APK.
+Fresh GitHub/Play startup, populated edition upgrades, physical in-place
+preservation, staged signed updater downloads and all desktop backend checks
+have passed. Complete the full exact-APK run and actual phone startup/notification
+tap before publication. Verify public updater transport immediately afterward.
+The exact Play code-43 bundle and diagnostics are saved in unpublished closed
+and internal drafts, with no release errors or newly excluded devices. The
+separate CI repairs do not change the immutable tag or tested APK.
 
 ## Released Android and desktop builds
 

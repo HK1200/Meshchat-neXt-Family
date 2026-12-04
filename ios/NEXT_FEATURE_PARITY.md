@@ -2,20 +2,22 @@
 
 ## Current qualification — December 4, 2026 (UTC)
 
-The latest development runtime, source
-`53b579ccbbf2e9af924817f34d0298916650cd0d`, passed **385 actual cases on each
-Apple Silicon simulator**: 371 native cases and all fourteen interface journeys,
-with no failures or skips. Both complete result bundles and their original
-artifact digests were verified. The [successful run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47230047283)
-includes the retained iPhone retry. The separate Intel run failed accessibility
-and app-launch checks; those failures remain retained and are not counted as passes.
+Development source `1d476f4285fe138c7f8b60bfd4e8b77d15073aa7` passed
+**393 actual cases on each Apple Silicon simulator**: 379 native cases and all
+fourteen interface journeys, without failures or skips. Both original result
+artifact digests and every passing case record were verified. The
+[complete qualification run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47378543856)
+also passed both unsigned archives. Earlier accessibility, simulator boot and
+runner-capacity failures remain retained; they are not counted as passes.
 
-The [unsigned device and App Store archive checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47308619012)
-passed on `b0d34d5c533ed09916ae4e097a017c4e5a74ad9e`; its difference from the tested
-runtime is documentation only. Build **557.1 / 0.1.34** supports iPhone and iPad.
-Both original artifact digests verified. The production archive remains unsigned
-and was not submitted to Apple; it excludes personal profiles, simulator fixtures
-and developer Web Inspector access.
+The same-source unsigned device and App Store archives are **572.1 / 0.1.34**
+and support iPhone and iPad. The 56 first-party runtime modules match the
+immutable source; all 90 nested native-framework resource seals and their
+negative controls verified in each package. The production archive uses
+Xcode 26.6 and the iOS 26.5 SDK, declares production push configuration and
+excludes personal profiles, simulator fixtures and developer Web Inspector
+access. It remains unsigned and was not submitted to Apple. These new archives
+have not replaced the physical preview described below.
 
 The separately signed neXt **557.1** was installed over **542.1** on the actual
 iPad using the same existing personal signing key and valid profile. All **136
@@ -28,15 +30,14 @@ saved data, identity and preferences. The test returned to Family Mailbox Test.
 These are awake and background-return checks, not suspended delivery qualification.
 Apple enrollment remains on hold.
 
-Development source `06250e0` adds an actual Files save/import/cold-restore journey
-to the existing backup UI test. The first iPhone run passed all 371 native tests
-and contact import, then stopped at the earlier conversation-deletion journey:
-its fresh draft remained unsent after the recorded tap. The original result bundle
-and recording are retained; the backup picker journey has not yet qualified.
-A test-only follow-up finishes the visible keyboard interaction and asserts that
-the actual composer clears before requiring the signed reply. The iPad run and
-native verification of that follow-up remain pending. No assertion is removed,
-and no owner profile has been exported or restored as a test.
+The actual Files export, import, review and cold-restore journey now passes on
+both simulators. The restored conversation and identity return without creating
+public peers in the isolated test profile. Eight native regressions cover private
+fixture restoration, saved edits, production defaults and rejection of external
+simulator peers. The earlier failure reached the restored launch but incorrectly
+inserted production peers into the private fixture; the original recording and
+failed result are retained. The repair preserves production defaults and the
+network-isolation assertion. No owner profile was exported or restored as a test.
 
 The coordinated Android/desktop candidate is **0.1.38 / code 43**, tag
 `v0.1.38` at `b492884`, with DOMPurify **3.5.0**. The
@@ -52,15 +53,19 @@ Python modules are semantically identical, and app resources and native payloads
 match the GitHub runtime.
 
 The exact official APK's eight-hour screen-off private Relay Chat run began
-**December 4 at 12:35 UTC**; its earliest finish is **20:35 UTC**. This verifies
-both directions, saved login and each incoming native notification, with four
-private hub restarts. It does not qualify radios, public peers, Wi-Fi switching
-or forced Doze. Earlier local APK soaks were stopped and restored; they are not
-eight-hour passes. Final visible phone startup, actual notification tap, fresh
-signed-build checks, populated upgrades and public updater/package verification
-remain required before publication. The main CI documentation-mirror mismatch
-was repaired separately without moving the immutable tag or rebuilding the APK.
-Public neXt stays **0.1.34** and Family stays **0.6.33** until release gates pass.
+**December 4 at 12:35 UTC**; its earliest finish is **20:35 UTC**. All 97 planned
+rounds must prove both directions, saved login and each incoming native
+notification across four private hub restarts. It does not qualify radios,
+public peers, Wi-Fi switching or forced Doze. Earlier stopped local-APK soaks
+are not eight-hour passes. The exact fresh GitHub/Play startup checks,
+populated edition upgrades, physical in-place preservation, staged signed
+updaters and Windows/Mac/Linux backend checks have passed. The full eight-hour
+result and final visible phone startup/actual notification tap still gate
+publication. Public updater transport is verified immediately after publication.
+The exact Play code-43 bundle and authentic diagnostics are accepted in private
+closed/internal drafts; no rollout or review submission has occurred. The
+immutable tag and tested APK have not changed. Public neXt stays **0.1.34** and
+Family stays **0.6.33** until release gates pass.
 
 Physical iPhone verification, current-source radio/audio/picker/recovery tests,
 real APNs/PushKit delivery and Apple distribution remain launch gates. A

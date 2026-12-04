@@ -342,6 +342,7 @@ jobs:
           path: |
             ios/RuntimeBuild/results/*.xcresult
             ios/RuntimeBuild/results/*-summary.json
+            ios/RuntimeBuild/results/*-tests.json
             ios/RuntimeBuild/results/peer-*.log
             ios/RuntimeBuild/results/*-failed-attachments
             ios/RuntimeBuild/results/*-boot.*
