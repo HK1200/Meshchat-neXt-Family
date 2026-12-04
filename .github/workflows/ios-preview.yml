@@ -289,7 +289,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [iPhone, iPad]
+        include:
+          - device: iPhone
+            display: iPhone-6.9
+            phone_class: large
+          - device: iPhone
+            display: iPhone-6.3
+            phone_class: compact
+          - device: iPad
+            display: iPad-13
+            phone_class: large
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
         with:
@@ -299,13 +308,16 @@ jobs:
       - name: Exercise Family with Store room restrictions and capture screenshots
         env:
           FAMILY_STORE_SCREENSHOTS: "1"
+          FAMILY_STORE_PHONE_CLASS: ${{ matrix.phone_class }}
         run: bash ios/test-live.sh "${{ matrix.device }}"
       - name: Keep screenshots for listing review
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: family-store-screenshots-${{ matrix.device }}
-          path: ios/RuntimeBuild/store-screenshots/${{ matrix.device }}
+          name: family-store-screenshots-${{ matrix.display }}
+          path: |
+            ios/RuntimeBuild/store-screenshots/${{ matrix.device }}
+            ios/RuntimeBuild/results/*-simulator-summary.json
           if-no-files-found: error
           retention-days: 7
 

@@ -23,33 +23,11 @@ if [[ "$store_capture" == 1 ]]; then
 fi
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
-destination="$(xcrun simctl list devices available --json | python3 -c '
-import json
-import re
-import sys
-
-family, store_capture = sys.argv[1:]
-def matches(name):
-    if not name.startswith(family + " "):
-        return False
-    if store_capture != "1":
-        return True
-    if family == "iPad":
-        return name.startswith("iPad Pro 13-inch")
-    return bool(re.fullmatch(r"iPhone (?:1[5-9]|2[0-9]) Pro", name))
-
-candidates = []
-for runtime, devices in json.load(sys.stdin)["devices"].items():
-    match = re.fullmatch(r"com\.apple\.CoreSimulator\.SimRuntime\.iOS-(\d+(?:-\d+)*)", runtime)
-    if match:
-        version = tuple(map(int, match[1].split("-")))
-        if version >= (17,):
-            candidates.extend((version, device["udid"]) for device in devices
-                              if device.get("isAvailable") and matches(device["name"]))
-if not candidates:
-    raise SystemExit(f"No iOS 17 or later {family} simulator is installed")
-print(max(candidates)[1])
-' "$device_family" "$store_capture")"
+selection=("$device_family" --report "RuntimeBuild/results/$scheme-$device_family-simulator-summary.json")
+if [[ "$store_capture" == 1 ]]; then
+    selection+=(--store --phone-class "${FAMILY_STORE_PHONE_CLASS:-large}")
+fi
+destination="$(xcrun simctl list devices available --json | python3 select-family-simulator.py "${selection[@]}")"
 
 # Require a completed simulator OS boot and retain its diagnostics separately
 # from app assertions. This target is from simctl, never a physical device.
