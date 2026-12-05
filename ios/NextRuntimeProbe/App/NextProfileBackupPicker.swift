@@ -44,3 +44,23 @@ struct NextProfileBackupPicker: UIViewControllerRepresentable {
         }
     }
 }
+
+/// Saving a backup must not depend on the availability of share-sheet activities.
+/// The system copies the encrypted file; the original stays in private staging.
+struct NextProfileBackupExportPicker: UIViewControllerRepresentable {
+    let file: URL
+    let selected: (Result<URL, Error>) -> Void
+
+    func makeCoordinator() -> NextProfileBackupPicker.Coordinator {
+        NextProfileBackupPicker.Coordinator(selected: selected)
+    }
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        Self.controller(file: file, coordinator: context.coordinator)
+    }
+    static func controller(file: URL, coordinator: NextProfileBackupPicker.Coordinator) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
+        picker.delegate = coordinator
+        return picker
+    }
+    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
+}

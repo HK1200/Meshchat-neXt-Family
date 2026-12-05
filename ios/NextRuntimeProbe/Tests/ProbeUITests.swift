@@ -136,14 +136,12 @@ final class ProbeUITests: XCTestCase {
         // simulator profile, including its open Python/SQLite databases.
         XCTAssertTrue(app.staticTexts["next-profile-backup-ready"].waitForExistence(timeout: 60), app.debugDescription)
         XCTAssertTrue(app.buttons["next-profile-backup-share"].isHittable, app.debugDescription)
+        XCTAssertTrue(app.buttons["next-profile-backup-save"].isHittable, app.debugDescription)
         XCTAssertFalse(app.staticTexts["next-profile-error"].exists, app.debugDescription)
-        // Exercise the real system share and document pickers. No test-only
-        // app route or direct write into the running profile bypasses these.
-        app.buttons["next-profile-backup-share"].tap()
-        let saveToFiles = fileAction("Save to Files", in: app)
-        if !saveToFiles.isHittable { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(saveToFiles.isHittable, "The system share sheet must offer Save to Files")
-        saveToFiles.tap()
+        // Exercise the actual native Files copy-export and import pickers.
+        // A blank system share sheet must not block saving a private backup.
+        // No test-only route or direct profile write bypasses either picker.
+        app.buttons["next-profile-backup-save"].tap()
         let saveFile = app.navigationBars.buttons["Save"].firstMatch
         XCTAssertTrue(saveFile.waitForExistence(timeout: 20), "The system Files save picker must open")
         // Choose the same visible local root for export and import. Files'
@@ -151,7 +149,9 @@ final class ProbeUITests: XCTestCase {
         openLocalFilesRoot(in: app)
         XCTAssertTrue(saveFile.isHittable && saveFile.isEnabled, "The encrypted backup must have a writable local destination")
         saveFile.tap()
-        XCTAssertTrue(app.staticTexts["next-profile-backup-ready"].waitForExistence(timeout: 20), "Saving through Files must return to the private backup")
+        XCTAssertTrue(app.staticTexts["next-profile-backup-saved"].waitForExistence(timeout: 20), "The real Files save must complete before leaving the backup")
+        XCTAssertFalse(app.staticTexts["next-profile-backup-save-error"].exists)
+        XCTAssertTrue(app.staticTexts["next-profile-backup-ready"].exists, "Saving through Files must return to the private backup")
         app.navigationBars["Private backup"].buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Private app backup"].waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertFalse(app.staticTexts["next-profile-pending"].exists)

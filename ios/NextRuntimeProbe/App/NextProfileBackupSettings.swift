@@ -220,15 +220,39 @@ struct NextProfileBackupSettings: View {
 private struct NextProfileBackupShare: View {
     let file: URL
     @Environment(\.dismiss) private var dismiss
+    @State private var savePicker = false
+    @State private var saved = false
+    @State private var saveError = ""
     var body: some View {
         NavigationStack {
             VStack(spacing: 20) {
                 Image(systemName: "lock.doc").font(.largeTitle)
                 Text("Encrypted backup ready").accessibilityIdentifier("next-profile-backup-ready")
-                ShareLink(item: file) { Label("Save or share backup", systemImage: "square.and.arrow.up") }.accessibilityIdentifier("next-profile-backup-share")
+                Button {
+                    saved = false; saveError = ""; savePicker = true
+                } label: {
+                    Label("Save backup to Files", systemImage: "folder")
+                }.buttonStyle(.borderedProminent).accessibilityIdentifier("next-profile-backup-save")
+                ShareLink(item: file) { Label("Share encrypted backup", systemImage: "square.and.arrow.up") }
+                    .accessibilityIdentifier("next-profile-backup-share")
+                if saved { Text("Backup saved to Files.").accessibilityIdentifier("next-profile-backup-saved") }
+                if !saveError.isEmpty { Text(saveError).foregroundStyle(.red).accessibilityIdentifier("next-profile-backup-save-error") }
                 Text("Keep the file and its password somewhere private.").font(.footnote)
             }.padding().navigationTitle("Private backup")
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+                .sheet(isPresented: $savePicker) {
+                    NextProfileBackupExportPicker(file: file) { result in
+                        savePicker = false
+                        switch result {
+                        case .success: saved = true
+                        case .failure(let error):
+                            let value = error as NSError
+                            if value.domain != NSCocoaErrorDomain || value.code != NSUserCancelledError {
+                                saveError = "The backup could not be saved. Check available space and try another folder."
+                            }
+                        }
+                    }
+                }
         }
     }
 }

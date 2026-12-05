@@ -68,8 +68,9 @@ Physical Files and share-sheet gestures still need verification; use a
 disposable profile for development recovery checks.
 
 Enter a password of at least twelve characters, confirm it, then choose
-**Create encrypted backup**. In **Private backup**, choose **Save or share
-backup** and use **Save to Files**. Keep both the `.nxtbackup` file and its
+**Create encrypted backup**. In **Private backup**, choose **Save backup to
+Files** and select a private destination in the system Files picker. **Share
+encrypted backup** remains a separate option for another destination. Keep both the `.nxtbackup` file and its
 password somewhere private; neXt cannot recover a forgotten backup password.
 The encrypted snapshot supports up to 2 GB, including downloaded maps.
 

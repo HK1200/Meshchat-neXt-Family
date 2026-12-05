@@ -13,6 +13,17 @@ import UIKit
         // the real Files journey, not before UIKit creates its browser.
         XCTAssertTrue(picker.delegate === coordinator)
     }
+    func testBackupExportRequestsCopyModeAndKeepsTheEncryptedOriginal() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathExtension("nxtbackup")
+        let original = Data("encrypted-fixture-original".utf8)
+        try original.write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let coordinator = NextProfileBackupPicker.Coordinator { _ in }
+        let picker = NextProfileBackupExportPicker.controller(file: file, coordinator: coordinator)
+        XCTAssertEqual(picker.documentPickerMode, .exportToService)
+        XCTAssertTrue(picker.delegate === coordinator)
+        XCTAssertEqual(try Data(contentsOf: file), original)
+    }
     func testBackupPickerReturnsOneSelectedFileWithoutOpeningOrChangingIt() throws {
         var results: [Result<URL, Error>] = []
         let coordinator = NextProfileBackupPicker.Coordinator { results.append($0) }
