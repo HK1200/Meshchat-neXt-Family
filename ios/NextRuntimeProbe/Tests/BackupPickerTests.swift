@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: 0BSD
+import XCTest
+import UniformTypeIdentifiers
+import UIKit
+
+@MainActor final class BackupPickerTests: XCTestCase {
+    func testBackupPickerReturnsOneSelectedFileWithoutOpeningOrChangingIt() throws {
+        var results: [Result<URL, Error>] = []
+        let coordinator = NextProfileBackupPicker.Coordinator { results.append($0) }
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item])
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathExtension("nxtbackup")
+        coordinator.documentPicker(picker, didPickDocumentsAt: [file])
+        coordinator.documentPickerWasCancelled(picker)
+        XCTAssertEqual(results.count, 1)
+        XCTAssertEqual(try results[0].get(), file)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+    }
+    func testBackupPickerCancellationAndNonFileSelectionCannotImport() throws {
+        for urls in [[], [try XCTUnwrap(URL(string: "https://example.invalid/backup.nxtbackup"))], [URL(fileURLWithPath: "/a"), URL(fileURLWithPath: "/b")]] {
+            var results: [Result<URL, Error>] = []
+            let coordinator = NextProfileBackupPicker.Coordinator { results.append($0) }
+            let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item])
+            coordinator.documentPicker(picker, didPickDocumentsAt: urls)
+            XCTAssertEqual(results.count, 1)
+            XCTAssertThrowsError(try results[0].get())
+        }
+        var canceled: Result<URL, Error>?
+        let coordinator = NextProfileBackupPicker.Coordinator { canceled = $0 }
+        coordinator.documentPickerWasCancelled(UIDocumentPickerViewController(forOpeningContentTypes: [.item]))
+        let result = try XCTUnwrap(canceled)
+        XCTAssertThrowsError(try result.get())
+    }
+}

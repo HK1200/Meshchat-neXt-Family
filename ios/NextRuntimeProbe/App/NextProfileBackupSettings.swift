@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: 0BSD
 import SwiftUI
 import UIKit
-import UniformTypeIdentifiers
 
 struct NextProfileBackupSettings: View {
     @Environment(\.dismiss) private var dismiss
@@ -10,11 +9,14 @@ struct NextProfileBackupSettings: View {
     @State private var error = ""
     @State private var notice = ""
     @State private var visible = false
-    @State private var importing = false
     @State private var busy = false
     @State private var confirmRestore = false
     @State private var work: Task<Void, Never>?
-    @State private var exportItem: NextExportItem?
+    private enum Presentation: Identifiable {
+        case export(URL), importArchive
+        var id: String { switch self { case .export: "export"; case .importArchive: "import" } }
+    }
+    @State private var presentation: Presentation?
     @State private var exportFolder: URL?
     @State private var candidate: NextProfileBackupOperations.Import?
     @State private var candidateAddress = ""
@@ -44,7 +46,7 @@ struct NextProfileBackupSettings: View {
                             .accessibilityIdentifier("next-profile-export")
                     }
                     Section("Restore a backup") {
-                        Button("Choose encrypted backup") { importing = true }
+                        Button("Choose encrypted backup") { presentation = .importArchive }
                             .disabled(busy || !validPassword || pending != nil)
                             .accessibilityIdentifier("next-profile-import")
                         if let candidate {
@@ -83,11 +85,15 @@ struct NextProfileBackupSettings: View {
                     ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done typing") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) } }
                 }
                 .task { do { let value = try store(); pending = try value.pending(); retained = try value.retained() } catch { report(error) } }
-                .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(exportedAs: "org.meshchat.next.private-profile-backup", conformingTo: .data), .data]) { result in
-                    switch result { case .success(let url): load(url); case .failure(let problem): report(problem) }
-                }
-                .sheet(item: $exportItem, onDismiss: { cleanup(exportFolder); exportFolder = nil }) { item in
-                    NextProfileBackupShare(file: item.file)
+                .sheet(item: $presentation, onDismiss: { cleanup(exportFolder); exportFolder = nil }) { current in
+                    switch current {
+                    case .export(let file): NextProfileBackupShare(file: file)
+                    case .importArchive:
+                        NextProfileBackupPicker { result in
+                            presentation = nil
+                            switch result { case .success(let url): load(url); case .failure(let problem): report(problem) }
+                        }
+                    }
                 }
                 .alert("Restore this app backup?", isPresented: $confirmRestore) {
                     Button("Prepare restore", role: .destructive, action: stage)
@@ -133,7 +139,7 @@ struct NextProfileBackupSettings: View {
                 do {
                     let value = try await background { try NextProfileBackupOperations.export(support: supportURL, cache: cacheURL, preferences: preferences, appVersion: appVersion, password: secret, identityDirectory: directory) }
                     if Task.isCancelled { cleanup(value.folder); throw CancellationError() }
-                    exportFolder = value.folder; exportItem = NextExportItem(file: value.archive)
+                    exportFolder = value.folder; presentation = .export(value.archive)
                     password = ""; confirmation = ""
                 } catch { report(error) }
             }
