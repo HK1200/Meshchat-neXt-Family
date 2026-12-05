@@ -49,9 +49,9 @@ def server(folder, ready, settings, pipe):
     sys.path[:0] = [str(ROOT / 'ios/NextRuntimeProbe'), str(Path(os.environ['NEXT_TEST_BACKEND_SOURCE']).resolve()), str(ROOT / 'app/src/main/python')]
     from loopback_probe import serve
     from nomad_runtime import NomadRuntime
-    frontend = folder / 'frontend'; frontend.mkdir()
+    frontend = folder / 'frontend'; frontend.mkdir(exist_ok=True)
     (frontend / 'index.html').write_text('<html>Private Nomad fixture</html>')
-    (frontend / 'assets').mkdir()
+    (frontend / 'assets').mkdir(exist_ok=True)
     (frontend / 'assets/frame.js').write_text('export const fixture = true;')
     (frontend / 'nomad-crash-tab.html').write_text('<html>Private opaque renderer</html>')
     asyncio.run(serve(ready, frontend, settings, device=True, nomad_factory=NomadRuntime))
@@ -169,3 +169,50 @@ def test_standard_page_and_file_arrive_through_actual_app_routes(tmp_path):
         import RNS
         expected = RNS.Identity.from_file(str(folder / 'reticulum/identity')).hash.hex()
         assert all(row['identity'] == expected for row in observed[2:]), 'Ordinary browsing identifies only after explicit opt-in'
+
+
+def test_opt_in_crawler_uses_standard_anonymous_requests_and_persists_cooldown(tmp_path):
+    with socket.socket() as listener:
+        listener.bind(('127.0.0.1',0));port=listener.getsockname()[1]
+    folder=tmp_path/'app';folder.mkdir();settings=folder/'settings.json';ready=folder/'backend.url'
+    settings.write_text(json.dumps({'peers':[{'id':'private','host':'127.0.0.1','port':port,'enabled':True}]}))
+    with ExitStack() as stack:
+        _,remote=start(stack,node,tmp_path/'node',port)
+        assert remote.poll(10);address=remote.recv()
+        process,_=start(stack,server,folder,ready,settings)
+        wait(ready.exists);base=backend(ready);last=0
+        def discovered():
+            nonlocal last
+            if time.monotonic()-last>1:
+                remote.send('announce');last=time.monotonic()
+            rows=api(base,'announces?aspect=nomadnetwork.node')[1]['announces']
+            return any(r['destination_hash']==address for r in rows)
+        wait(discovered)
+        assert api(base,'preview/nomad-crawler')[1]['enabled'] is False
+        assert api(base,'preview/nomad-crawler')[1]['available'] is True
+        assert api(base,'preview/nomad-crawler',body={'enabled':True})[0]==403
+        assert not (tmp_path/'node/requests.jsonl').exists()
+        token=api(base,'auth/csrf')[1]['csrf_token']
+        for body in [{'enabled':1},{'enabled':'true'},{'enabled':True,'address':address}]:
+            assert api(base,'preview/nomad-crawler',body=body,token=token)[0]==400
+        assert api(base,'favourites/add',body={'destination_hash':address,'display_name':'Private node'},token=token)[0]==200
+        assert api(base,'favourites/'+address+'/identify-on-connect',body={'enabled':True},token=token)[0]==200
+        assert api(base,'preview/nomad-crawler',body={'enabled':True},token=token)[0]==200
+        wait(lambda:len(api(base,'nomadnet/archives')[1]['archives'])==1,timeout=15)
+        observed=[json.loads(line) for line in (tmp_path/'node/requests.jsonl').read_text().splitlines()]
+        assert observed==[{'path':'/page/index.mu','identity':None}]
+        saved=api(base,'nomadnet/archives?include_content=true')[1]['archives'][0]
+        assert saved['content']==PAGE
+        assert api(base,'favourites')[1]['favourites'][0]['identify_on_connect']==1
+        # Restart the actual app backend with the same private profile. Its
+        # persisted opt-in must not reset the daily request budget or re-fetch.
+        process.terminate();process.join(timeout=10);assert not process.is_alive()
+        ready.unlink()
+        start(stack,server,folder,ready,settings);wait(ready.exists);base=backend(ready)
+        token=api(base,'auth/csrf')[1]['csrf_token']
+        assert api(base,'preview/nomad-crawler')[1]['enabled'] is True
+        for _ in range(3):remote.send('announce');time.sleep(.1)
+        assert api(base,'preview/nomad-crawler',body={'enabled':False},token=token)[0]==200
+        assert api(base,'preview/nomad-crawler')[1]['active'] is False
+        assert len((tmp_path/'node/requests.jsonl').read_text().splitlines())==1
+        assert api(base,'nomadnet/archives?include_content=true')[1]['archives'][0]['content']==PAGE

@@ -32,7 +32,7 @@ def archive(tmp_path):
     (app / 'PrivacyInfo.xcprivacy').write_bytes(plistlib.dumps(dict(NSPrivacyAccessedAPITypes=[dict(NSPrivacyAccessedAPIType='UserDefaults')])) )
     for name in ('NextRuntimeProbe', 'Frameworks/Python.framework/Python',
                  'Frameworks/FamilyVoiceCodecs.framework/FamilyVoiceCodecs',
-                 'staged/frontend/index.html', 'staged/network_runtime.py', 'staged/remote_diagnostics.py',
+                 'staged/frontend/index.html', 'staged/nomad_crawler.py', 'staged/network_runtime.py', 'staged/remote_diagnostics.py',
                  'staged/page_host.py', 'staged/voice_runtime.py', 'staged/lxmf_reconnect.py', 'staged/file_runtime.py', 'staged/mobile_rncp_guard.py', 'staged/terminal_runtime.py', 'SIP-NOTICES.txt',
                  'staged/voice-notices/Opus-COPYING', 'staged/voice-notices/Codec2-COPYING',
                  'staged/voice-notices/audioop-LICENSE'):
@@ -111,4 +111,10 @@ def test_rejects_backup_archives_that_files_cannot_recognize(archive, declaratio
     info['UTExportedTypeDeclarations'] = declarations
     path.write_bytes(plistlib.dumps(info))
     with pytest.raises(AssertionError, match='backup'):
+        module.verify(archive[0])
+
+
+def test_rejects_missing_optional_crawler_module_before_shipping(archive):
+    (archive[1] / 'staged/nomad_crawler.py').unlink()
+    with pytest.raises(AssertionError, match='nomad_crawler'):
         module.verify(archive[0])

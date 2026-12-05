@@ -590,3 +590,29 @@ remote node.
 
 The development implementation has passed private host/protocol checks; its
 new bundled-runtime check and physical iPad verification are still pending.
+
+
+## neXt: automatic offline page archiving
+
+In the separate neXt iOS app, open the bell, then **Offline page archiving**.
+**Save discovered pages automatically** is off by default. Turn it on and tap
+**Save** to make small Nomad pages available under **Archives**. Cancel leaves
+the saved setting unchanged.
+
+Automatic page requests do not identify your contact identity, even when a
+bookmark is configured to identify for ordinary browsing. The app considers
+only discovered nodes with existing nearby routes, skips slow links, and never
+follows links to another node or submits form parameters. Requests are limited
+to one per node each day, six per hour and thirty per day. These limits and a
+node's request not to be indexed survive restarting the app. iOS still controls
+when the app can run.
+
+Calls, queued private messages and file transfers take priority over automatic page downloads. If its private indexing database cannot be read, automatic archiving stays unavailable while messaging and manual browsing continue.
+
+Turn the option off and save to stop automatic requests. Existing archives stay
+available. Automatic indexing pauses when there is no room; it does not evict
+pages or versions you already saved. Manual browsing, identification choices and
+explicit page saving continue to work independently.
+
+This new control is still under native and physical-device verification. It is
+not part of an App Store release.

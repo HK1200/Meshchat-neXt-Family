@@ -403,6 +403,7 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
     clients = set()
     tasks = set()
     voice = None
+    sip = None
     call_sender = None
     maps = None
     relay = None
@@ -1064,6 +1065,7 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
                     return web.json_response({"message": "This exact packet was previously deleted. Please try sending again."}, status=409)
                 if pending is not None: pending_active.add(message.hash.hex())
                 try:
+                    if nomad: nomad.crawler.pause()
                     probe.send(message)
                 except Exception:
                     message.state = LXMF.LXMessage.FAILED
@@ -1148,7 +1150,9 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
             pending_active.add(key)
             if message.desired_method == LXMF.LXMessage.PROPAGATED:
                 probe.router.set_outbound_propagation_node(selected)
-            try: probe.send(message)
+            try:
+                if nomad: nomad.crawler.pause()
+                probe.send(message)
             except Exception:
                 message.state = LXMF.LXMessage.FAILED
                 failed(message)
@@ -1215,6 +1219,8 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
     if nomad_factory:
         nomad = nomad_factory(ready_file.parent, probe, blocks.denies,
                               lambda event: track(meshcore_broadcast(event)), config)
+        from nomad_crawler import communication_busy
+        nomad.crawler.should_yield = lambda: communication_busy(probe, voice, sip, files)
         nomad.register(app.router)
     if voice_factory:
         def voice_interfaces():
@@ -1232,7 +1238,10 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
         voice.on_settings = voice_settings_changed
         voice.before_policy_change = before_call_policy_change
         call_sender = call_alerts.CallAlerts(ready_file.parent, probe.source.identity, history.contacts, blocks.denies)
-        voice.on_call_start = call_sender.started
+        def call_started(call):
+            if nomad: nomad.crawler.pause()
+            return call_sender.started(call)
+        voice.on_call_start = call_started
         voice.on_call_end = call_sender.ended
         async def stop_call_hints(_): call_sender.close()
         app.on_cleanup.insert(0, stop_call_hints)
@@ -1354,6 +1363,7 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
             if relay: relay.refresh_contacts()
             mailbox.tick()
             await resume_pending_messages()
+            if nomad: nomad.crawler.yield_if_urgent()
             if location: await location.tick()
             if terminal: await terminal.tick()
             await asyncio.sleep(1)

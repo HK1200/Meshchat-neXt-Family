@@ -36,7 +36,7 @@ private struct ProbeScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var appActive = true
     private enum Panel: String, Identifiable {
-        case alerts, rnode, connections, myContact, permissions, sip, mailbox, reticulum, calling, location, callAlerts, recipientCallAlerts, identityBackup, profileBackup
+        case alerts, rnode, connections, myContact, permissions, sip, mailbox, reticulum, calling, location, callAlerts, recipientCallAlerts, identityBackup, profileBackup, offlinePages
         var id: String { rawValue }
     }
     @State private var panel: Panel?
@@ -337,7 +337,9 @@ private struct ProbeScreen: View {
                 NextMessageAlertSettings(alerts: alerts) {
                     guard let url else { throw URLError(.notConnectedToInternet) }
                     return try await Self.unreadMessages(at: url)
-                } onPermissionCheckup: { panel = .permissions } onIdentityBackup: { panel = .identityBackup } onProfileBackup: { panel = .profileBackup }
+                } onPermissionCheckup: { panel = .permissions } onIdentityBackup: { panel = .identityBackup } onProfileBackup: { panel = .profileBackup } onOfflinePages: { panel = .offlinePages }
+            case .offlinePages:
+                if let url { NextOfflinePageSettings(base: url).interactiveDismissDisabled() }
             case .identityBackup:
                 NextIdentitySettings()
             case .profileBackup:

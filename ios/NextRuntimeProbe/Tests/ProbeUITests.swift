@@ -3,6 +3,45 @@ import CoreImage
 import UIKit
 
 final class ProbeUITests: XCTestCase {
+    func testOfflinePageArchivingRequiresSaveAndSurvivesRestart() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication(); app.launch()
+        let address = ownLXMFAddress(in: app)
+        XCTAssertTrue(address.waitForExistence(timeout: 120), app.debugDescription)
+        let originalAddress = address.label
+        func openSettings() {
+            app.buttons["next-message-alerts"].tap()
+            let form = app.collectionViews["next-message-alert-settings-form"]
+            let entry = app.buttons["next-open-offline-pages"]
+            reveal(entry, in: form)
+            entry.tap()
+            XCTAssertTrue(app.navigationBars["Offline pages"].waitForExistence(timeout: 15), app.debugDescription)
+            let save = app.buttons["next-offline-pages-save"]
+            let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: save)
+            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed, app.debugDescription)
+        }
+        openSettings()
+        let toggle = app.switches["next-offline-pages-enabled"]
+        XCTAssertEqual(toggle.value as? String, "0", app.debugDescription)
+        toggle.tap()
+        app.navigationBars["Offline pages"].buttons["Cancel"].tap()
+        XCTAssertTrue(address.waitForExistence(timeout: 15), app.debugDescription)
+        openSettings()
+        XCTAssertEqual(toggle.value as? String, "0", app.debugDescription)
+        toggle.tap(); app.buttons["next-offline-pages-save"].tap()
+        XCTAssertTrue(app.staticTexts["Offline page settings saved"].waitForExistence(timeout: 15), app.debugDescription)
+        app.terminate(); app.launch()
+        XCTAssertTrue(address.waitForExistence(timeout: 120), app.debugDescription)
+        openSettings()
+        XCTAssertEqual(toggle.value as? String, "1", app.debugDescription)
+        toggle.tap(); app.buttons["next-offline-pages-save"].tap()
+        XCTAssertTrue(app.staticTexts["Offline page settings saved"].waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertEqual(app.staticTexts["next-offline-pages-status"].label, "Off", app.debugDescription)
+        app.navigationBars["Offline pages"].buttons["Done"].tap()
+        XCTAssertTrue(address.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertEqual(address.label, originalAddress)
+    }
+
     private func ownLXMFAddress(in app: XCUIApplication) -> XCUIElement {
         // This identifier belongs to exactly one native header, before WebKit.
         // Stop there instead of asking WebKit to snapshot the whole restored
