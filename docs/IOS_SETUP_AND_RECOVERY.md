@@ -63,8 +63,9 @@ complete app backup.
 The bell opens **Message alerts**. Choose **Private app backup** to save the
 messaging identity, contacts, conversations, received files and local app
 settings together. This is separate from the identity-only file above. The
-complete system Files save/import/restore journey is under native qualification;
-use a disposable profile for development checks.
+complete system Files save/import/restore journey passed on both simulators.
+Physical Files and share-sheet gestures still need verification; use a
+disposable profile for development recovery checks.
 
 Enter a password of at least twelve characters, confirm it, then choose
 **Create encrypted backup**. In **Private backup**, choose **Save or share
@@ -102,12 +103,12 @@ Use **Day mode** or **Night mode** without unlocking Guardian settings.
 
 Under **Reticulum TCP peers**, each endpoint has its own status and saved settings:
 
-| Peer | Port |
-| --- | --- |
-| `rmap.world` | `4343` |
-| `rmap.world` | `4242` |
+| Peer                     | Port   |
+| ------------------------ | ------ |
+| `rmap.world`             | `4343` |
+| `rmap.world`             | `4242` |
 | `reticulum.washmesh.net` | `7242` |
-| `rns.chimesh.org` | `4242` |
+| `rns.chimesh.org`        | `4242` |
 
 Select a row to edit it, change its enabled state and tap **Save peer**. Use
 **Add TCP peer** for a private or additional server. Existing custom profiles
@@ -387,7 +388,6 @@ no recipient private key and sends no additional identity data. Older pending
 records without that public key remain readable and may still need a verified
 announce. Exact source `e048311` passed both full simulator suites and the physical iPad restart test with the original signed message, attachment and photo. This does not qualify fully suspended delivery.
 
-
 ### neXt RNCP files (development preview)
 
 RNCP is separate from ordinary chat attachments. Open **More → Tools → RNCP**.
@@ -549,7 +549,6 @@ reception until it is opened again. Bluetooth restoration does not make an
 ordinary internet TCP connection or SIP registration a permanent background
 service. See [Apple’s Bluetooth background guide](https://developer.apple.com/library/archive/documentation/NetworkingInternetWeb/Conceptual/CoreBluetooth_concepts/CoreBluetoothBackgroundProcessingForIOSApps/PerformingTasksWhileYourAppIsInTheBackground.html).
 
-
 ### Recovering an iOS startup or interface error
 
 Keep the app installed so its identity, contacts and conversations remain
@@ -590,7 +589,6 @@ remote node.
 
 The development implementation has passed private host/protocol checks; its
 new bundled-runtime check and physical iPad verification are still pending.
-
 
 ## neXt: automatic offline page archiving
 

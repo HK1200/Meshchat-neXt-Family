@@ -13,7 +13,7 @@ with 56 packaged first-party modules and 90 native-framework seals verified.
 The Files export/import/cold-restore journey and private-peer isolation pass on
 both simulators. Earlier failed attempts remain retained.
 
-The separate physical neXt preview is now **583.1** on the iPad. Its same-key
+The most recent fully qualified Release preview is **583.1** on the iPad. Its same-key
 upgrade preserved all **267 saved files**, thirteen messages, two contacts,
 identity, preferences and four peers. Cold startup rendered the saved conversation
 and readable composer at fifteen, forty-five and ninety seconds. Both Family
@@ -77,14 +77,48 @@ private updater selections, populated upgrades and exact-source mutation tests
 passed. The actual Play APK also sent text and voice announces automatically at
 two successive hourly intervals with the screen off; no manual announces or
 clock edits were used. The final exact-APK eight-hour private Relay Chat run is
-in progress. Final physical startup/notification-tap and actual desktop-window
-checks remain publication gates. Later desktop verification commits change only
+in progress. Native Windows, Intel/Apple Silicon macOS and sandboxed Ubuntu desktop-window
+checks have passed. Final physical startup/notification-tap checks remain
+publication gates after the full eight-hour run. Later desktop verification commits change only
 CI and tests, not the qualified application source or original package bytes.
 
 The unpublished 0.1.39 notice-inventory failure and 0.1.40 Android startup
 attempts are retained; neither replaced public downloads or updater feeds.
 The current candidate retries a retiring TCP listener's temporary port conflict
 before applying recovery for a persistent interface failure.
+
+## Additional iPad interface verification — December 5
+
+The separately signed development inspection build **584.1 / 0.1.38** preserves
+thirteen messages, two contacts, all saved peers and the existing identity.
+Its application, native build and test sources match the qualified 583.1
+baseline; the intervening changes affect documentation and a separate test
+runner. The inspection archive was freshly built on Xcode and verified before
+same-key installation. The previous 402-case simulator results are reused only
+for those unchanged application sources, not presented as a new simulator run.
+
+With the owner's Web Inspector opt-in, the actual iPad sent a private message
+through the real composer and Send control and displayed the signed reply.
+The conversation remained readable after a controlled process restart. The real
+message menu and Reply control also preserved the exact quoted-message hash and
+text at both ends and after restarting. Dark-theme drafts and Send controls
+were visually inspected within the device viewport. No message-send HTTP call
+or internal Vue state mutation substituted for those interactions.
+
+A synthetic binary file and valid PNG passed the real HTML file-input,
+preview and Send paths, with exact signed bytes returned by the private peer.
+Native Photos/Files picker gestures remain separate and unqualified. All
+original contact/message fields, peer settings, identity and preferences were
+restored; regular Family and Family Mailbox Test retained their original state,
+identities and preferences. No owner photograph or document was used.
+
+A controlled remote-launch comparison retained a black frame when the
+already-foreground app was killed and relaunched through the development tool.
+Returning an existing background instance and restarting after switching away
+rendered normally, with both standard launch services. The interface tests now
+use that background-before-restart sequence. This is not a qualification of
+physical app-switcher gestures, and the original failed captures are retained.
+Apple enrollment and real Apple push delivery remain on hold.
 
 ## Released Android and desktop builds
 
