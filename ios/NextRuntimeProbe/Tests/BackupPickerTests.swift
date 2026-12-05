@@ -4,6 +4,14 @@ import UniformTypeIdentifiers
 import UIKit
 
 @MainActor final class BackupPickerTests: XCTestCase {
+    func testBackupPickerImportsACopyWithoutRequestingInPlaceEditing() {
+        let coordinator = NextProfileBackupPicker.Coordinator { _ in }
+        let picker = NextProfileBackupPicker.controller(coordinator: coordinator)
+        XCTAssertEqual(picker.documentPickerMode, .import)
+        XCTAssertFalse(picker.allowsMultipleSelection)
+        XCTAssertTrue(picker.shouldShowFileExtensions)
+        XCTAssertTrue(picker.delegate === coordinator)
+    }
     func testBackupPickerReturnsOneSelectedFileWithoutOpeningOrChangingIt() throws {
         var results: [Result<URL, Error>] = []
         let coordinator = NextProfileBackupPicker.Coordinator { results.append($0) }

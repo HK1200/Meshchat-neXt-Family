@@ -11,10 +11,15 @@ struct NextProfileBackupPicker: UIViewControllerRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(selected: selected) }
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: false)
+        Self.controller(coordinator: context.coordinator)
+    }
+    static func controller(coordinator: Coordinator) -> UIDocumentPickerViewController {
+        // Backups are imported into private staging; never request editing of
+        // an external original or depend on a provider's in-place bookmark.
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)
         picker.allowsMultipleSelection = false
         picker.shouldShowFileExtensions = true
-        picker.delegate = context.coordinator
+        picker.delegate = coordinator
         return picker
     }
     func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
