@@ -77,9 +77,15 @@ cp "$family_ios/FamilyLive/FamilyBluetooth.swift" "$family_ios/FamilyLive/Family
 ln -s "$family_ios/RuntimeBuild/Python.xcframework" Python.xcframework
 ln -s "$family_ios" VoiceBuild
 mkdir staged
-curl --fail --silent --show-error --location --retry 3 \
-    https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.42/meshchatnext-frontend.zip \
-    --output frontend.zip
+if [[ -n "${NEXT_IOS_CANDIDATE_INPUTS_DIR:-}" ]]; then
+    python3 "$probe/verify-candidate-inputs.py" "$NEXT_IOS_CANDIDATE_INPUTS_DIR" \
+        --proof-output "$family_ios/RuntimeBuild/NextCandidateInputProof.json"
+    cp "$NEXT_IOS_CANDIDATE_INPUTS_DIR/meshchatnext-frontend.zip" frontend.zip
+else
+    curl --fail --silent --show-error --location --retry 3 \
+        https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.42/meshchatnext-frontend.zip \
+        --output frontend.zip
+fi
 printf '%s\n' 'b61fe5435e00a61527bca08fa39ecf2f5e8379d23a73dd1f05187c2520e96673  frontend.zip' \
     | shasum -a 256 -c -
 unzip -q frontend.zip -d staged/frontend
@@ -94,9 +100,13 @@ python3 "$probe/network_frontend.py" staged/frontend
 node --test "$probe/test-native-archive-export.mjs"
 python3 "$probe/nomad_frontend.py" staged/frontend
 python3 "$probe/nomad_accessibility.py" staged/frontend
-curl --fail --silent --show-error --location --retry 3 \
-    https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.42/meshchat_next-0.1.42-py3-none-any.whl \
-    --output next-backend.whl
+if [[ -n "${NEXT_IOS_CANDIDATE_INPUTS_DIR:-}" ]]; then
+    cp "$NEXT_IOS_CANDIDATE_INPUTS_DIR/meshchat_next-0.1.42-py3-none-any.whl" next-backend.whl
+else
+    curl --fail --silent --show-error --location --retry 3 \
+        https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.42/meshchat_next-0.1.42-py3-none-any.whl \
+        --output next-backend.whl
+fi
 python3 "$probe/stage-backend.py" next-backend.whl staged "$family_ios"
 python3 -m venv wheels-env
 wheels-env/bin/python -m pip install --disable-pip-version-check --target staged \
