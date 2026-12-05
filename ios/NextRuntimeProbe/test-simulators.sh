@@ -83,10 +83,10 @@ if [[ -n "${NEXT_IOS_CANDIDATE_INPUTS_DIR:-}" ]]; then
     cp "$NEXT_IOS_CANDIDATE_INPUTS_DIR/meshchatnext-frontend.zip" frontend.zip
 else
     curl --fail --silent --show-error --location --retry 3 \
-        https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.42/meshchatnext-frontend.zip \
+        https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.44/meshchatnext-frontend.zip \
         --output frontend.zip
 fi
-printf '%s\n' 'b61fe5435e00a61527bca08fa39ecf2f5e8379d23a73dd1f05187c2520e96673  frontend.zip' \
+printf '%s\n' '3c1c395eda881ae9a50f0353854efd518e89a3a6ecab66a54b4390e5cfc798f8  frontend.zip' \
     | shasum -a 256 -c -
 unzip -q frontend.zip -d staged/frontend
 python3 "$probe/sip_frontend.py" staged/frontend
@@ -101,10 +101,10 @@ node --test "$probe/test-native-archive-export.mjs"
 python3 "$probe/nomad_frontend.py" staged/frontend
 python3 "$probe/nomad_accessibility.py" staged/frontend
 if [[ -n "${NEXT_IOS_CANDIDATE_INPUTS_DIR:-}" ]]; then
-    cp "$NEXT_IOS_CANDIDATE_INPUTS_DIR/meshchat_next-0.1.42-py3-none-any.whl" next-backend.whl
+    cp "$NEXT_IOS_CANDIDATE_INPUTS_DIR/meshchat_next-0.1.44-py3-none-any.whl" next-backend.whl
 else
     curl --fail --silent --show-error --location --retry 3 \
-        https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.42/meshchat_next-0.1.42-py3-none-any.whl \
+        https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.44/meshchat_next-0.1.44-py3-none-any.whl \
         --output next-backend.whl
 fi
 python3 "$probe/stage-backend.py" next-backend.whl staged "$family_ios"
