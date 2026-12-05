@@ -244,6 +244,7 @@ struct FamilyMeshCoreState: Decodable, Equatable, Sendable {
 struct FamilyReply: Decodable, Equatable, Sendable {
     let ok: Bool
     var error: String?
+    var retryable: String?
     var token: String?
     var callRoutes: [String: [FamilyCallRoute]]?
     var messageRoutes: [String: [FamilyMessageRoute]]?

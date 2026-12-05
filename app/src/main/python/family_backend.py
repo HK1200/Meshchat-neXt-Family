@@ -959,6 +959,7 @@ def background(lock_guardian=True):
 
 def request(raw):
     global _client_lookup,_ios_voice_foreground,_ios_voice_presence_epoch,_ios_network_context_epoch
+    action=None
     try:
         if len(raw)>14_000_000:raise ValueError('Request is too large')
         data=json.loads(raw);action=data.get('action');p=data.get('payload',{})
@@ -1108,7 +1109,12 @@ def request(raw):
                     if service=='meshcore' and _rooms:_rooms.close_view()
                     elif service=='reticulum' and _meshcore:_meshcore.rooms.close_view()
                     adapter.open(p.get('roomId'))
-                elif action=='room_post':adapter.post(p.get('roomId'),p.get('text'))
+                elif action=='room_post':
+                    expected=p.get('expectedRoom')
+                    if expected is not None:
+                        current={'service':service,'key':old.get('key'),'channel':old.get('channel','')} if old else None
+                        if not isinstance(expected,dict) or expected!=current:raise ValueError('Room settings changed; review the approved room before sending')
+                    adapter.post(p.get('roomId'),p.get('text'))
                 elif action=='room_retry':
                     if service!='reticulum':raise ValueError('Only Relay Chat messages support this retry')
                     adapter.retry(p.get('roomId'),p.get('seq'))
@@ -1462,7 +1468,11 @@ def request(raw):
             _dispatch_message(mid,method,peer,text,on_failure)
         elif action not in ['status','contacts','peer','password','discover']:raise ValueError('Unsupported action')
         return json.dumps({'ok':True,**_snapshot()})
-    except Exception as e:return json.dumps({'ok':False,'error':str(e)})
+    except Exception as e:
+        reply={'ok':False,'error':str(e)}
+        if action=='room_post' and _rooms_enabled and isinstance(e,getattr(_rooms,'reconnecting_error_type',())):
+            reply['retryable']='reticulum-room-reconnect'
+        return json.dumps(reply)
 
 # Native audio bridge only: these are never exposed as Javascript request actions.
 def voice_state():return json.dumps(_voice.snapshot() if _voice else {'enabled':bool((_state or {}).get('voiceEnabled',False)),'ready':False,'call_state':'idle'})

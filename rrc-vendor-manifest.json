@@ -19,5 +19,20 @@
     "src/backend/rrc/protocol.py": "9e3f78ee576fdb9942059cda628dcbd225fb02a296c1fd42cabe04c5ca420c18",
     "src/backend/rrc/search.py": "5f29ba8bbd87f91cd0331582a7b81b65daf4e9492e0ff7363098ca62a18ead32",
     "src/backend/rrc/room_registry.py": "75b41180430f3f4b788bcc04da8794bc5b93faef903c2f1dc81c5eb8e4950398"
-  }
+  },
+  "local_backports": [
+    {
+      "file": "src/backend/rrc/manager.py",
+      "family_base_commit": "e8e8c2316828552217de0f85e9181bde1f2262d0",
+      "family_base_sha256": "d7b49b02ffc0540275404d145ce8e60a4df9f3bbf0624e5f66d263fb43626a40",
+      "result_sha256": "c63e63913fe7bac57f75f722a56f6738ec231057abbcb925cd42289f3db7559e",
+      "upstream_repository": "https://github.com/HK1200/Meshchat-neXt",
+      "upstream_commit": "e86335a79a492a9d00557a40aa18bd1cf8304bf2",
+      "changes": [
+        "Reject packets from retired room links and connection epochs",
+        "Distinguish room posts rejected before transmission from uncertain sends"
+      ],
+      "preserved": "Original vendor inventory above and existing Family-specific manager and decoder changes"
+    }
+  ]
 }

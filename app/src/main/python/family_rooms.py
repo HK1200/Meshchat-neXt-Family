@@ -3,13 +3,17 @@ import base64,contextlib,json,re,threading,time,types,functools
 from pathlib import Path
 import RNS
 from meshchatnext.src.backend.rrc import protocol as proto
-from meshchatnext.src.backend.rrc.manager import RRCHub,RRCManager
+from meshchatnext.src.backend.rrc.manager import HubNotConnectedError,RRCHub,RRCManager
 
 def serialized(function):
     @functools.wraps(function)
     def wrapped(self,*args,**kwargs):
         with self._operation_lock:return function(self,*args,**kwargs)
     return wrapped
+
+class RoomReconnectingError(ValueError):
+    """An approved post has not been transmitted while its old session recovers."""
+
 
 class RoomKeys:
     def __init__(self,owner):self.owner=owner
@@ -99,6 +103,7 @@ class FamilyManager(RRCManager):
         return hub
 
 class FamilyRooms:
+    reconnecting_error_type=RoomReconnectingError
     def __init__(self,root,identity,state,lock,save):
         self.root=Path(root);self.identity=identity;self.state=state;self.lock=lock;self.save=save
         with lock:
@@ -251,8 +256,14 @@ class FamilyRooms:
         if not isinstance(text,str) or not text.strip():raise ValueError('Enter a message')
         if text.lstrip().startswith('/'):raise ValueError('Chat commands are disabled in the family companion')
         hub=self.manager.find_hub_by_hex(record['key'])
-        if not hub or hub.status!=RRCHub.STATUS_CONNECTED or self.identity.hash not in hub.members.get(record['channel'],set()):raise ValueError('Join the approved room before posting')
-        return hub.send_message(record['channel'],text.strip()).hex()
+        can_resume=bool(hub and hub.auto_reconnect and hub._had_session and not hub._manual_disconnect)
+        if not hub or hub.status!=RRCHub.STATUS_CONNECTED or self.identity.hash not in hub.members.get(record['channel'],set()):
+            if can_resume:raise RoomReconnectingError('The approved room is reconnecting')
+            raise ValueError('Join the approved room before posting')
+        try:return hub.send_message(record['channel'],text.strip()).hex()
+        except HubNotConnectedError:
+            if can_resume:raise RoomReconnectingError('The approved room is reconnecting') from None
+            raise
     @serialized
     def retry(self,room_id,seq):
         record=self._record(room_id)

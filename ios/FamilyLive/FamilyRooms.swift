@@ -32,15 +32,15 @@ struct FamilyRoomChat: View {
             }
             if !room.readOnly {
                 Section {
-                    TextField("Message", text: $draft)
+                    TextField("Message", text: $draft).disabled(sending)
                     if let limit = runtime?.maxMessageBytes {
                         Text("\(draft.utf8.count) of \(limit) bytes").font(.caption)
                     }
-                    Button("Send") {
+                    Button(sending ? "Sending…" : "Send") {
                         let text = draft
                         sending = true
                         Task {
-                            if await family.perform("room_post", ["roomId": room.id, "text": text]), draft == text {
+                            if await family.postRoom(room, text: text), draft == text {
                                 draft = ""
                             }
                             sending = false

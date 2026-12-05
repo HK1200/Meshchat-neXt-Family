@@ -74,6 +74,7 @@ body,.phone{background:var(--app-background)}header,.intro{display:none}.layout{
 <script src="jsQR.js"></script>
 <script src="family-qr.js"></script>
 <script src="family-map.js"></script>
+<script src="room-post-recovery.js"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),screen=$('screen');
@@ -254,17 +255,42 @@ const roomAddressValid=(service,key)=>service==='reticulum'?/^[a-f0-9]{32}$/i.te
 function clearUnavailableRoomSessions(){for(const r of rooms)if(!roomAvailable(r))roomSessions.delete(r.id);}
 function roomAvailable(room){const service=room?roomService(room):'meshcore';return serviceEnabled[service]&&Boolean(profiles[scenario][service])&&hasInterface(service);}
 let liveRoomError='',liveDiscoveryHub='';
-function applyLiveRoomState(r){if(!r.ok)return;liveState=r;rooms.splice(0,rooms.length,...(r.rooms||[]));nextRoomId=Math.max(0,...rooms.map(room=>room.id))+1;messages=r.messages||{};}
+const liveRoomDrafts=new Map(),liveRoomPending=new Map();
+function roomPostBinding(room){return {service:roomService(room),key:room.key,channel:room.channel||''};}
+function reconcilePendingRoomPosts(){
+    for(const [id,job] of liveRoomPending){const room=rooms.find(r=>r.id===id);if(!room||room.readOnly||JSON.stringify(roomPostBinding(room))!==job.binding)job.signal.aborted=true;}
+    for(const [id,draft] of liveRoomDrafts){const room=rooms.find(r=>r.id===id);if(!room||JSON.stringify(roomPostBinding(room))!==draft.binding)liveRoomDrafts.delete(id);}
+}
+function applyLiveRoomState(r){if(!r.ok)return;liveState=r;rooms.splice(0,rooms.length,...(r.rooms||[]));nextRoomId=Math.max(0,...rooms.map(room=>room.id))+1;messages=r.messages||{};reconcilePendingRoomPosts();}
+async function sendLiveRoomPost(room,text){
+    if(liveRoomPending.has(room.id))return;
+    const expected=roomPostBinding(room),binding=JSON.stringify(expected),job={binding,signal:{aborted:false}};
+    liveRoomDrafts.set(room.id,{binding,text,error:''});liveRoomPending.set(room.id,job);
+    const input=$('room-message'),button=$('live-room-send')?.querySelector('button');if(input)input.disabled=true;if(button){button.disabled=true;button.textContent='Sending…';}
+    let failure='';
+    try{
+        const result=await familyRoomPostWithRecovery(()=>nativeRequest('room_post',{roomId:room.id,text,expectedRoom:expected}),{reticulum:roomService(room)==='reticulum',signal:job.signal});
+        if(result.ok){const draft=liveRoomDrafts.get(room.id);if(draft?.binding===binding&&draft.text.trim()===text)liveRoomDrafts.delete(room.id);applyLiveRoomState(result);if(selectedRoom===room.id)liveRoomError='';}
+        else failure=result.error||'The room could not send this message.';
+    }catch(error){failure=error.message||'The room could not send this message.';}
+    finally{
+        if(liveRoomPending.get(room.id)===job)liveRoomPending.delete(room.id);
+        const draft=liveRoomDrafts.get(room.id);if(failure&&draft?.binding===binding)draft.error=failure;
+        if(view==='room'&&selectedRoom===room.id)render();
+    }
+}
 window.familyOpenRoom=id=>{const room=rooms.find(r=>r.id===Number(id));if(!room)return;selectedRoom=room.id;const r=nativeRequest('room_open',{roomId:room.id});liveRoomError=r.ok?'':r.error;applyLiveRoomState(r);view='room';render();};
 function liveRoomOnline(room){return roomService(room)==='meshcore'?!!liveState?.meshcore?.connected:!!liveState?.online;}
 function renderLiveRoom(){
 const room=rooms.find(r=>r.id===selectedRoom);if(!room){view='home';render();return;}
 const state=liveState?.roomRuntime?.[String(room.id)]||{},rows=state.messages||[],mesh=roomService(room)==='meshcore',online=liveRoomOnline(room);
-screen.innerHTML=`<button class="back" id="back">← Your people and rooms</button><h2 class="view-title">${escape(room.name)}</h2><div class="route">${mesh?'MeshCore room server':'Reticulum Relay Chat · #'+escape(room.channel)}<p class="fine">${!online?'Service disconnected':state.joined?'Joined':escape(state.status||'Not joined')}</p></div>${!state.joined&&online?'<button class="secondary" id="live-join-room">Join approved room</button>':''}<div class="chat" id="room-chat" aria-label="Room messages">${rows.map(m=>{const mine=m.incoming===false||m.src===liveState.rrcIdentity;const delivery=mesh?(m.status|| (m.delivery==='sent'?'Relayed by room server':m.delivery==='accepted'?'Accepted by radio':m.delivery==='sending'?'Sending':'Via room server')):(m.delivery==='sent'?'Relayed by hub':m.delivery==='sending'?'Awaiting hub confirmation':m.delivery==='failed'?'Not confirmed':m.delivery==='cancelled'?'Cancelled':'Via hub');return `<div class="bubble ${mine?'':'incoming'}">${escape(m.text)}<small>${escape(mine?'You':m.nick||m.src?.slice(0,8)||'Room member')} · ${escape(delivery)}</small>${!mesh&&mine&&m.delivery==='failed'&&!room.readOnly?'<button class="secondary" data-room-retry="'+m.seq+'">Retry</button>':''}</div>`;}).join('')}</div>${room.readOnly?'<p class="sub">Read only · posting is disabled by your guardian.</p>':`<form id="live-room-send" class="compose"><input id="room-message" aria-label="Room message" placeholder="Message the room…" maxlength="${mesh?160:4096}" required ${state.joined&&online?'':'disabled'}><button class="primary" ${state.joined&&online?'':'disabled'}>Send</button></form>`}<p class="error" id="live-room-error" role="status">${escape(liveRoomError||state.error||liveState?.roomError||'')}</p>`;
+const pending=liveRoomPending.has(room.id),draftEntry=liveRoomDrafts.get(room.id);
+screen.innerHTML=`<button class="back" id="back">← Your people and rooms</button><h2 class="view-title">${escape(room.name)}</h2><div class="route">${mesh?'MeshCore room server':'Reticulum Relay Chat · #'+escape(room.channel)}<p class="fine">${!online?'Service disconnected':state.joined?'Joined':escape(state.status||'Not joined')}</p></div>${!state.joined&&online?'<button class="secondary" id="live-join-room">Join approved room</button>':''}<div class="chat" id="room-chat" aria-label="Room messages">${rows.map(m=>{const mine=m.incoming===false||m.src===liveState.rrcIdentity;const delivery=mesh?(m.status|| (m.delivery==='sent'?'Relayed by room server':m.delivery==='accepted'?'Accepted by radio':m.delivery==='sending'?'Sending':'Via room server')):(m.delivery==='sent'?'Relayed by hub':m.delivery==='sending'?'Awaiting hub confirmation':m.delivery==='failed'?'Not confirmed':m.delivery==='cancelled'?'Cancelled':'Via hub');return `<div class="bubble ${mine?'':'incoming'}">${escape(m.text)}<small>${escape(mine?'You':m.nick||m.src?.slice(0,8)||'Room member')} · ${escape(delivery)}</small>${!mesh&&mine&&m.delivery==='failed'&&!room.readOnly?'<button class="secondary" data-room-retry="'+m.seq+'">Retry</button>':''}</div>`;}).join('')}</div>${room.readOnly?'<p class="sub">Read only · posting is disabled by your guardian.</p>':`<form id="live-room-send" class="compose"><input id="room-message" aria-label="Room message" placeholder="Message the room…" value="${escape(draftEntry?.text||'')}" maxlength="${mesh?160:4096}" required ${!pending&&state.joined&&online?'':'disabled'}><button class="primary" ${!pending&&state.joined&&online?'':'disabled'}>${pending?'Sending…':'Send'}</button></form>`}<p class="error" id="live-room-error" role="status">${escape(draftEntry?.error||liveRoomError||state.error||liveState?.roomError||'')}</p>`;
 $('room-chat').scrollTop=$('room-chat').scrollHeight;$('back').onclick=()=>{nativeRequest('room_close');liveRoomError='';view='home';render();};
 if($('live-join-room'))$('live-join-room').onclick=()=>{const r=nativeRequest('room_open',{roomId:room.id});liveRoomError=r.ok?'':r.error;applyLiveRoomState(r);render();};
 screen.querySelectorAll('[data-room-retry]').forEach(button=>button.onclick=()=>{button.disabled=true;const r=nativeRequest('room_retry',{roomId:room.id,seq:Number(button.dataset.roomRetry)});if(!r.ok){$('live-room-error').textContent=r.error;button.disabled=false;return;}liveRoomError='';applyLiveRoomState(r);render();});
-if($('live-room-send'))$('live-room-send').onsubmit=e=>{e.preventDefault();const text=$('room-message').value.trim();if(!text)return;const r=nativeRequest('room_post',{roomId:room.id,text});if(!r.ok){$('live-room-error').textContent=r.error;return;}liveRoomError='';applyLiveRoomState(r);render();};
+if($('room-message'))$('room-message').oninput=e=>liveRoomDrafts.set(room.id,{binding:JSON.stringify(roomPostBinding(room)),text:e.target.value,error:''});
+if($('live-room-send'))$('live-room-send').onsubmit=e=>{e.preventDefault();const text=$('room-message').value.trim();if(text)void sendLiveRoomPost(room,text);};
 }
 function roomNamesContent(){const room=rooms.find(r=>r.id===editingRoom);if(!room)return '<p>This room is no longer approved.</p>';const rows=liveState?.roomRuntime?.[String(room.id)]?.messages||[],people=new Map();for(const row of rows){if(row.participantId&&row.incoming!==false&&row.src!==liveState.rrcIdentity)people.set(row.participantId,row);}return `<button class="back" id="room-names-back">← Edit room</button><h3>Participant names · ${escape(room.name)}</h3><p class="sub">These room-only labels help identify speakers. They do not add direct contacts or grant calls, direct messages or location access.</p>${roomService(room)==='meshcore'?'<p class="fine">MeshCore room servers identify authors by a short key prefix. Labels are for display, not proof of identity.</p>':''}${[...people].map(([id,row])=>`<article class="contact"><b>${escape(row.reportedName||id)}</b><small style="display:block;overflow-wrap:anywhere">${escape(id)}</small><label for="room-person-${id}">Name to display</label><input id="room-person-${id}" value="${escape(row.savedName||'')}" maxlength="48" placeholder="${escape(row.reportedName||id)}"><button class="secondary" data-save-room-name="${id}">Save name</button></article>`).join('')||'<p class="fine">Participants appear here after their room messages arrive.</p>'}<p id="room-name-status" class="error" role="status"></p>`;}
 function liveDiscoveryContent(){

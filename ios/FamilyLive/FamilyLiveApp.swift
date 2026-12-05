@@ -723,6 +723,32 @@ final class FamilyModel: ObservableObject, FamilyCallWakeRuntime {
         UIApplication.shared.endBackgroundTask(task)
     }
 
+    func postRoom(_ room: FamilyRoom, text: String) async -> Bool {
+        let payload: [String: Any] = [
+            "roomId": room.id, "text": text,
+            "expectedRoom": FamilyRoomPosting.expectedRoom(room)
+        ]
+        if room.service == "meshcore" { return await perform("room_post", payload) }
+        do {
+            let reply = try await FamilyRoomPosting.post(request: {
+                try await self.request("room_post", payload)
+            })
+            if reply.setupComplete != nil {
+                publishSnapshot(reply)
+                FamilySIP.shared.reconcile(reply)
+                reconcileLocationSampling()
+                updateVoice(reply.voice)
+            }
+            error = ""
+            return true
+        } catch is CancellationError {
+            return false
+        } catch {
+            self.error = error.localizedDescription
+            return false
+        }
+    }
+
     func perform(_ action: String, _ payload: [String: Any] = [:]) async -> Bool {
         do {
             let reply = try await request(action, payload)
@@ -1034,6 +1060,9 @@ final class FamilyModel: ObservableObject, FamilyCallWakeRuntime {
         let data = try JSONSerialization.data(withJSONObject: ["action": action, "payload": payload])
         let result = try await client.request(String(decoding: data, as: UTF8.self))
         guard result.ok else {
+            if action == "room_post", result.retryable == "reticulum-room-reconnect" {
+                throw FamilyRoomPostFailure.reconnecting(result.error ?? "The approved room is reconnecting")
+            }
             throw NSError(domain: "Family", code: 1, userInfo: [
                 NSLocalizedDescriptionKey: result.error ?? "Family could not complete the request."
             ])

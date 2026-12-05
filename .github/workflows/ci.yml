@@ -54,6 +54,8 @@ jobs:
           sudo apt-get install -y libopus0 libopusfile0 libogg0 libcodec2-1.2
       - name: Install test dependencies
         run: python -m pip install --require-hashes -r tests/requirements.lock
+      - name: Test bounded room recovery in the Android interface
+        run: node --test tests/test-room-post-recovery.mjs
       - name: Test Family backend
         run: python -m pytest -q tests ios/push-provider/test_provider.py
 

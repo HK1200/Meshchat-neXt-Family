@@ -110,6 +110,10 @@ DELIVERY_TIMEOUT_S = 15.0
 REJOIN_RETRY_DELAY_S = 2.5
 
 
+class HubNotConnectedError(RuntimeError):
+    """The room packet was rejected before any transmission was attempted."""
+
+
 class RateLimitedError(RuntimeError):
     """Raised when a hub's advertised message rate would be exceeded.
 
@@ -581,7 +585,19 @@ class RRCHub:
                 established_callback=established,
                 closed_callback=closed,
             )
-            link.set_packet_callback(lambda data, pkt: self._on_packet(data))
+            def packet(data, _packet):
+                with self._lock:
+                    if (
+                        self._manual_disconnect
+                        or link is not self.link
+                        or link.status != RNS.Link.ACTIVE
+                        or (epoch is not None and epoch != self._connect_epoch)
+                    ):
+                        return
+                # Packet handlers may save other hubs; preserve manager lock order.
+                self._on_packet(data)
+
+            link.set_packet_callback(packet)
             with self._lock:
                 if (self._manual_disconnect or link.status == RNS.Link.CLOSED or
                         (epoch is not None and epoch != self._connect_epoch)):
@@ -993,7 +1009,7 @@ class RRCHub:
             link = self.link
         if link is None or link.status != RNS.Link.ACTIVE:
             msg = "not connected"
-            raise RuntimeError(msg)
+            raise HubNotConnectedError(msg)
         payload = proto.encode(env)
         if isinstance(link, _LoopbackEndpoint):
             link.from_client(payload)
@@ -1018,7 +1034,7 @@ class RRCHub:
             loopback = isinstance(link, _LoopbackEndpoint)
         if link is None or link.status != RNS.Link.ACTIVE:
             msg = "not connected"
-            raise RuntimeError(msg)
+            raise HubNotConnectedError(msg)
         if local_msg is not None and loopback:
             self._record_message(local_msg, local=True)
         self._send_env(env)
