@@ -1,5 +1,79 @@
 # Public-launch readiness
 
+## Current coordinated qualification — December 5, 2026
+
+Public neXt remains **0.1.38** and public Family remains **0.6.33**. Pushed
+source and staged installers are not yet public app updates.
+
+The replacement neXt candidate is **0.1.43 / Android code 48**, immutable
+source `4034c786e7d979de72ae102d623246389f5f1b28`. All desktop and Android
+packages share this version. It retains DOMPurify **3.5.0**, Vue I18n
+**11.4.25**, the startup and scheduled-announce repairs and bounded Relay Chat
+reconnection. The unpublished 0.1.42 Play APK exposed a real Android 16 failure:
+starting its connection foreground service from `onStop` raised
+`ForegroundServiceStartNotAllowedException` and terminated the process.
+0.1.43 establishes the service while the activity is visible and keeps it
+through screen-off and activity recreation; explicit Exit and restart still
+stop it. Both development trials, 42 focused host checks and Android 16 CI
+passed. The original CI artifact verifies both actual Play-target-36 screen-off
+trials before a battery exemption. The new signed GitHub APK matches all 330
+first-party modules, the existing signing certificate, all 464 native ELF
+payloads and the actual sanitizer and translation bundles/notices. Its fresh signed install passed actual visible Messages startup and an actual
+Android notification tap opening the correct room. Edition-upgrade checks are
+still in progress.
+
+**0.1.42 is held and will not be published.** Its phone run ended after
+21 successful rounds when the Play failure was identified; it is not an
+eight-hour pass. Original owner settings, identity, contacts, history,
+interfaces and regular Family were independently verified restored. The first
+restoration guard is retained: it compared global ADB forwards and saw a
+concurrent emulator mapping. The fresh fixture compares the tested device's
+mappings and still rejects changed or leftover phone mappings. The older
+unpublished 0.1.41 eight-hour result cannot qualify the new APK.
+
+0.1.43 still needs complete original-package/provenance verification, private
+updater downloads, populated edition upgrades, native desktop checks, two real
+hourly text/voice announce cycles, the **full eight-hour test of its final
+signed Play-target-36 APK**, and final visible phone startup/notification-tap
+checks. Older positive reports do not replace those gates.
+
+The Family candidate is **0.6.34 / code 48**, source
+`f153f987ba41d8875095b63c13935a4f0d6f6ea2`. Same-key Android packages passed
+populated GitHub → Play → GitHub emulator upgrades with identity, settings,
+contacts and history preserved. Its iOS runtime passed 99 live and one preview
+case per simulator at `21d49c7`; the final tag changes only an Android
+optional-description fallback and release notes. Exact final-tag unsigned
+588.1 device and 589.1 App Store archives verified all 35 first-party modules
+and 90 native-framework seals, including negative controls. The actual App
+Store compile configuration excludes rooms and Relay Chat; GitHub builds keep
+them. Six final-tag store screenshots passed visual review at all three display
+sizes, without keyboards or notifications obscuring the content.
+
+The separate neXt iOS qualification is **593.1 / 0.1.42**, source
+`076eae746122f62f071dbe8a6aee2a4dec6e5c48`. Both Apple Silicon simulators
+passed **393 native and 15 UI cases each**; all **408 actual passing records**
+per simulator and original artifact digests verified. Signed replies and the
+offline-page save/cancel/restart checks remain intact. All three unsigned
+device, inspection and App Store archives verified 607 adapted frontend files,
+424 backend files, 57 additional source modules and 90 native seals, with
+negative controls. The separate iPad preview was upgraded in place to 593.1: all 149 saved files,
+13 messages and two contacts were preserved, and both Family snapshots remained
+byte-identical. Real-iPad reconnect verification is in progress. The personal
+inspection build is separate from Release/App Store builds.
+
+Native tests use authenticated, read-only collection of the exact staged
+inputs, so they can run before public URLs exist. Main still integrates the
+last public neXt runtime. It must move to verified **0.1.43** inputs before
+publishing the coordinated integration; held 0.1.42 URLs must never become its
+default.
+
+Regular Family and saved device setup remain protected. Apple enrollment stays
+on hold. Fully suspended push/call alerts and a physical iPhone remain
+unqualified; simulator and foreground results do not replace those checks.
+See the [current iOS audit](../ios/NEXT_FEATURE_PARITY.md) and
+[setup/recovery guide](IOS_SETUP_AND_RECOVERY.md). Older entries below retain
+historical results and failed attempts.
+
 Last reconciled: December 5, 2026 (UTC). This is the current gate list; older
 entries in the iOS audits retain historical results and failed attempts.
 
