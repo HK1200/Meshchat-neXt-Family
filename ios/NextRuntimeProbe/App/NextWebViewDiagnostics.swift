@@ -39,9 +39,11 @@ enum NextWebViewDiagnostics {
         let snapshot: Snapshot?
         let evaluationFailed: Bool
         let evaluationPending: Bool
+        let recordedAt: TimeInterval?
         init(phase: Phase, generation: Int, snapshot: Snapshot?, evaluationFailed: Bool, evaluationPending: Bool = false) {
             self.phase = phase; self.generation = generation; self.snapshot = snapshot
             self.evaluationFailed = evaluationFailed; self.evaluationPending = evaluationPending
+            self.recordedAt = Date().timeIntervalSince1970
         }
     }
     static let snapshotScript = """

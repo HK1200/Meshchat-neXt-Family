@@ -665,19 +665,38 @@ private struct ProbeWebView: UIViewRepresentable {
         func setActive(_ active: Bool, on view: WKWebView) {
             guard appWasActive != active else { return }
             appWasActive = active
-            foregroundObservation?.cancel(); foregroundObservation = nil
-            guard active else { return }
+            if active { observeForeground(on: view) }
+            else { cancelForegroundObservation() }
+        }
+
+        private func observeForeground(on view: WKWebView) {
+            cancelForegroundObservation()
+            let review = loadState.beginForegroundReview()
             foregroundObservation = Task { @MainActor [weak self, weak view] in
                 for phase in [NextWebViewDiagnostics.Phase.foreground, .settled] {
                     do { try await Task.sleep(for: .seconds(phase == .foreground ? 1 : 9)) } catch { return }
                     guard let self, let view, !Task.isCancelled, self.appWasActive == true else { return }
-                    NextWebViewDiagnostics.capture(phase, generation: self.loadState.generation, in: view)
+                    let generation = self.loadState.generation
+                    NextWebViewDiagnostics.capture(phase, generation: generation, in: view)
+                    view.callAsyncJavaScript(NextWebLoadState.pageReadyScript, arguments: [:], in: nil, in: .page) { [weak self, weak view] result in
+                        guard let self, let view, self.appWasActive == true,
+                              let ready = (try? result.get()) as? Bool,
+                              self.loadState.foregroundContentMissing(review, generation: generation,
+                                  pageReady: ready, modalPresented: self.modalPresented) else { return }
+                        NextWebViewDiagnostics.capture(.stalled, generation: generation, in: view)
+                        // Keep the same WebView data store, native backend and saved profile.
+                        // Only an observed empty local page is automatically reloaded.
+                        let current = view.url
+                        let target = current?.scheme == self.url.scheme && current?.host == self.url.host && current?.port == self.url.port ? current! : self.requestedURL
+                        self.load(target, in: view)
+                    }
                 }
             }
         }
 
         func cancelForegroundObservation() {
             foregroundObservation?.cancel(); foregroundObservation = nil
+            loadState.cancelForegroundReview()
         }
 
         func cancelLoadWatchdog() {
@@ -741,10 +760,11 @@ private struct ProbeWebView: UIViewRepresentable {
         }
 
         func setModal(_ active: Bool, on view: WKWebView) {
+            let dismissed = modalPresented && !active
             modalPresented = active
             let suppressed = active || loadState.loading || loadState.problem != nil
-            guard appliedPageSuppression != suppressed else { return }
-            applyModal(to: view)
+            if appliedPageSuppression != suppressed { applyModal(to: view) }
+            if dismissed && appWasActive == true { observeForeground(on: view) }
         }
 
         private func applyModal(to view: WKWebView) {

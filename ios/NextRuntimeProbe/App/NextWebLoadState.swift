@@ -60,6 +60,8 @@ final class NextWebLoadState: ObservableObject {
     @Published private(set) var retryRequest = 0
     private(set) var generation = 0
     private var automaticRetryUsed = false
+    private var foregroundReview = 0
+    private var emptyForegroundSamples = 0
 
     var accessibilityValue: String {
         if loading { return "Loading interface" }
@@ -77,6 +79,7 @@ final class NextWebLoadState: ObservableObject {
     @discardableResult
     func begin() -> Int {
         generation += 1
+        emptyForegroundSamples = 0
         loading = true
         problem = nil
         return generation
@@ -87,6 +90,7 @@ final class NextWebLoadState: ObservableObject {
         loading = false
         problem = nil
         automaticRetryUsed = false
+        emptyForegroundSamples = 0
     }
 
     func failed(_ expected: Int) {
@@ -97,6 +101,35 @@ final class NextWebLoadState: ObservableObject {
 
     func rendererTerminated() -> Bool {
         guard !automaticRetryUsed else { failed(generation); return false }
+        automaticRetryUsed = true
+        return true
+    }
+
+    /// A previously loaded router can become empty while WebKit is suspended.
+    /// Require two actual empty observations; a healthy page or draft is left alone.
+    func beginForegroundReview() -> Int {
+        foregroundReview += 1
+        emptyForegroundSamples = 0
+        return foregroundReview
+    }
+
+    func cancelForegroundReview() {
+        foregroundReview += 1
+        emptyForegroundSamples = 0
+    }
+
+    func foregroundContentMissing(_ review: Int, generation expected: Int,
+                                  pageReady: Bool, modalPresented: Bool) -> Bool {
+        guard review == foregroundReview, expected == generation,
+              !loading, problem == nil else { return false }
+        guard !pageReady, !modalPresented else {
+            emptyForegroundSamples = 0
+            return false
+        }
+        emptyForegroundSamples += 1
+        guard emptyForegroundSamples >= 2 else { return false }
+        emptyForegroundSamples = 0
+        guard !automaticRetryUsed else { failed(expected); return false }
         automaticRetryUsed = true
         return true
     }

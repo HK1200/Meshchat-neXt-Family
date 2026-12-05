@@ -39,4 +39,16 @@ final class WebViewDiagnosticsTests: XCTestCase {
         XCTAssertEqual((attributes[.posixPermissions] as? NSNumber)?.intValue, 0o600)
         XCTAssertEqual(try file.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true)
     }
+    func testEachObservationHasItsOwnTimeAndLegacyEntriesCannotClaimFreshness() throws {
+        let start = Date().timeIntervalSince1970
+        let entry = NextWebViewDiagnostics.Entry(phase: .foreground, generation: 1,
+            snapshot: nil, evaluationFailed: false, evaluationPending: true)
+        let recorded = try XCTUnwrap(entry.recordedAt)
+        XCTAssertGreaterThanOrEqual(recorded, start)
+        XCTAssertLessThanOrEqual(recorded, Date().timeIntervalSince1970)
+        let legacy = Data("{\"phase\":\"foreground\",\"generation\":1,\"evaluationFailed\":false,\"evaluationPending\":true}".utf8)
+        let decoded = try JSONDecoder().decode(NextWebViewDiagnostics.Entry.self, from: legacy)
+        XCTAssertNil(decoded.recordedAt, "An older record is not evidence of a fresh foreground render")
+    }
+
 }
