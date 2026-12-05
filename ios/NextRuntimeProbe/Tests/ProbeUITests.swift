@@ -22,19 +22,35 @@ final class ProbeUITests: XCTestCase {
         }
         openSettings()
         let toggle = app.switches["next-offline-pages-enabled"]
+        func setArchivingEnabled(_ enabled: Bool) {
+            // SwiftUI exposes the labeled row and the actual UISwitch as
+            // nested switches on iPad. Tap the actual control, then require
+            // its value to change before looking for the dirty-state toolbar.
+            let control = toggle.switches.firstMatch
+            XCTAssertTrue(toggle.waitForExistence(timeout: 10), app.debugDescription)
+            XCTAssertNotEqual(toggle.value as? String, enabled ? "1" : "0", app.debugDescription)
+            if control.exists { control.tap() } else { toggle.tap() }
+            let changed = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "value == %@", enabled ? "1" : "0"), object: toggle
+            )
+            XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 10), .completed, app.debugDescription)
+        }
         XCTAssertEqual(toggle.value as? String, "0", app.debugDescription)
-        toggle.tap()
-        app.navigationBars["Offline pages"].buttons["Cancel"].tap()
+        setArchivingEnabled(true)
+        let cancel = app.navigationBars["Offline pages"].buttons["Cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 10), app.debugDescription)
+        cancel.tap()
+        XCTAssertTrue(app.navigationBars["Offline pages"].waitForNonExistence(timeout: 15), app.debugDescription)
         XCTAssertTrue(address.waitForExistence(timeout: 15), app.debugDescription)
         openSettings()
         XCTAssertEqual(toggle.value as? String, "0", app.debugDescription)
-        toggle.tap(); app.buttons["next-offline-pages-save"].tap()
+        setArchivingEnabled(true); app.buttons["next-offline-pages-save"].tap()
         XCTAssertTrue(app.staticTexts["Offline page settings saved"].waitForExistence(timeout: 15), app.debugDescription)
         app.terminate(); app.launch()
         XCTAssertTrue(address.waitForExistence(timeout: 120), app.debugDescription)
         openSettings()
         XCTAssertEqual(toggle.value as? String, "1", app.debugDescription)
-        toggle.tap(); app.buttons["next-offline-pages-save"].tap()
+        setArchivingEnabled(false); app.buttons["next-offline-pages-save"].tap()
         XCTAssertTrue(app.staticTexts["Offline page settings saved"].waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertEqual(app.staticTexts["next-offline-pages-status"].label, "Off", app.debugDescription)
         app.navigationBars["Offline pages"].buttons["Done"].tap()
