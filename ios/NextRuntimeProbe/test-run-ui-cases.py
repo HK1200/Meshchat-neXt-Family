@@ -117,7 +117,8 @@ class UICaseRunnerTests(unittest.TestCase):
 
     def test_actual_ui_inventory_and_duplicate_source_rejection(self):
         names=m.case_names(HERE/'Tests/ProbeUITests.swift')
-        self.assertEqual(len(names),14)
+        self.assertEqual(len(names),15)
+        self.assertIn("testOfflinePageArchivingRequiresSaveAndSurvivesRestart", names)
         self.assertIn("testPrivateBackupControlsRequireAPasswordAndLeaveIdentityUnchanged", names)
         self.assertIn('testIdentityBackupUsesTheRunningIdentityWithoutChangingIt',names)
         self.assertIn('testConversationSendsAndReceivesSignedLXMF',names)
