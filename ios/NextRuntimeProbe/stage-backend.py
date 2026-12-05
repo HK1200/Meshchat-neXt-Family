@@ -10,7 +10,7 @@ import zipfile
 
 from mobile_rrc_codec import portable_rrc
 
-NEXT_WHEEL_SHA256 = "0220b37aa5a78f9b036a235b3b74edbdbf196dbd5054dd4dff2956a8a2bea9c0"
+NEXT_WHEEL_SHA256 = "b2b0820627b27a7781afd33894a68ac37df78a80253a4c102e30e96aafe6e280"
 
 
 def stage(wheel, destination, family_ios, *, voice_only=False, cbor_wheel=None):

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-const file = path.join(process.argv[2], 'assets/RNPathPage-DpKLzg0r.js');
+const file = path.join(process.argv[2], 'assets/RNPathPage-9Uny8mxH.js');
 const source = fs.readFileSync(file, 'utf8');
 const start = source.indexOf('async dropPath(');
 const end = source.indexOf(',calculateRate(', start);
