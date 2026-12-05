@@ -28,8 +28,13 @@ Its 1,118 pinned host tests passed; its new native checks and archives await
 Xcode. Store builds continue to omit rooms and Relay Chat.
 
 The pending neXt iOS integration now pins the original 0.1.42 wheel and
-frontend digests locally. Upload remains held until those release URLs exist;
-its combined host/native qualification is separate from the earlier 0.1.38
+frontend digests locally. The default main-branch integration remains held
+until those release URLs exist. A separate immutable CI qualification tag can
+now test the same original files before publication: a repository-scoped
+read-only token collected the exact staged artifacts, and the native build
+checks their committed source, archive and payload digests before use. No new
+credentials or public release are needed for those simulator/archive checks.
+The combined host/native qualification is separate from the earlier 0.1.38
 results. Regular Family, identities and saved setup remain protected. Apple
 enrollment stays on hold.
 
