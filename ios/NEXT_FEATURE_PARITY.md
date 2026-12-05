@@ -1,6 +1,36 @@
 # neXt iOS completion status
 
-## Current qualification — December 4–5, 2026 (UTC)
+## Current 0.1.44 candidate — December 5, 2026
+
+The authoritative [release readiness record](../docs/RELEASE_READINESS.md) tracks
+current gates. Public neXt remains **0.1.38**. The replacement staged
+Android/desktop build is **0.1.44 / code 49**, source `e009acc`, with DOMPurify
+3.5.0, the Android screen-off service repair and the additional room-rejoin
+acknowledgment gate found on the actual iPad. Its final signed Play APK has
+passed the settings-preserving physical upgrade and three cold starts; the
+replacement full eight-hour private room test is running. Earlier eight-hour
+reports do not qualify it.
+
+The iOS integration is **594.1 / 0.1.44**, source `c870dc7`. All **1,153 host tests**
+and the 67 frontend/archive fixture checks passed. The exact original wheel and
+frontend digests were collected and verified before starting
+[the full Xcode run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47551269787).
+The three archive jobs passed. The iPad passed its 393 native checks and eight
+earlier UI journeys, but failed to open the actual encrypted backup in Files;
+that run is not a native qualification and was not installed.
+
+The follow-up **595.1 / 0.1.44**, source `426bb5c`, changes only the Files test
+interaction and diagnostic collection. Actual file import, decryption and cold
+restore remain required. Its 33 focused local checks and five subtests passed;
+[fresh complete simulator suites and archives](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47555887104)
+are running. The separate installed iPad neXt preview remains **593.1 / 0.1.42**
+until those gates pass; its real reconnect failure is retained. Regular Family **47.6**
+and Family Mailbox Test **541.1** remain protected. Apple enrollment stays on hold.
+
+The dated sections below retain historical results and failed attempts; none
+replaces current-source qualification.
+
+## Earlier 0.1.38 qualification — December 4–5, 2026 (UTC)
 
 Development source `1afb1f84af52f33c061c5b50d7ec9a80621f0dc2` passed
 **402 actual cases on each Apple Silicon simulator**: 388 native cases and all

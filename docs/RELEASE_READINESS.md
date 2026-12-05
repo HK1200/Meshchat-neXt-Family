@@ -46,12 +46,33 @@ the screen off and no manual announces; that superseded diagnostic was also
 stopped through its cleanup handler. It does not qualify two hourly cycles of
 the replacement APK. The earlier 0.1.41 eight-hour result cannot qualify 0.1.44.
 
-0.1.44 still needs its complete original-package/provenance verification, actual
-private updater staging, fresh and populated edition upgrades, native desktop
-checks, two real hourly text/voice announce cycles, the **full eight-hour test of
-its final signed Play-target-36 APK**, final visible phone startup/notification
-tap checks, and the repaired actual-iPad reconnect matrix. Older positive reports
-do not replace these gates. The staged all-platform build is
+The 0.1.44 candidate has now verified all **25 original packages and 22 signed
+provenance subjects**. The real private updater verified eight platform selections
+and staged ten distinct payloads. Fresh startup and real notification opening,
+populated GitHub → Play → GitHub upgrades, and the final signed Play build’s
+screen-off/service-recovery checks passed. Original Windows, macOS ARM/Intel and
+Ubuntu 26.04 desktop captures were inspected; their existing sandbox protections
+remain enabled. The Ubuntu AppImage result uses the documented scoped setup.
+
+The exact signed Play APK upgraded the 9 in place and passed three real cold
+starts, preserving its complete saved setup and regular Family. Its new **full
+eight-hour private screen-off Relay Chat test** started at **17:44 UTC on December
+5** and cannot finish before **01:44 UTC on December 6**. It requires 97
+bidirectional rounds, every matching Android notification and four automatic
+server-restart recoveries. This does not qualify radios, forced Doze or network
+handover. Two actual hourly text/voice announce cycles are also running on an
+isolated emulator, without manual announces or clock edits. Final visible phone
+startup/notification opening and the repaired actual-iPad reconnect matrix remain
+gates. Older positive reports do not replace these results.
+
+The exact-source CI retry passed. Two later test-only repairs remove a one-second
+call-duration assertion race and check the owned upload file object instead of
+a descriptor number that another thread can reuse. App and build inputs remain
+byte-identical. Main CI, Security, Scorecard, Android and native builds all passed.
+One exact-release mutation shard hit the original descriptor assertion during
+its clean baseline. All four other backend shards and frontend mutation passed;
+only the failed shard is being retried once. No score threshold or production
+assertion has been weakened, and complete mutation qualification remains pending. The staged all-platform build is
 [47541802294](https://github.com/HK1200/Meshchat-neXt/actions/runs/47541802294);
 the passing Android 16 source check is
 [47541816973](https://github.com/HK1200/Meshchat-neXt/actions/runs/47541816973).
@@ -79,6 +100,30 @@ negative controls. The separate iPad preview was upgraded in place to 593.1: all
 13 messages and two contacts were preserved, and both Family snapshots remained
 byte-identical. Real-iPad reconnect verification found the room-rejoin race described above; the repaired build needs a fresh device run. The personal
 inspection build is separate from Release/App Store builds.
+
+The new **594.1 / 0.1.44** iOS candidate uses source
+`c870dc76c7931de3ef643e5dba2775b537fbea90` and the exact verified neXt 0.1.44
+wheel/frontend inputs. Its complete host suite passed **1,153 tests**, seven
+platform-dependent skips and six subtests. All 67 frontend/archive fixture checks
+passed. The authenticated original input-collector artifact was verified before
+[Xcode run 47551269787](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47551269787)
+requested both full simulator suites and the device, inspection and unsigned App
+Store archives. The three archive jobs passed. The iPad's 393 native checks and
+eight earlier UI journeys passed, but its encrypted-backup UI journey failed:
+the saved file remained in Apple's picker after a tap. This is not a complete
+native qualification, and 594.1 was not installed.
+
+The follow-up **595.1 / 0.1.44**, source
+`426bb5c01ebcee4e76baaf9f0ef4e8de64f44768`, changes only test/report code. It
+waits for Files' actual navigation state, taps the visible document icon and
+retains the real import, decryption and cold-restore assertions. The diagnostic
+collector now accepts the native producer's bounded optional timestamp while
+still rejecting unknown/private fields and invalid times. Three positive
+regressions fail before that repair and pass afterward; all 33 focused report
+and UI-harness checks passed, with five subtests. New original results from
+[both simulators and all three archives](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47555887104)
+are required. The actual cause of the missed picker tap is not yet proven.
+Regular Family and the installed 593.1 preview remain unchanged.
 
 Native tests use authenticated, read-only collection of the exact staged
 inputs, so they can run before public URLs exist. Main still integrates the
