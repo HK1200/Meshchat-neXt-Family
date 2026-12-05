@@ -1,0 +1,37 @@
+name: Collect pinned iOS candidate inputs
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          persist-credentials: false
+      - name: Verify and collect exact pre-release inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          python3 ios/NextRuntimeProbe/collect-candidate-inputs.py --output temp-tests/candidate-inputs
+          code=$?
+          set -e
+          if [ "$code" = 2 ]; then
+            echo "::notice::Repository-scoped token cannot read the public neXt artifacts; no credentials were expanded."
+          else
+            exit "$code"
+          fi
+      - name: Retain exact inputs or access-unavailable proof
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pinned-next-ios-inputs-${{ github.run_id }}
+          path: temp-tests/candidate-inputs
+          if-no-files-found: error
+          retention-days: 7
