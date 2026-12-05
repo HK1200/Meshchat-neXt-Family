@@ -1,5 +1,7 @@
 # Family iOS / Android parity audit
 
+The current version-specific release gates are tracked in [Public-launch readiness](../docs/RELEASE_READINESS.md). The dated results below retain their original scope and do not qualify a replacement build automatically.
+
 ## Simulator and production-archive qualification — December 4, 2026 (UTC)
 
 The current Family product passed **93 actual cases on each Apple Silicon

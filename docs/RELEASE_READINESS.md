@@ -5,37 +5,56 @@
 Public neXt remains **0.1.38** and public Family remains **0.6.33**. Pushed
 source and staged installers are not yet public app updates.
 
-The replacement neXt candidate is **0.1.43 / Android code 48**, immutable
-source `4034c786e7d979de72ae102d623246389f5f1b28`. All desktop and Android
-packages share this version. It retains DOMPurify **3.5.0**, Vue I18n
-**11.4.25**, the startup and scheduled-announce repairs and bounded Relay Chat
-reconnection. The unpublished 0.1.42 Play APK exposed a real Android 16 failure:
-starting its connection foreground service from `onStop` raised
-`ForegroundServiceStartNotAllowedException` and terminated the process.
-0.1.43 establishes the service while the activity is visible and keeps it
-through screen-off and activity recreation; explicit Exit and restart still
-stop it. Both development trials, 42 focused host checks and Android 16 CI
-passed. The original CI artifact verifies both actual Play-target-36 screen-off
-trials before a battery exemption. The new signed GitHub APK matches all 330
-first-party modules, the existing signing certificate, all 464 native ELF
-payloads and the actual sanitizer and translation bundles/notices. Its fresh signed install passed actual visible Messages startup and an actual
-Android notification tap opening the correct room. Edition-upgrade checks are
-still in progress.
+The replacement neXt candidate is **0.1.44 / Android code 49**, immutable
+source `e009accb38bd4308fac27d4927a4b3d9d5a09cff`. Android, Windows, macOS
+and Linux share this version and retain the existing signing and updater
+identities. It keeps DOMPurify **3.5.0**, Vue I18n **11.4.25**, the Android
+startup/service and scheduled-announce repairs, and bounded Relay Chat reconnects.
+All **501 local Relay Chat, actual transport and release-metadata checks** passed.
+The six new message/action cases cover an active link with a pending room join,
+a missing membership confirmation and a welcome that has not arrived. Formatting
+and source-signature verification, including altered-message and wrong-signer
+negative checks, passed. The source and immutable tag are pushed; builds remain
+staged until the complete replacement qualification passes.
 
-**0.1.42 is held and will not be published.** Its phone run ended after
-21 successful rounds when the Play failure was identified; it is not an
-eight-hour pass. Original owner settings, identity, contacts, history,
-interfaces and regular Family were independently verified restored. The first
-restoration guard is retained: it compared global ADB forwards and saw a
-concurrent emulator mapping. The fresh fixture compares the tested device's
-mappings and still rejects changed or leftover phone mappings. The older
-unpublished 0.1.41 eight-hour result cannot qualify the new APK.
+**0.1.42 and 0.1.43 are held and will not be published.** The 0.1.42 Play APK
+exposed a real Android 16 failure: starting the connection foreground service
+from `onStop` could raise `ForegroundServiceStartNotAllowedException`. The
+service is now established while the activity is visible and retained through
+screen-off and activity recreation; explicit Exit and restart still stop it.
+Actual Android 16 Play-target-36 lifecycle trials passed before granting a
+battery exemption, including destruction of the activity while backgrounded.
+The replacement 0.1.44 Android 16 workflow also passed; the final signed APK
+requires its own isolated and physical-device qualification.
 
-0.1.43 still needs complete original-package/provenance verification, private
-updater downloads, populated edition upgrades, native desktop checks, two real
-hourly text/voice announce cycles, the **full eight-hour test of its final
-signed Play-target-36 APK**, and final visible phone startup/notification-tap
-checks. Older positive reports do not replace those gates.
+The actual iPad then exposed a separate Relay Chat race after a ten-second TCP
+interruption. The private reference peer received the post and sent its reply,
+but neXt posted before its room rejoin finished and missed that reply. A new
+regression failed on the old route. The 0.1.44 route checks room readiness before
+the first send as well as any bounded reconnect wait. It does not replay commands
+or uncertain sends. Family already requires its own identity in the room's
+member set; all sixteen focused reconnect and approval-isolation checks passed
+on its exact 0.6.34 source.
+
+The superseded 0.1.43 phone diagnostic stopped deliberately after **15 successful
+bidirectional rounds** when the replacement source was ready. Its original
+settings, identity, contacts, messages and interfaces were verified preserved;
+its private hub and device mappings were removed and regular Family was
+unchanged. This is **not an eight-hour pass**. A separate read-only emulator
+received both real scheduled text and voice announcements after one hour with
+the screen off and no manual announces; that superseded diagnostic was also
+stopped through its cleanup handler. It does not qualify two hourly cycles of
+the replacement APK. The earlier 0.1.41 eight-hour result cannot qualify 0.1.44.
+
+0.1.44 still needs its complete original-package/provenance verification, actual
+private updater staging, fresh and populated edition upgrades, native desktop
+checks, two real hourly text/voice announce cycles, the **full eight-hour test of
+its final signed Play-target-36 APK**, final visible phone startup/notification
+tap checks, and the repaired actual-iPad reconnect matrix. Older positive reports
+do not replace these gates. The staged all-platform build is
+[47541802294](https://github.com/HK1200/Meshchat-neXt/actions/runs/47541802294);
+the passing Android 16 source check is
+[47541816973](https://github.com/HK1200/Meshchat-neXt/actions/runs/47541816973).
 
 The Family candidate is **0.6.34 / code 48**, source
 `f153f987ba41d8875095b63c13935a4f0d6f6ea2`. Same-key Android packages passed
@@ -58,13 +77,13 @@ device, inspection and App Store archives verified 607 adapted frontend files,
 424 backend files, 57 additional source modules and 90 native seals, with
 negative controls. The separate iPad preview was upgraded in place to 593.1: all 149 saved files,
 13 messages and two contacts were preserved, and both Family snapshots remained
-byte-identical. Real-iPad reconnect verification is in progress. The personal
+byte-identical. Real-iPad reconnect verification found the room-rejoin race described above; the repaired build needs a fresh device run. The personal
 inspection build is separate from Release/App Store builds.
 
 Native tests use authenticated, read-only collection of the exact staged
 inputs, so they can run before public URLs exist. Main still integrates the
-last public neXt runtime. It must move to verified **0.1.43** inputs before
-publishing the coordinated integration; held 0.1.42 URLs must never become its
+last public neXt runtime. It must move to verified **0.1.44** inputs before
+publishing the coordinated integration; held 0.1.42/0.1.43 URLs must never become its
 default.
 
 Regular Family and saved device setup remain protected. Apple enrollment stays
