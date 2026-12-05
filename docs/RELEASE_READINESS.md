@@ -1,5 +1,38 @@
 # Public-launch readiness
 
+## Superseding coordinated candidate — December 5, 2026
+
+The unpublished 0.1.41 APK completed its eight-hour private screen-off run,
+including all 97 bidirectional rounds and four server restarts. It is still
+held: an actual iPad Relay Chat test then reproduced HTTP 400 "not connected"
+after a short TCP outage while the interface showed Connected. The failed
+original trial is retained, and every owner app/profile was restored.
+
+The replacement is **neXt 0.1.42 / Android code 47**, immutable source
+`e86335a79a492a9d00557a40aa18bd1cf8304bf2`. It ignores packets from retired
+room links and lets an explicitly unsent ordinary room post wait at most
+30 seconds for an already joined session to recover. Commands and uncertain
+sends are not replayed. All 460 regular room checks and nine opt-in private
+live transport cases passed, plus seven release-version checks. All platform
+packages built, and all 25 original files and three signed provenance groups
+verified. The real private updater exercised eight platform selections and
+all ten distinct offered payloads. Fresh exact-APK visible startup and a real
+Android notification tap passed on an isolated Android 16 emulator.
+
+These are 0.1.42's own results. Its physical upgrade, new eight-hour trial,
+remaining release gates and public updater checks are still required; the
+0.1.41 eight-hour result is not a substitute. Public neXt remains **0.1.38**.
+The matching Family candidate is **0.6.34 / code 48**, with the same room
+ownership protection and responsive, bounded Android/iOS retry interfaces.
+Its 1,118 pinned host tests passed; its new native checks and archives await
+Xcode. Store builds continue to omit rooms and Relay Chat.
+
+The pending neXt iOS integration now pins the original 0.1.42 wheel and
+frontend digests locally. Upload remains held until those release URLs exist;
+its combined host/native qualification is separate from the earlier 0.1.38
+results. Regular Family, identities and saved setup remain protected. Apple
+enrollment stays on hold.
+
 Last reconciled: December 5, 2026 (UTC). This is the current gate list; older
 entries in the iOS audits retain historical results and failed attempts.
 

@@ -22,7 +22,7 @@ targets:
       path: ProbeInfo.plist
       properties:
         CFBundleDisplayName: Meshchat neXt
-        CFBundleShortVersionString: "0.1.41"
+        CFBundleShortVersionString: "0.1.42"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
         UTExportedTypeDeclarations:
