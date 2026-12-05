@@ -8,8 +8,8 @@ from pathlib import Path
 import hashlib
 import re
 
-CHUNK = 'assets/shared-async-DJUgA1qC.js'
-SOURCE_SHA256 = 'a6d5472eff68f07f0815bdb784d2dd9ddeca98627bd7c218b2aead5c7f79be5a'
+CHUNK = 'assets/shared-async-DG-F-dwn.js'
+SOURCE_SHA256 = 'e5d90a05f647d9284ed0b46a2208005d4ba76c7db6db7b9c3928340bc664e8d3'
 # Whole source bytes are already covered by the pinned frontend ZIP checksum;
 # the small exact expressions additionally fail closed when that bundle changes.
 PLATFORM = re.compile(r'\["linux","windows","ios"\]\.includes\((?:ks|e)\.platform\)')

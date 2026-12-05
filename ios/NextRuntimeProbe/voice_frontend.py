@@ -9,8 +9,8 @@ import re
 from pathlib import Path
 
 CHUNKS = {
-    "app-m6BQwEg2.js": "351da6d6dfced4fa421d857a1518f0303bde121dd00614b8e5fc27c7b4c73a0b",
-    "CallPage-C3eaZbBw.js": "25d5c15fcae7e0b929698c4fba632a83234006a51c59dcb6c9faf3d93b156b73",
+    "app-w4cNlBWR.js": "d8ee68619adc0191a8bd704869b3fb584954ee278909e187db60c8dfd1038db1",
+    "CallPage-DMqcaJQT.js": "0b394190f154d58fc91eddf193708c5348b6252aa65188d180d4f9f884bba26f",
 }
 
 

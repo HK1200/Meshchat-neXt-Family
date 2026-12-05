@@ -3,8 +3,8 @@
 import hashlib
 from pathlib import Path
 
-CHUNK = 'assets/RNSHManagerPage-Cfg5byfi.js'
-SHA256 = '4d79e8f3e488c8ea024ad39cf74aadddb2d352a2783f72a4c60e4a461d7f5f37'
+CHUNK = 'assets/RNSHManagerPage-OLo_u4ou.js'
+SHA256 = 'f51d7744e7f564657a6f673f1ce8e97f73876ac07561f97d7ad08515b934f4e9'
 BEFORE = 'return C(),F("div",L,['
 NOTICE = ('Connect to remote RNSh hosts using this app’s identity and interfaces. '
           'Sessions run while neXt is active. Hosting a local shell requires desktop neXt. '
