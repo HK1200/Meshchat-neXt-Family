@@ -46,7 +46,9 @@ files = ["Tests/PreviewChecks.swift", "verify-result.py"]
 for name in files:
     shutil.copyfile(root / name, target / name)
 cases = re.findall(r"\bfunc\s+(test\w+)\s*\(", (target / files[0]).read_text())
-assert len(cases) == len(set(cases)) == 2
+assert len(cases) == len(set(cases)) >= 2
+assert {"testOnlyASeparateDevelopmentAppCanBeInspectedWithoutResettingIt",
+        "testSeparateNextTCPMenuOpensAndClosesWithoutSaving"}.issubset(cases)
 manifest = {
     "source": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
     "expected_cases": cases,
