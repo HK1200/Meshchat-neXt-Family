@@ -586,6 +586,12 @@ private struct ProbeWebView: UIViewRepresentable {
             WKUserScript(source: NextWebLoadState.diagnosticsInstallScript, injectionTime: .atDocumentStart,
                          forMainFrameOnly: true, in: .page)
         )
+        if let script = NextMapTileAccess.script(for: url) {
+            configuration.userContentController.addUserScript(
+                WKUserScript(source: script, injectionTime: .atDocumentStart,
+                             forMainFrameOnly: true, in: .page)
+            )
+        }
         context.coordinator.readiness.install(in: configuration)
         let view = WKWebView(frame: .zero, configuration: configuration)
         #if DEBUG

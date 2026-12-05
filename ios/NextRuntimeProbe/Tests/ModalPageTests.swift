@@ -203,4 +203,41 @@ final class ModalPageTests: XCTestCase {
         XCTAssertEqual(restored["inert"] as? Bool, expectedInert)
         XCTAssertEqual(restored["draft"] as? String, "Unsent private draft")
     }
+    func testPrivateMapTilesRetainSessionWithoutChangingOtherRequests() async throws {
+        let base = try XCTUnwrap(URL(string: "http://127.0.0.1:12345/"))
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 480, height: 640), configuration: configuration)
+        let ready = expectation(description: "Private map policy document loaded")
+        let navigation = Navigation(ready)
+        view.navigationDelegate = navigation
+        let host = try Host(view)
+        defer { view.stopLoading(); view.navigationDelegate = nil; host.close() }
+        view.loadHTMLString("<html><body>Private map session fixture</body></html>", baseURL: base)
+        try await requireLoaded(navigation, ready)
+        let origin = try await javascript(view, "return location.origin;")
+        XCTAssertEqual(origin as? String, "http://127.0.0.1:12345")
+        _ = try await javascript(view, """
+            globalThis.__mapPolicyCalls = [];
+            globalThis.fetch = function(input, init) {
+                const credentials = init?.credentials ?? (input instanceof Request ? input.credentials : undefined);
+                __mapPolicyCalls.push({credentials, redirect:init?.redirect ?? null});
+                return Promise.resolve({status:credentials === 'same-origin' ? 200 : 403});
+            };
+            return true;
+            """)
+        let script = try XCTUnwrap(NextMapTileAccess.script(for: base))
+        _ = try await javascript(view, script + "; return true;")
+        let value = try await javascript(view, """
+            const tile = await fetch('/api/v1/map/tiles/2/2/2.png', {credentials:'omit'});
+            const request = await fetch(new Request('http://127.0.0.1:12345/api/v1/map/tiles/9/81/176.png', {credentials:'omit'}));
+            const external = await fetch('https://tiles.example.invalid/2/2/2.png', {credentials:'omit'});
+            const otherPort = await fetch('http://127.0.0.1:12346/api/v1/map/tiles/2/2/2.png', {credentials:'omit'});
+            const settings = await fetch('/api/v1/config', {credentials:'omit'});
+            const write = await fetch('/api/v1/map/tiles/2/2/2.png', {method:'POST', credentials:'omit'});
+            return [tile.status,request.status,external.status,otherPort.status,settings.status,write.status];
+            """)
+        XCTAssertEqual(value as? [Int], [200,200,403,403,403,403])
+    }
+
 }

@@ -38,4 +38,13 @@ final class RuntimeAccessTests: XCTestCase {
         XCTAssertThrowsError(try client.configure(info(pid: -1), for: base))
         XCTAssertThrowsError(try client.authorized(URLRequest(url: base)))
     }
+    func testMapTileSessionRequiresTheLiteralLocalBackend() throws {
+        let own = try XCTUnwrap(URL(string: "http://127.0.0.1:12345/#/messages"))
+        let script = try XCTUnwrap(NextMapTileAccess.script(for: own))
+        XCTAssertFalse(script.contains("__NEXT_MAP_TILE_ORIGIN__"))
+        for value in ["https://127.0.0.1:12345/", "http://localhost:12345/", "http://user@127.0.0.1:12345/", "http://127.0.0.1/", "https://example.invalid/"] {
+            XCTAssertNil(NextMapTileAccess.script(for: try XCTUnwrap(URL(string: value))))
+        }
+    }
+
 }
