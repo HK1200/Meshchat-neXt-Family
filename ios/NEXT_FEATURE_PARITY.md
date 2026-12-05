@@ -113,9 +113,10 @@ is **0.1.41 / code 46**, source `5f54e1f`, with Vue I18n **11.4.25** and
 DOMPurify **3.5.0**. Its immutable original packages, provenance, populated
 upgrades, exact-source mutation checks and private updater downloads passed.
 Real screen-off Play testing received text and voice announces at two successive
-hourly intervals without manual announces or clock edits. The final exact-APK
-eight-hour private Relay Chat run and final visible phone/desktop checks are
-still publication gates. Later desktop verification commits affect only CI and
+hourly intervals without manual announces or clock edits. The exact-APK eight-hour private Relay Chat run passed all 97 rounds,
+every expected incoming Android notification and four server-restart recoveries,
+with complete owner-data restoration. Desktop-window checks also passed; final
+visible phone startup and notification opening remain publication gates. Later desktop verification commits affect only CI and
 tests. The failed unpublished notice/startup candidates remain retained. Public
 downloads and signed feeds still offer 0.1.38; the earlier eight-hour result is
 not counted as a pass for this new candidate.
@@ -147,6 +148,13 @@ pipeline verification, not native Photos, camera or Files picker qualification.
 The original owner's contact/history fields, peers, identity and preferences
 were restored, and both Family state/identity/preferences fingerprints matched.
 No public message or owner file/photo was used.
+
+The actual Nomad navigation and Go control subsequently loaded a standard
+private node page on the iPad. The complete rendered content was inspected; the
+private node recorded the expected page request without a client identity. The
+existing archive setting remained off, no saved pages were displaced and all
+original app/Family state and preferences were restored. This is a real
+interface check, not an HTTP or WebSocket request substituted for Go.
 
 The remote development launcher produced a retained black frame when killing
 an already-foreground process. The unchanged app rendered normally on a

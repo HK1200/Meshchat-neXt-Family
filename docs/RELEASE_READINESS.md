@@ -76,10 +76,13 @@ platform packages, existing signing key, frozen dependency notices, provenance,
 private updater selections, populated upgrades and exact-source mutation tests
 passed. The actual Play APK also sent text and voice announces automatically at
 two successive hourly intervals with the screen off; no manual announces or
-clock edits were used. The final exact-APK eight-hour private Relay Chat run is
-in progress. Native Windows, Intel/Apple Silicon macOS and sandboxed Ubuntu desktop-window
-checks have passed. Final physical startup/notification-tap checks remain
-publication gates after the full eight-hour run. Later desktop verification commits change only
+clock edits were used. The final exact-APK private Relay Chat run passed eight actual hours and
+all 97 bidirectional rounds, with every expected incoming Android notification
+and four automatic recoveries after private server restarts. Original settings,
+identity, contacts, history and interfaces were restored. Native Windows,
+Intel/Apple Silicon macOS and sandboxed Ubuntu desktop-window checks also
+passed. Final physical startup/notification-tap checks remain publication gates;
+public downloads and feeds still offer 0.1.38 until those checks pass. Later desktop verification commits change only
 CI and tests, not the qualified application source or original package bytes.
 
 The unpublished 0.1.39 notice-inventory failure and 0.1.40 Android startup
@@ -107,7 +110,10 @@ or internal Vue state mutation substituted for those interactions.
 
 A synthetic binary file and valid PNG passed the real HTML file-input,
 preview and Send paths, with exact signed bytes returned by the private peer.
-Native Photos/Files picker gestures remain separate and unqualified. All
+Native Photos/Files picker gestures remain separate and unqualified. The
+actual Nomad navigation and Go control also fetched and visibly rendered a
+private standard-node page over an encrypted Reticulum link. The node received
+no client identity, and the existing archiving setting was left off. All
 original contact/message fields, peer settings, identity and preferences were
 restored; regular Family and Family Mailbox Test retained their original state,
 identities and preferences. No owner photograph or document was used.
