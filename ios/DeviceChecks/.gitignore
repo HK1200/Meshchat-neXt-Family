@@ -4,3 +4,4 @@ HostInfo.plist
 Package/
 *.ipa
 *.ipa.sha256
+verification/

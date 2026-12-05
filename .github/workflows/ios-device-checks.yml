@@ -22,5 +22,6 @@ jobs:
           path: |
             ios/DeviceChecks/neXt-Device-Checks-unsigned.ipa
             ios/DeviceChecks/neXt-Device-Checks-unsigned.ipa.sha256
+            ios/DeviceChecks/verification/
           if-no-files-found: error
           retention-days: 7

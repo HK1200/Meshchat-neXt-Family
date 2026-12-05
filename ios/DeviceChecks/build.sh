@@ -33,3 +33,26 @@ assert (target / "PlugIns/NextDeviceChecks.xctest/NextDeviceChecks").is_file()
 PYTHON
 (cd Package && zip -qry ../neXt-Device-Checks-unsigned.ipa Payload)
 shasum -a 256 neXt-Device-Checks-unsigned.ipa > neXt-Device-Checks-unsigned.ipa.sha256
+
+# Keep the exact result verifier and test inventory with the built runner.
+# A transport exit of zero does not prove that any UI case ran.
+python3 - <<'VERIFY_SOURCE'
+import hashlib, json, re, shutil, subprocess
+from pathlib import Path
+root = Path.cwd()
+target = root / "verification"
+(target / "Tests").mkdir(parents=True, exist_ok=True)
+files = ["Tests/PreviewChecks.swift", "verify-result.py"]
+for name in files:
+    shutil.copyfile(root / name, target / name)
+cases = re.findall(r"\bfunc\s+(test\w+)\s*\(", (target / files[0]).read_text())
+assert len(cases) == len(set(cases)) == 2
+manifest = {
+    "source": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+    "expected_cases": cases,
+    "files": {name: hashlib.sha256((target / name).read_bytes()).hexdigest() for name in files},
+    "target_scope": "Separate neXt preview or Family Mailbox Test only; regular Family excluded",
+    "saved_settings_written": False,
+}
+(target / "source-inventory.json").write_text(json.dumps(manifest, indent=2) + "\n")
+VERIFY_SOURCE
