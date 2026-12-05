@@ -9,7 +9,8 @@ import UIKit
         let picker = NextProfileBackupPicker.controller(coordinator: coordinator)
         XCTAssertEqual(picker.documentPickerMode, .import)
         XCTAssertFalse(picker.allowsMultipleSelection)
-        XCTAssertTrue(picker.shouldShowFileExtensions)
+        // File-provider display options are checked after presentation by
+        // the real Files journey, not before UIKit creates its browser.
         XCTAssertTrue(picker.delegate === coordinator)
     }
     func testBackupPickerReturnsOneSelectedFileWithoutOpeningOrChangingIt() throws {

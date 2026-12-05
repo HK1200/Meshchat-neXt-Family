@@ -166,6 +166,7 @@ final class ProbeUITests: XCTestCase {
         openLocalFilesRoot(in: app)
         let savedFile = app.cells.matching(NSPredicate(format: "label BEGINSWITH %@", "Meshchat-neXt-private")).firstMatch
         XCTAssertTrue(savedFile.waitForExistence(timeout: 15) && savedFile.isEnabled && savedFile.isHittable, "Select the actual encrypted archive saved through Files")
+        XCTAssertTrue(savedFile.label.contains(".nxtbackup"), "The presented Files picker must identify the encrypted backup extension")
         // Files lays out a large cell whose center can land on the filename
         // editing area. Select its visible document icon, just as a user can,
         // rather than tapping that boundary during the grid transition.
@@ -1258,7 +1259,12 @@ final class ProbeUITests: XCTestCase {
     }
 
     private func closeLocationSettings(_ app: XCUIApplication) {
-        let done = app.buttons["next-location-done"]
+        // The system permission prompt can rebuild the toolbar item without
+        // retaining SwiftUI's test identifier. Use the actual visible Done
+        // action within this native navigation bar, never a background view.
+        let navigation = app.navigationBars["Location sharing"]
+        XCTAssertTrue(navigation.waitForExistence(timeout: 20), app.debugDescription)
+        let done = navigation.buttons["Done"]
         // Active sharing can be visible before the explicit save completes.
         // Wait for the actual control instead of tapping a disabled button.
         let ready = NSPredicate(format: "exists == true AND enabled == true AND hittable == true")
