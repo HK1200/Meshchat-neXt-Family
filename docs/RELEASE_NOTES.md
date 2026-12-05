@@ -3,6 +3,7 @@
 - Keep late packets from an old Relay Chat connection from changing a replacement connection's state.
 - Wait up to 30 seconds for a previously joined Reticulum room to reconnect when a post is explicitly rejected before transmission. Keep the draft if the room remains unavailable, and keep the interface responsive while waiting.
 - Recheck guardian approval, the room destination and read-only controls before each attempt. Do not automatically replay an uncertain send or a MeshCore room post.
+- Show a clear approved-contact label when an imported contact has no description.
 - Apply the same recovery to Android and the iPhone/iPad development app. Preserve the package ID, release signing key and saved setup. Android version code is 48.
 - GitHub builds retain approved rooms and Relay Chat; store builds continue to omit them. Apple enrollment and public Apple distribution remain on hold.
 
