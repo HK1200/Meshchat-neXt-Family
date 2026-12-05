@@ -2,6 +2,7 @@
 """Keep only native-validated structural diagnostics from a synthetic test app."""
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 import stat
@@ -28,10 +29,16 @@ def collect(source, destination):
     if type(entries) is not list or len(entries) > 8:
         raise ValueError('Invalid structural record count')
     for entry in entries:
-        if type(entry) is not dict or set(entry) - {'phase', 'generation', 'snapshot', 'evaluationFailed', 'evaluationPending'}:
+        if type(entry) is not dict or set(entry) - {'phase', 'generation', 'snapshot', 'evaluationFailed', 'evaluationPending', 'recordedAt'}:
             raise ValueError('Unexpected structural record fields')
         if entry.get('phase') not in PHASES or type(entry.get('generation')) is not int or not 0 <= entry['generation'] <= 1_000_000:
             raise ValueError('Invalid structural generation')
+        # Older native reports omit this optional field. Accept only the
+        # producer's bounded numeric timestamp, never arbitrary metadata.
+        if 'recordedAt' in entry:
+            recorded_at = entry['recordedAt']
+            if type(recorded_at) not in (int, float) or not math.isfinite(recorded_at) or not 0 <= recorded_at <= 4102444800:
+                raise ValueError('Invalid structural record time')
         for flag in ('evaluationFailed', 'evaluationPending'):
             if type(entry.get(flag)) is not bool:
                 raise ValueError('Invalid evaluation status')

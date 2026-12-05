@@ -43,3 +43,23 @@ def test_private_or_unbounded_data_is_rejected_before_publication(tmp_path, kind
     with pytest.raises((ValueError, OSError)):
         report.collect(source, output)
     assert not output.exists()
+
+
+@pytest.mark.parametrize('recorded_at', [0, 1796495351.5, 4102444800])
+def test_native_record_time_is_exported_without_private_fields(tmp_path, recorded_at):
+    source, output = tmp_path / 'native.json', tmp_path / 'collected.json'
+    value = {**entry(), 'recordedAt': recorded_at}
+    source.write_text(json.dumps([value]))
+    report.collect(source, output)
+    assert json.loads(output.read_text()) == [value]
+
+
+@pytest.mark.parametrize('recorded_at', [True, False, None, '1796495351', -1,
+    4102444801, float('nan'), float('inf'), -float('inf'), {}, []])
+def test_invalid_native_record_time_is_rejected_before_publication(tmp_path, recorded_at):
+    source, output = tmp_path / 'native.json', tmp_path / 'collected.json'
+    value = {**entry(), 'recordedAt': recorded_at}
+    source.write_text(json.dumps([value]))
+    with pytest.raises(ValueError):
+        report.collect(source, output)
+    assert not output.exists()

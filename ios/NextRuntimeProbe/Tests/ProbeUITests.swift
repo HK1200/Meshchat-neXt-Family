@@ -166,7 +166,12 @@ final class ProbeUITests: XCTestCase {
         openLocalFilesRoot(in: app)
         let savedFile = app.cells.matching(NSPredicate(format: "label BEGINSWITH %@", "Meshchat-neXt-private")).firstMatch
         XCTAssertTrue(savedFile.waitForExistence(timeout: 15) && savedFile.isEnabled && savedFile.isHittable, "Select the actual encrypted archive saved through Files")
-        savedFile.tap()
+        // Files lays out a large cell whose center can land on the filename
+        // editing area. Select its visible document icon, just as a user can,
+        // rather than tapping that boundary during the grid transition.
+        let documentIcon = savedFile.images.firstMatch
+        XCTAssertTrue(documentIcon.waitForExistence(timeout: 10) && documentIcon.isHittable, "The saved backup must have a visible document icon")
+        documentIcon.tap()
         let pickerClosed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: savedFile)
         XCTAssertEqual(XCTWaiter.wait(for: [pickerClosed], timeout: 20), .completed, "The real saved archive must be accepted by the system picker")
         let restore = app.buttons["next-profile-prepare-restore"]
@@ -197,21 +202,23 @@ final class ProbeUITests: XCTestCase {
     private func openLocalFilesRoot(in app: XCUIApplication) {
         let label = UIDevice.current.userInterfaceIdiom == .pad ? "On My iPad" : "On My iPhone"
         let sidebar = app.cells["DOC.sidebar.item." + label].firstMatch
+        let browse = app.tabBars["DOC.browsingModeTabBar"].buttons["Browse"].firstMatch
+        let navigationBrowse = app.navigationBars.buttons["Browse"].firstMatch
+        let parent = app.navigationBars.buttons[label].firstMatch
+        // A cold document provider first publishes an empty sheet. On iPad
+        // its sidebar appears later without ever publishing a Browse tab.
+        let navigationReady = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            (sidebar.exists && sidebar.isHittable) || (browse.exists && browse.isHittable)
+                || (navigationBrowse.exists && navigationBrowse.isHittable)
+                || (parent.exists && parent.isHittable)
+        }, object: app)
+        XCTAssertEqual(XCTWaiter.wait(for: [navigationReady], timeout: 30), .completed, "The real Files navigation must become available")
         if !sidebar.exists || !sidebar.isHittable {
             // On a compact phone, Browse reveals the same Locations list.
-            let browse = app.tabBars["DOC.browsingModeTabBar"].buttons["Browse"].firstMatch
-            // DocumentManager first presents an empty sheet on a cold phone.
-            // The retained recording takes over ten seconds to publish Browse;
-            // wait for the real control rather than searching Recents for a root.
-            let browseReady = XCTNSPredicateExpectation(
-                predicate: NSPredicate(format: "exists == true AND hittable == true"), object: browse
-            )
-            if XCTWaiter.wait(for: [browseReady], timeout: 30) == .completed { browse.tap() }
+            if browse.exists && browse.isHittable { browse.tap() }
             else {
-                let navigationBrowse = app.navigationBars.buttons["Browse"].firstMatch
                 if navigationBrowse.exists && navigationBrowse.isHittable { navigationBrowse.tap() }
                 else {
-                    let parent = app.navigationBars.buttons[label].firstMatch
                     if parent.exists && parent.isHittable { parent.tap(); return }
                 }
             }
@@ -219,6 +226,12 @@ final class ProbeUITests: XCTestCase {
         let local = fileAction(label, in: app)
         XCTAssertTrue(local.isHittable, "The system Files picker must offer a local destination without iCloud: \(label)")
         local.tap()
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            let selected = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "selected == true"), object: sidebar
+            )
+            XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 10), .completed, "The Files sidebar must finish selecting the local root")
+        }
     }
 
     private func fileAction(_ label: String, in app: XCUIApplication) -> XCUIElement {
