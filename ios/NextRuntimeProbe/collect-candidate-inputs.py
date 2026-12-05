@@ -196,7 +196,11 @@ if __name__ == "__main__":
         proof["unavailable"] = str(error)
         code = 2
     except Exception as error:
-        proof["error"] = type(error).__name__ + ": candidate verification failed"
+        proof["error"] = (
+            str(error)
+            if isinstance(error, ValueError)
+            else type(error).__name__ + ": candidate verification failed"
+        )
     (args.output / "proof.json").write_text(json.dumps(proof, indent=2) + "\n")
     print(
         json.dumps(

@@ -20,10 +20,10 @@
       "member": "meshchatnext-frontend.zip",
       "sha256": "b61fe5435e00a61527bca08fa39ecf2f5e8379d23a73dd1f05187c2520e96673",
       "size": 24144758,
-      "artifact_id": 15929831497,
-      "artifact_name": "meshchatnext-frontend-release-47513098182-1",
-      "artifact_sha256": "461a860debfa60fab9de799fcc8d8459ac994be6d440f5a6b496bdabce4cfa89",
-      "artifact_size": 24233992
+      "artifact_id": 15929564157,
+      "artifact_name": "meshchatnext-linux-release-arm64-v0.1.42-47513098182",
+      "artifact_sha256": "442b92ec67ae9f18b158d5875fefe8d318f831383b07a954974cd04a8243466b",
+      "artifact_size": 557221495
     }
   ]
 }
