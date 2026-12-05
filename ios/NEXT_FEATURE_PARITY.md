@@ -23,8 +23,35 @@ The follow-up **595.1 / 0.1.44**, source `426bb5c`, changes only the Files test
 interaction and diagnostic collection. Actual file import, decryption and cold
 restore remain required. Its 33 focused local checks and five subtests passed;
 [fresh complete simulator suites and archives](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47555887104)
-are running. The separate installed iPad neXt preview remains **593.1 / 0.1.42**
-until those gates pass; its real reconnect failure is retained. Regular Family **47.6**
+passed on iPhone and built all archives, but the iPad still failed actual backup
+file acceptance. That failed result is retained; 595.1 was not installed.
+
+The replacement **596.1 / 0.1.44**, source `82b8c97`, uses the native system
+document picker for backup imports. Single completion, cancellation, scoped
+reads, validation, authenticated decryption and explicit restore confirmation
+remain required. It also repairs the confirmed offline-map local-session fault:
+the same real tile returned 403 without the session and 200 / valid PNG with it.
+The repair affects only GET requests to the exact local tile endpoint. A
+temporary live-iPad application drew map geography and then restored the
+original route, zoom, request function and settings; that causal test does not
+qualify the new compiled package.
+
+The clean source passed **1,168 host checks**, seven platform skips and six
+subtests. Its [fresh Xcode run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47561798513)
+built all three archives; each simulator must still supply **397 native and
+15 UI passing case records**, including the complete real backup journey.
+Fresh artifact verification, compiled map rendering and the physical reconnect
+matrix are still required for full device and public qualification.
+
+The exact signed Android Play candidate passed startup and two real hourly
+messaging/voice announce cycles while its isolated emulator was screen-off,
+without manual announces or clock changes. The physical eight-hour room test
+continues separately and does not qualify radios or forced Doze. Both GitHub
+release drafts and Play drafts are staged privately; public releases and feeds
+are unchanged.
+
+The separate installed iPad neXt preview remains **593.1 / 0.1.42** until its new
+gates pass; its earlier reconnect failure is retained. Regular Family **47.6**
 and Family Mailbox Test **541.1** remain protected. Apple enrollment stays on hold.
 
 The dated sections below retain historical results and failed attempts; none

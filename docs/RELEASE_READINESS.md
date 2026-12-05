@@ -60,8 +60,11 @@ eight-hour private screen-off Relay Chat test** started at **17:44 UTC on Decemb
 5** and cannot finish before **01:44 UTC on December 6**. It requires 97
 bidirectional rounds, every matching Android notification and four automatic
 server-restart recoveries. This does not qualify radios, forced Doze or network
-handover. Two actual hourly text/voice announce cycles are also running on an
-isolated emulator, without manual announces or clock edits. Final visible phone
+handover. The exact signed Play APK also passed startup and **two actual hourly
+text/voice announce cycles** on an isolated screen-off Android 16 emulator. Both aspects
+arrived at approximately 3,600-second intervals, without manual announces, clock
+edits or idle device probes; the owned receiver was stopped afterward. This
+does not qualify forced Doze or radio delivery. Final visible phone
 startup/notification opening and the repaired actual-iPad reconnect matrix remain
 gates. Older positive reports do not replace these results.
 
@@ -122,8 +125,40 @@ still rejecting unknown/private fields and invalid times. Three positive
 regressions fail before that repair and pass afterward; all 33 focused report
 and UI-harness checks passed, with five subtests. New original results from
 [both simulators and all three archives](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47555887104)
-are required. The actual cause of the missed picker tap is not yet proven.
+were collected again. The iPhone passed and all three archives built, but the
+iPad still failed the actual file-acceptance assertion. That failed result is
+retained; 595.1 was not installed and is not a complete native qualification.
+
+The new **596.1 / 0.1.44**, source `82b8c97`, replaces the SwiftUI backup importer
+with Apple's native document picker while retaining single-selection,
+security-scoped reads, size/path validation, authenticated decryption and the
+explicit cold-restore confirmation. The complete real export → Files → import
+→ decrypt → restart journey remains required on both simulators. Two additional
+native cases cover completion once, cancellation and invalid selections.
+
+The actual iPad also confirmed an offline-map session fault: the same bundled
+tile returned **403** when credentials were omitted and **200 / valid PNG** with
+the local session. The native repair carries that session only on GET requests
+for the exact local map-tile endpoint. External tile services, other ports,
+other APIs and mutation requests retain their caller's policy. Fifteen checks
+exercise the production script; the baseline fails and the repair passes.
+Temporary application of that exact script drew real map geography on the iPad;
+all temporary changes, map settings and both Family snapshots were restored.
+This is a causality check, not qualification of the newly compiled build.
+
+All **1,168 host checks** passed on the clean 596.1 source, with seven platform
+skips and six subtests. Its [fresh Xcode run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47561798513)
+built the device, inspection and unsigned App Store archives; both complete
+simulator suites remain in progress. Each must produce all **397 native and
+15 UI passing case records** without omissions or failures. New original
+artifacts, compiled-map rendering and the real-iPad reconnect test remain gates.
 Regular Family and the installed 593.1 preview remain unchanged.
+
+Both verified release drafts are staged privately: neXt has all 29 assets and
+Family has all four. Every uploaded size and GitHub digest matches the staged
+original; public latest releases and updater feeds remain unchanged. The Play
+bundles and matching diagnostic symbols are saved as closed-test drafts, not
+submitted. Publication still requires the remaining exact-build checks above.
 
 Native tests use authenticated, read-only collection of the exact staged
 inputs, so they can run before public URLs exist. Main still integrates the
