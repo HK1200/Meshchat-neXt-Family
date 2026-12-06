@@ -67,7 +67,7 @@ complete system Files save/import/restore journey passed on both simulators.
 Physical Files and share-sheet gestures still need verification; use a
 disposable profile for development recovery checks.
 
-Enter a password of at least twelve characters, confirm it, then choose
+Enter a long backup passphrase, confirm it, then choose
 **Create encrypted backup**. In **Private backup**, choose **Save backup to
 Files** and select a private destination in the system Files picker. **Share
 encrypted backup** remains a separate option for another destination. Keep both the `.nxtbackup` file and its
@@ -92,8 +92,8 @@ up to 1,024 bytes. The repair shares one byte-aware validation rule between the
 screen and worker, explains unsupported input before copying the profile, and
 keeps passwords and the archive format unchanged. New iPhone/iPad boundary and
 real Files-flow tests are pending. No owner password is requested, recorded or
-uploaded. The complete physical
-backup flow remains blocked until this second failure is resolved.
+uploaded. The actual Files save/share gestures remain unqualified; no owner
+profile was restored during these checks.
 
 
 To restore, enter the backup's password and choose **Choose encrypted backup**.

@@ -96,8 +96,8 @@ up to 1,024 bytes. The repair shares one byte-aware validation rule between the
 screen and worker, explains unsupported input before copying the profile, and
 keeps passwords and the archive format unchanged. New iPhone/iPad boundary and
 real Files-flow tests are pending. No owner password is requested, recorded or
-uploaded. The complete physical
-backup flow remains blocked until this second failure is resolved.
+uploaded. The actual Files save/share gestures remain unqualified; no owner
+profile was restored during these checks.
 
 The retained iPhone, large-iPhone and iPad full-suite runs on earlier follow-up
 sources each passed all 414 checks, including real Files save/import/cold restore,
@@ -207,7 +207,10 @@ scope; they never substitute for qualification of a replacement package.
 <summary>Earlier build-by-build qualification records</summary>
 
 
-## Current coordinated qualification — December 5, 2026
+## Archived coordinated qualification — December 5, 2026
+
+These retained observations describe earlier candidates. The current status
+above supersedes old pending-test and release statements in this section.
 
 Public neXt remains **0.1.38** and public Family remains **0.6.33**. Pushed
 source and staged installers are not yet public app updates.

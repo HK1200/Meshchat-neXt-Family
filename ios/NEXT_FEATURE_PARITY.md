@@ -44,8 +44,8 @@ up to 1,024 bytes. The repair shares one byte-aware validation rule between the
 screen and worker, explains unsupported input before copying the profile, and
 keeps passwords and the archive format unchanged. New iPhone/iPad boundary and
 real Files-flow tests are pending. No owner password is requested, recorded or
-uploaded. The complete physical
-backup flow remains blocked until this second failure is resolved.
+uploaded. The actual Files save/share gestures remain unqualified; no owner
+profile was restored during these checks.
 
 The previous fully qualified baseline was **600.1 / 0.1.44**, source
 `816e51366a33ddb1fe85fbfb9de5a800e6ecbf82`. All **1,168 host tests** passed,
