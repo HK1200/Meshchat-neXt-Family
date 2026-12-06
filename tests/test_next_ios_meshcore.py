@@ -67,7 +67,7 @@ def test_discovery_does_not_connect_and_is_disabled_on_simulator(monkeypatch):
 
 
 def test_radio_http_selection_and_simulator_isolation(monkeypatch):
-    delegated = []
+    delegated, selections = [], []
     def register(routes, owner):
         async def original(request):
             delegated.append((request.method, request.match_info['action']))
@@ -76,21 +76,27 @@ def test_radio_http_selection_and_simulator_isolation(monkeypatch):
         routes.post('/api/v1/meshcore/{action}')(original)
     monkeypatch.setitem(sys.modules, 'meshchatnext.src.backend.meshcore_http', SimpleNamespace(register_meshcore_routes=register))
 
+    async def add(**body):
+        selections.append(body)
+        return {"added_radio_id": "private"}
+
     async def exercise(device):
         adapter = runtime.NextMeshCore.__new__(runtime.NextMeshCore)
         adapter.device = device
         adapter.owner = object()
+        adapter.fleet = SimpleNamespace(add=add)
         app = web.Application()
         adapter.register(app.router)
         async with TestClient(TestServer(app)) as client:
             assert (await client.get('/api/v1/meshcore/usb-devices')).status == 200
-            assert not delegated
-            response = await client.post('/api/v1/meshcore/radio-add', json={"kind":"usb", "target":"/dev/usb"})
+            assert not delegated and not selections
+            response = await client.post('/api/v1/meshcore/radio-add', json={"kind":"usb", "target":"/dev/usb", "label":"No"})
             assert response.status == (400 if device else 403)
-            assert not delegated
-            response = await client.post('/api/v1/meshcore/radio-add', json={"kind":"ble", "target":UUID})
+            assert not delegated and not selections
+            response = await client.post('/api/v1/meshcore/radio-add', json={"kind":"ble", "target":UUID, "label":"Private"})
             assert response.status == (200 if device else 403)
-            assert len(delegated) == int(device)
+            assert not delegated
+            assert selections == ([{"kind":"ble", "target":UUID.upper(), "label":"Private"}] if device else [])
     asyncio.run(exercise(False))
     asyncio.run(exercise(True))
 

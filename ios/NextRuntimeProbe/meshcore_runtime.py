@@ -193,6 +193,31 @@ class NextMeshCore:
             owners,
         )
 
+    async def _select_radio(self, request, action):
+        # Consume selection JSON once, with the same 16 KiB limit as the
+        # shared handler. Re-reading its consumed stream loses the selection.
+        headers = {"Cache-Control": "no-store", "Pragma": "no-cache"}
+        try:
+            body = await request.clone(client_max_size=16 * 1024).json()
+            if not isinstance(body, dict):
+                raise ValueError("Expected a JSON object")
+            required = {"kind", "target", "label"} if action == "radio-add" else {"kind", "target"}
+            if not required <= body.keys() or body.keys() - required - {"receive", "auto_reconnect"}:
+                raise ValueError("Invalid request fields")
+            body["target"] = ble_target(body["kind"], body["target"], device=self.device)
+            if action == "radio-add":
+                result = await self.fleet.add(**body)
+            else:
+                result = await self.fleet.connect(radio_id=request.query.get("radio"), **body)
+            return web.json_response({"result": result}, headers=headers)
+        except web.HTTPRequestEntityTooLarge:
+            return web.json_response({"message": "MeshCore request exceeds size limit"}, status=413, headers=headers)
+        except (ValueError, TypeError, KeyError, UnicodeDecodeError) as error:
+            message = str(error) if isinstance(error, ValueError) else "Invalid MeshCore request"
+            return web.json_response({"message": message}, status=400, headers=headers)
+        except (ConnectionError, RuntimeError, OSError):
+            return web.json_response({"message": "MeshCore operation unavailable; inspect connection status before retrying"}, status=503, headers=headers)
+
     def register(self, router):
         from meshchatnext.src.backend.meshcore_http import register_meshcore_routes
         definitions = web.RouteTableDef()
@@ -213,13 +238,7 @@ class NextMeshCore:
                 if not self.device:
                     return web.json_response({"message": "Radios are disabled in the private simulator profile"}, status=403)
                 if action in ("connect", "radio-add"):
-                    try:
-                        body = await request.json()
-                        if not isinstance(body, dict):
-                            raise ValueError("Choose a Bluetooth radio")
-                        ble_target(body.get("kind"), body.get("target"), device=self.device)
-                    except (ValueError, TypeError):
-                        return web.json_response({"message": "Select a discovered Bluetooth LE radio"}, status=400)
+                    return await self._select_radio(request, action)
                 if action == "usb-permission":
                     return web.json_response({"message": "Use Bluetooth LE on iPhone or iPad"}, status=400)
             return await original(request)

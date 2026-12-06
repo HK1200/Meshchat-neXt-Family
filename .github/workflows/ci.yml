@@ -101,6 +101,11 @@ jobs:
             python -m pytest -q ios/test-next-nomad-runtime.py ios/test-next-nomad-crawler.py ios/test-next-nomad-wire.py ios/test-next-page-host.py ios/test-next-page-host-runtime.py ios/test-next-page-host-wire.py \
             --basetemp=temp-tests/nomad-browser
           node --test ios/NextRuntimeProbe/test-native-archive-export.mjs
+      - name: Verify native radio selection over real streamed HTTP
+        run: |
+          NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
+            python -m pytest -q ios/test-next-meshcore-http.py \
+              --basetemp temp-tests/next-meshcore-http
       - name: Verify native MeshCore location consent and final Bluetooth handoff
         run: |
           NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
