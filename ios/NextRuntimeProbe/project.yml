@@ -53,6 +53,7 @@ targets:
       CURRENT_PROJECT_VERSION: "1"
       NEXT_APNS_ENVIRONMENT: ""
       PRODUCT_BUNDLE_IDENTIFIER: org.meshchat.next.ios.runtimeprobe
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
       "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": AppSimulator.entitlements
       SWIFT_OBJC_BRIDGING_HEADER: App/ProbeRuntime.h
       HEADER_SEARCH_PATHS: "$(BUILT_PRODUCTS_DIR)/Python.framework/Headers $(PROJECT_DIR)/SIPBuild/re-4.12.0/include $(PROJECT_DIR)/SIPBuild/baresip-4.12.0/include"

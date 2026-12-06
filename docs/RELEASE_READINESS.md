@@ -189,6 +189,17 @@ current 588.1 observations, rather than substituted historical results.
 Whole-device capture timed out; native picker, remaining visual checks and
 suspended internet delivery retain their separate gates.
 
+### neXt app icon follow-up
+
+Inspection of the actual signed 610.1 app found no primary icon declaration or
+compiled asset catalog. The added catalog reuses the unchanged released neXt
+vector as an opaque 1024-pixel icon. Its source and output hashes are recorded.
+The production archive gate now requires both iPhone and iPad icon declarations,
+the referenced PNG resources and `Assets.car`; 37 local archive checks passed,
+including rejection of missing declarations and missing files. The new Xcode
+archives still need to confirm the compiled output. Earlier unsigned archives
+remain toolchain evidence and do not qualify this newly strengthened icon gate.
+
 ### Distribution gates
 
 Both Play dashboards last showed twelve testers opted in continuously for twelve

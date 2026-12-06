@@ -1,0 +1,14 @@
+{
+  "source_repository": "HK1200/Meshchat-neXt",
+  "source_commit": "e009accb38bd4308fac27d4927a4b3d9d5a09cff",
+  "source_path": "logo/logo.svg",
+  "source_sha256": "9b8347764893ea228af05b7916c77669c2c4717bcd773f9260c736bdc4202bdd",
+  "generated_png_sha256": "d3d02301e71c5170877b3597b395b1ee8aa51886254c64273066ff72793d6254",
+  "width": 1024,
+  "height": 1024,
+  "color_format": "RGB, no alpha",
+  "opaque_background": "#111111",
+  "renderer": "native librsvg and Cairo",
+  "cairo_version": "1.18.0",
+  "original_vector_unchanged": true
+}

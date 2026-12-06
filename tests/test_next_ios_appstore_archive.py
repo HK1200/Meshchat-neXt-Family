@@ -24,13 +24,15 @@ def archive(tmp_path):
                 'NSPhotoLibraryUsageDescription', 'NSPhotoLibraryAddUsageDescription',
                 'NSLocationWhenInUseUsageDescription'):
         info[key] = 'Explicitly chosen feature'
+    info['CFBundleIcons'] = {'CFBundlePrimaryIcon': {'CFBundleIconName': 'AppIcon', 'CFBundleIconFiles': ['AppIcon60x60']}}
+    info['CFBundleIcons~ipad'] = {'CFBundlePrimaryIcon': {'CFBundleIconName': 'AppIcon', 'CFBundleIconFiles': ['AppIcon76x76']}}
     info['UTExportedTypeDeclarations'] = [dict(UTTypeIdentifier='org.meshchat.next.private-profile-backup', UTTypeConformsTo=['public.data', 'public.content'], UTTypeTagSpecification={'public.filename-extension': ['nxtbackup']})]
     (app / 'Info.plist').write_bytes(plistlib.dumps(info))
     (tmp_path / 'Info.plist').write_bytes(plistlib.dumps(dict(ApplicationProperties=dict(
         ApplicationPath='Applications/NextRuntimeProbe.app', CFBundleIdentifier=module.BUNDLE,
         CFBundleShortVersionString='0.1.44', CFBundleVersion='1.1'))))
     (app / 'PrivacyInfo.xcprivacy').write_bytes(plistlib.dumps(dict(NSPrivacyAccessedAPITypes=[dict(NSPrivacyAccessedAPIType='UserDefaults')])) )
-    for name in ('NextRuntimeProbe', 'Frameworks/Python.framework/Python',
+    for name in ('NextRuntimeProbe', 'Assets.car', 'AppIcon60x60@2x.png', 'AppIcon76x76@2x.png', 'Frameworks/Python.framework/Python',
                  'Frameworks/FamilyVoiceCodecs.framework/FamilyVoiceCodecs',
                  'staged/frontend/index.html', 'staged/nomad_crawler.py', 'staged/network_runtime.py', 'staged/remote_diagnostics.py',
                  'staged/page_host.py', 'staged/voice_runtime.py', 'staged/lxmf_reconnect.py', 'staged/file_runtime.py', 'staged/mobile_rncp_guard.py', 'staged/terminal_runtime.py', 'SIP-NOTICES.txt',
@@ -44,7 +46,7 @@ def archive(tmp_path):
 
 def test_accepts_only_unsigned_production_metadata(archive):
     result = module.verify(archive[0])
-    assert result['iphone_and_ipad'] and not result['release_ready']
+    assert result['iphone_and_ipad'] and result['compiled_app_icon_verified'] and not result['release_ready']
     assert result['submission_toolchain_verified'] and result['sdk']=='iphoneos26.2' and result['xcode']=='2620'
     assert not result['apple_enrollment_performed'] and not result['app_store_submission_performed']
 
@@ -118,3 +120,36 @@ def test_rejects_missing_optional_crawler_module_before_shipping(archive):
     (archive[1] / 'staged/nomad_crawler.py').unlink()
     with pytest.raises(AssertionError, match='nomad_crawler'):
         module.verify(archive[0])
+
+
+@pytest.mark.parametrize('key', ['CFBundleIcons', 'CFBundleIcons~ipad'])
+def test_rejects_an_archive_missing_a_device_family_app_icon(archive, key):
+    target = archive[1] / 'Info.plist'
+    info = plistlib.loads(target.read_bytes())
+    info.pop(key)
+    target.write_bytes(plistlib.dumps(info))
+    with pytest.raises(AssertionError, match='icon'):
+        module.verify(archive[0])
+
+
+@pytest.mark.parametrize('filename', ['Assets.car', 'AppIcon60x60@2x.png', 'AppIcon76x76@2x.png'])
+def test_rejects_a_declared_but_unbundled_app_icon(archive, filename):
+    (archive[1] / filename).unlink()
+    with pytest.raises(AssertionError, match='icon'):
+        module.verify(archive[0])
+
+
+def test_committed_app_icon_is_the_released_vector_rendered_without_alpha():
+    import hashlib
+    import json
+    import struct
+    root = Path(__file__).resolve().parents[1] / 'ios/NextRuntimeProbe'
+    provenance = json.loads((root / 'Brand/icon-provenance.json').read_text())
+    assert hashlib.sha256((root / 'Brand/logo.svg').read_bytes()).hexdigest() == provenance['source_sha256'] == '9b8347764893ea228af05b7916c77669c2c4717bcd773f9260c736bdc4202bdd'
+    icon = root / 'App/Assets.xcassets/AppIcon.appiconset'
+    metadata = json.loads((icon / 'Contents.json').read_text())
+    assert metadata['images'] == [dict(filename='AppIcon.png', idiom='universal', platform='ios', size='1024x1024')]
+    raw = (icon / 'AppIcon.png').read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == provenance['generated_png_sha256']
+    assert raw[:8] == b'\x89PNG\r\n\x1a\n' and struct.unpack('>II', raw[16:24]) == (1024, 1024)
+    assert raw[24:26] == bytes([8, 2])
