@@ -4,8 +4,8 @@
 
 Public GitHub releases are now **neXt 0.1.44** and **Family 0.6.34**. The
 unchanged signed candidates and updater feeds are published and their real
-public downloads verified. Google Play updates require a separate review; the
-iPhone/iPad builds remain development installs.
+public downloads verified. Google Play has approved both updates for the active
+closed Alpha tests; the iPhone/iPad builds remain development installs.
 
 | Product | Prepared version | Publication status |
 | --- | --- | --- |
@@ -231,13 +231,16 @@ current-source iPhone and iPad qualification remains tracked separately.
 
 ### Distribution gates
 
-Both Play dashboards last showed twelve testers opted in continuously for twelve
-days. Production applications remain disabled until Google's requirement is met;
-closed testing is active. Both new bundles have been submitted: the actual
-Play publishing overviews show **49 (0.1.44)** and **48 (0.6.34)** under
-**Changes in review**, after automated pre-review checks. Neither is claimed
-approved until Google confirms it. Do not equate eligible email lists with
-actual opt-ins.
+Freshly reloaded Play Console pages on December 6 show both Alpha tracks
+active and **Available to selected testers**: neXt **49 (0.1.44)**, released
+December 5 at 7:47 PM as displayed by the console, and Family **48 (0.6.34)**,
+released at 7:45 PM. Both publishing pages have no unpublished changes. Each
+dashboard reports **12 testers opted in continuously for 13 days**; both
+production applications are still disabled. Closed-test approval does not grant
+production access. The existing approved bundles were also reused for the internal
+test tracks on December 6; both now show the same versions as available to
+internal testers, with no additional device exclusions. These are actual
+continuous opt-ins, not email-list sizes.
 
 Apple enrollment remains on hold. Reliable suspended APNs/PushKit alerts require
 Apple-enabled signing, an explicitly configured provider and real device tests.

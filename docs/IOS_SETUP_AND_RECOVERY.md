@@ -67,7 +67,7 @@ settings together. This is separate from the identity-only file above.
 1. Enter and confirm a long passphrase, such as five unrelated words. For
    letters and numbers, use 20–256 characters; emoji and other text can reach
    the encoded limit sooner. The screen explains when a password is too short
-   or too long.
+   or too long. Tap **Done typing** to close the keyboard before continuing.
 2. Tap **Create encrypted backup**. When **Private backup** opens, choose
    **Save backup to Files** and select a private destination. **Share encrypted
    backup** offers another destination if needed.
@@ -77,8 +77,8 @@ settings together. This is separate from the identity-only file above.
 
 If preparation stops, keep the failing step and short diagnostic code shown on
 the screen. Retry after other file activity finishes; do not uninstall neXt or
-delete its data. Development build **610.1** fixes the earlier directory-path
-error and explains unsupported password lengths before starting the backup.
+delete its data. Current previews fix the earlier directory-path error and
+explain unsupported password lengths before starting the backup.
 
 To restore, use the same or a newer neXt version:
 
