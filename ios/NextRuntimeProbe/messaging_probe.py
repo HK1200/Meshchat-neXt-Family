@@ -145,4 +145,19 @@ class MessagingProbe:
         )
 
     def send(self, message):
+        # The durable journal packs a message before the router sees it. The
+        # router can then apply a reply ticket and disable deferred stamping,
+        # while reusing those already-packed bytes without the ticket stamp.
+        # Add the current valid ticket before queueing; stamps do not change
+        # the signed message identifier retained by the journal and UI.
+        if message.packed and message.defer_stamp:
+            ticket = self.router.get_outbound_ticket(message.destination_hash)
+            if ticket is not None:
+                original_hash = message.hash
+                message.outbound_ticket = ticket
+                message.defer_stamp = False
+                message.packed = None
+                message.pack()
+                if message.hash != original_hash:
+                    raise ValueError("Message identity changed while preparing its reply ticket")
         self.router.handle_outbound(message)

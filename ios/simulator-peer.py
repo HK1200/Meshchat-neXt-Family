@@ -12,7 +12,9 @@ import LXMF
 import RNS
 
 
-def main(folder, public, drop_test=False, attachment_echo=False, location_echo=False, nomad_browser=False):
+def main(folder, public, drop_test=False, attachment_echo=False, location_echo=False, nomad_browser=False, require_stamps=False):
+    if require_stamps and public:
+        raise ValueError("Stamp and reply-ticket fixtures must stay on loopback")
     store_capture = os.environ.get("FAMILY_STORE_SCREENSHOTS") == "1"
     next_capture = os.environ.get("NEXT_STORE_SCREENSHOTS") == "1"
     if (store_capture or next_capture) and public:
@@ -65,8 +67,8 @@ def main(folder, public, drop_test=False, attachment_echo=False, location_echo=F
                 raise RuntimeError(f"Could not connect the echo peer to {host}:{port}")
             time.sleep(0.2)
     identity = RNS.Identity()
-    router = LXMF.LXMRouter(identity=identity, storagepath=str(folder / "lxmf"), autopeer=False)
-    destination = router.register_delivery_identity(identity, display_name="Mom" if store_capture else "Simulator echo peer", stamp_cost=0)
+    router = LXMF.LXMRouter(identity=identity, storagepath=str(folder / "lxmf"), autopeer=False, enforce_stamps=require_stamps)
+    destination = router.register_delivery_identity(identity, display_name="Mom" if store_capture else "Simulator echo peer", stamp_cost=8 if require_stamps else 0)
 
     challenge = "Hello from simulator " + secrets.token_hex(4)
     reconnect_message = "Hello after reconnect " + secrets.token_hex(4) if drop_test else None
@@ -116,7 +118,7 @@ def main(folder, public, drop_test=False, attachment_echo=False, location_echo=F
                         fields = {LXMF.FIELD_FILE_ATTACHMENTS: [["next-test.txt", b"Private signed attachment test"]],
                                   LXMF.FIELD_IMAGE: ["png", base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=")]}
                     response = LXMF.LXMessage(
-                        reply_to, destination, location_receipt if location else capture_reply if store_capture and text == capture_message else next_replies.get(text, "Echo: " + text), fields=fields, desired_method=LXMF.LXMessage.DIRECT
+                        reply_to, destination, location_receipt if location else capture_reply if store_capture and text == capture_message else next_replies.get(text, "Echo: " + text), fields=fields, desired_method=LXMF.LXMessage.DIRECT, include_ticket=require_stamps
                     )
                     def delivered(_):
                         diagnostic("echo_delivered", message)
@@ -164,6 +166,8 @@ def main(folder, public, drop_test=False, attachment_echo=False, location_echo=F
         "message": challenge, "reconnectMessage": reconnect_message,
         "deleteMessage": delete_message, "freshMessage": fresh_message,
     }
+    if require_stamps:
+        payload.update(stampCost=8, requiresValidStamps=True, includesReplyTickets=True)
     if store_capture:
         payload.update(captureMessage=capture_message, captureReply=capture_reply)
     if next_capture:
@@ -180,4 +184,4 @@ def main(folder, public, drop_test=False, attachment_echo=False, location_echo=F
 
 if __name__ == "__main__":
     public = len(sys.argv) > 2 and sys.argv[2] == "rmap"
-    main(Path(sys.argv[1]), public, drop_test=not public and sys.argv[2:3] != ["local-no-drop"], attachment_echo=sys.argv[3:4] == ["attachment-echo"], location_echo=sys.argv[4:5] == ["location-echo"], nomad_browser=sys.argv[5:6] == ["nomad-browser"])
+    main(Path(sys.argv[1]), public, drop_test=not public and sys.argv[2:3] != ["local-no-drop"], attachment_echo=sys.argv[3:4] == ["attachment-echo"], location_echo=sys.argv[4:5] == ["location-echo"], nomad_browser=sys.argv[5:6] == ["nomad-browser"], require_stamps=sys.argv[6:7] == ["require-stamps"])

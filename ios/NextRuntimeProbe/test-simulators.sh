@@ -249,7 +249,7 @@ sed '/^@testable import FamilyLive$/d' "$family_ios/ContactPhotoTests/FamilyVoic
 sed '/^@testable import FamilyLive$/d' "$family_ios/ContactPhotoTests/FamilyContactQRRendererTests.swift" > Tests/FamilyContactQRRendererTests.swift
 sed '/^@testable import FamilyLive$/d' "$family_ios/ContactPhotoTests/FamilyBluetoothRestorationTests.swift" > Tests/FamilyBluetoothRestorationTests.swift
 sed '/^@testable import FamilyLive$/d' "$family_ios/ContactPhotoTests/FamilyRadioInboxTests.swift" > Tests/FamilyRadioInboxTests.swift
-FAMILY_STORE_SCREENSHOTS=0 NEXT_STORE_SCREENSHOTS=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$scratch/staged" python3 "$family_ios/simulator-peer.py" "$scratch/echo" local-no-drop attachment-echo location-echo nomad-browser > "$scratch/echo.log" 2>&1 &
+FAMILY_STORE_SCREENSHOTS=0 NEXT_STORE_SCREENSHOTS=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$scratch/staged" python3 "$family_ios/simulator-peer.py" "$scratch/echo" local-no-drop attachment-echo location-echo nomad-browser require-stamps > "$scratch/echo.log" 2>&1 &
 peer_pid=$!
 for ((i=0; i<200; i++)); do
     [[ ! -f "$scratch/echo/peer.json" ]] || break
@@ -285,6 +285,14 @@ done
 xcodegen generate
 mkdir -p "$family_ios/RuntimeBuild/next-results"
 result_set="$(mktemp -d "$family_ios/RuntimeBuild/next-results/run.XXXXXXXX")"
+python3 - "$scratch/echo/peer.json" "$result_set/message-validation-policy.json" <<'PYTHON'
+import json,sys
+from pathlib import Path
+fixture=json.loads(Path(sys.argv[1]).read_text())
+assert fixture['host']=='127.0.0.1'
+assert fixture['stampCost']==8 and fixture['requiresValidStamps'] is True and fixture['includesReplyTickets'] is True
+Path(sys.argv[2]).write_text(json.dumps({'loopback_only':True,'stamp_cost':8,'valid_stamps_required':True,'reply_tickets_offered':True})+'\n')
+PYTHON
 # The embedded Python packager selects lib-$ARCHS. Build the host slice only;
 # generic simulator destinations otherwise request "arm64 x86_64" as one path.
 simulator_arch="$(uname -m)"
