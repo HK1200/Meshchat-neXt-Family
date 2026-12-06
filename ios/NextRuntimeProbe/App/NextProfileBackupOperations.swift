@@ -11,6 +11,8 @@ enum NextProfileBackupOperations {
 
     static func export(support: URL, cache: URL, preferences: [String: String],
                        appVersion: String, password: String, identityDirectory: String = "reticulum", trace: NextProfileBackupTrace? = nil) throws -> Export {
+        trace?.update(.encryptionPassword)
+        try NextEncryptedArchive.validatePassword(password)
         trace?.update(.staging)
         guard ["reticulum", "reticulum-simulator"].contains(identityDirectory) else { throw Failure.invalidIdentity }
         let folder = try staging(in: cache)
@@ -44,6 +46,7 @@ enum NextProfileBackupOperations {
     }
 
     static func `import`(archive: URL, cache: URL, password: String, maximumAppVersion: String) throws -> Import {
+        try NextEncryptedArchive.validatePassword(password)
         let folder = try staging(in: cache)
         var complete = false
         defer { if !complete { try? FileManager.default.removeItem(at: folder) } }

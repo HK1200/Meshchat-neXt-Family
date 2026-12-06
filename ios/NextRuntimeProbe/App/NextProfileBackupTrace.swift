@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: 0BSD
+import AppleArchive
 import Foundation
 import System
 
@@ -50,6 +51,12 @@ final class NextProfileBackupTrace: @unchecked Sendable {
             systemCode = Self.systemCode(error)
             switch error {
             case is CancellationError: code = "canceled"
+            case let value as ArchiveError:
+                switch value {
+                case .invalidValue: code = "archive.invalidValue"
+                case .ioError: code = "archive.ioError"
+                default: code = "archive.unavailable"
+                }
             case let value as NextProfileSnapshot.Failure: code = "snapshot." + String(describing: value)
             case let value as NextSQLiteSnapshot.Failure: code = "database." + String(describing: value)
             case let value as NextProfilePackage.Failure: code = "package." + String(describing: value)
@@ -67,6 +74,7 @@ final class NextProfileBackupTrace: @unchecked Sendable {
     }
     private static func platformFamily(_ error: Error) -> String? {
         if error is Errno { return "system" }
+        if error is ArchiveError { return "appleArchive" }
         let value = error as NSError
         if value.domain == NSCocoaErrorDomain { return "cocoa" }
         if value.domain == NSPOSIXErrorDomain { return "posix" }
@@ -83,7 +91,7 @@ final class NextProfileBackupTrace: @unchecked Sendable {
         switch value.reason {
         case "snapshot.changed": advice = "A file changed during the copy. Try creating the backup again."
         case "database.busy": advice = "A database is busy. Wait a moment and try again."
-        case "encryption.passwordLength": advice = "Use a backup password of at least 12 characters."
+        case "encryption.passwordLength": advice = NextEncryptedArchive.passwordGuidance
         case "snapshot.tooLarge", "database.tooLarge", "package.tooLarge", "encryption.tooLarge":
             advice = "The backup exceeds the 2 GB limit."
         case "profile.invalidIdentity": advice = "Check the current Reticulum identity before trying again."

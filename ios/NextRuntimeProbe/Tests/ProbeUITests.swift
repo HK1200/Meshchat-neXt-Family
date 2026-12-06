@@ -121,14 +121,20 @@ final class ProbeUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["next-profile-pending"].exists)
         let password = form.secureTextFields["next-profile-password"]
         XCTAssertTrue(password.exists, app.debugDescription)
-        password.tap(); password.typeText("private-profile-test-password")
+        password.tap(); password.typeText("abcdefghijkl")
         let keyboardDone = app.buttons["Done typing"].firstMatch
         XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10), app.debugDescription)
         keyboardDone.tap()
+        XCTAssertTrue(form.staticTexts["next-profile-password-guidance"].exists)
+        XCTAssertFalse(create.isEnabled); XCTAssertFalse(choose.isEnabled)
+        password.tap(); password.typeText("mnopqrst")
+        XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10)); keyboardDone.tap()
+        XCTAssertFalse(form.staticTexts["next-profile-password-guidance"].exists)
+        XCTAssertTrue(choose.isEnabled)
         let confirmation = form.secureTextFields["next-profile-confirm-password"]
         XCTAssertTrue(confirmation.exists, app.debugDescription)
         reveal(confirmation, in: form)
-        confirmation.tap(); confirmation.typeText("private-profile-test-password")
+        confirmation.tap(); confirmation.typeText("abcdefghijklmnopqrst")
         XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10), app.debugDescription)
         keyboardDone.tap()
         reveal(create, in: form)
@@ -161,7 +167,7 @@ final class ProbeUITests: XCTestCase {
         let importPassword = form.secureTextFields["next-profile-password"]
         reveal(importPassword, in: form, up: false)
         XCTAssertTrue(importPassword.isHittable)
-        importPassword.tap(); importPassword.typeText("private-profile-test-password")
+        importPassword.tap(); importPassword.typeText("abcdefghijklmnopqrst")
         XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10)); keyboardDone.tap()
         reveal(choose, in: form)
         XCTAssertTrue(choose.isHittable && choose.isEnabled); choose.tap()

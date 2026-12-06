@@ -52,9 +52,9 @@ import Foundation
         defer { try? FileManager.default.removeItem(at: folder) }
         let input = folder.appendingPathComponent("synthetic-input")
         try Data((0..<65_537).map { UInt8(truncatingIfNeeded: $0 * 37) }).write(to: input, options: .withoutOverwriting)
-        let cases = [("minimumNumeric", "123456789012"), ("minimumASCII", "abcdefghijkl"),
-                     ("sixteenASCII", "abcdefghijklmnop"), ("spaces", "a private test password 542"),
-                     ("unicode", "twelve-safe-🔐-家族"), ("maximumASCII", String(repeating: "x", count: 1024))]
+        let cases = [("minimumNumeric", "12345678901234567890"), ("minimumASCII", "abcdefghijklmnopqrst"),
+                     ("unsupportedNineteen", String(repeating: "x", count: 19)), ("spaces", "a private test password 542"),
+                     ("unicode", "twelve-safe-🔐-家族"), ("maximumASCII", String(repeating: "x", count: 256)), ("unsupported257", String(repeating: "x", count: 257))]
         var results: [PasswordResult] = []
         for (label, secret) in cases {
             let trace = NextProfileBackupTrace()

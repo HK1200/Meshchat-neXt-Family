@@ -87,11 +87,16 @@ Physical Files-picker interaction is being checked separately from the successfu
 on-device encrypted export.
 
 
-**Manual-flow follow-up:** After the manifest repair, the owner still reproduced
-an encryption error before Files opened (`encrypting:unavailable`). The direct
-startup export passed; that does not qualify the manual screen. Encryption
-substep diagnostics and synthetic password-boundary checks are being added.
-No owner password is requested, recorded or uploaded. The complete physical
+**Manual-flow follow-up:** The initial manual export still failed with
+`encrypting:unavailable`; the owner then confirmed that a longer password worked.
+Native SDK round trips on run `47622653999` independently verified the internal
+20–256-byte password range: 19 and 257 ASCII bytes were rejected, while 20 and
+256 completed encryption and decryption. The old app accepted 12 characters and
+up to 1,024 bytes. The repair shares one byte-aware validation rule between the
+screen and worker, explains unsupported input before copying the profile, and
+keeps passwords and the archive format unchanged. New iPhone/iPad boundary and
+real Files-flow tests are pending. No owner password is requested, recorded or
+uploaded. The complete physical
 backup flow remains blocked until this second failure is resolved.
 
 The retained iPhone, large-iPhone and iPad full-suite runs on earlier follow-up

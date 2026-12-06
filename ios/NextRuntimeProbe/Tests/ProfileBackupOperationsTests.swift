@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: 0BSD
+import AppleArchive
 import Foundation
 import System
 import SQLite3
@@ -173,6 +174,23 @@ final class ProfileBackupOperationsTests: XCTestCase {
         XCTAssertEqual(platform.platformError, "system")
         XCTAssertEqual(platform.systemCode, Int(Errno.permissionDenied.rawValue))
         XCTAssertTrue(trace.message(for: NextProfileSnapshot.Failure.changed).contains("A file changed"))
+    }
+    func testUnsupportedPasswordStopsBeforeSnapshottingTheRunningProfile() throws {
+        let f = try fixture(); defer { sqlite3_close_v2(f.database) }
+        let original = try Data(contentsOf: f.support.appendingPathComponent("reticulum/identity"))
+        let trace = NextProfileBackupTrace()
+        XCTAssertThrowsError(try NextProfileBackupOperations.export(support: f.support, cache: f.cache,
+            preferences: f.preferences, appVersion: "0.1.44", password: "abcdefghijkl", trace: trace)) {
+            XCTAssertEqual($0 as? NextEncryptedArchive.Failure, .passwordLength)
+            XCTAssertEqual(trace.report($0).step, .encryptionPassword)
+            XCTAssertTrue(trace.message(for: $0).contains("20–256"))
+        }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: f.cache.path), [])
+        XCTAssertEqual(try Data(contentsOf: f.support.appendingPathComponent("reticulum/identity")), original)
+        XCTAssertEqual(try count(f.support.appendingPathComponent("messages.sqlite3")), 2)
+        let report = trace.report(ArchiveError.invalidValue)
+        XCTAssertEqual(report.reason, "archive.invalidValue")
+        XCTAssertEqual(report.platformError, "appleArchive")
     }
     func testPreviousIdentityRestoreIntentIsNotIncludedInPortableBackup() throws {
         let f = try fixture(); defer { sqlite3_close_v2(f.database) }

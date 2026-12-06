@@ -11,6 +11,19 @@ enum NextEncryptedArchive {
     enum Failure: Error, Equatable {
         case passwordLength, unavailable, destinationExists, invalidArchive, tooLarge
     }
+    // AEAContextSetPassword enforces an internal UTF-8 byte range. Keep the
+    // UI and worker on the same rule; do not normalize or stretch passwords,
+    // which would make existing native archives incompatible.
+    static let minimumPasswordBytes = 20
+    static let maximumPasswordBytes = 256
+    static let passwordGuidance = "Use a long passphrase, such as five unrelated words. For letters and numbers, use 20–256 characters."
+    static func acceptsPassword(_ password: String) -> Bool {
+        (minimumPasswordBytes...maximumPasswordBytes).contains(password.utf8.count)
+    }
+    static func validatePassword(_ password: String) throws {
+        try Task<Never, Never>.checkCancellation()
+        guard acceptsPassword(password) else { throw Failure.passwordLength }
+    }
     static let maximumPayloadBytes: Int64 = 2 * 1024 * 1024 * 1024
     private static let overhead: Int64 = 16 * 1024 * 1024
     private static let block = 1 << 20
@@ -68,8 +81,7 @@ enum NextEncryptedArchive {
     }
 
     private static func validate(_ password: String, maximum: Int64) throws {
-        try Task<Never, Never>.checkCancellation()
-        guard password.count >= 12, password.utf8.count <= 1024 else { throw Failure.passwordLength }
+        try validatePassword(password)
         guard maximum > 0, maximum <= maximumPayloadBytes else { throw Failure.tooLarge }
     }
 

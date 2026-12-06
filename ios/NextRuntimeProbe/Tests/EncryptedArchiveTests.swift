@@ -25,16 +25,55 @@ final class EncryptedArchiveTests: XCTestCase {
         let permissions = try FileManager.default.attributesOfItem(atPath: encrypted.path)[.posixPermissions] as? NSNumber
         XCTAssertEqual((permissions?.intValue ?? 0) & 0o777, 0o600)
     }
-    func testMinimumAcceptedTwelveCharacterPasswordRoundTrips() throws {
+    func testNativeTwentyBytePasswordBoundaryRoundTrips() throws {
         let root = try directory(), source = try sample(root)
-        for (index, value) in ["abcdefghijkl", "123456789012"].enumerated() {
-            XCTAssertEqual(value.count, 12)
+        for (index, value) in ["abcdefghijklmnopqrst", "12345678901234567890"].enumerated() {
+            XCTAssertEqual(value.utf8.count, 20)
+            XCTAssertTrue(NextEncryptedArchive.acceptsPassword(value))
             let encrypted = root.appendingPathComponent("minimum-" + String(index))
             let restored = root.appendingPathComponent("minimum-restored-" + String(index))
             try NextEncryptedArchive.encrypt(source, to: encrypted, password: value)
             try NextEncryptedArchive.decrypt(encrypted, to: restored, password: value)
             XCTAssertEqual(try Data(contentsOf: source), try Data(contentsOf: restored))
         }
+    }
+    func testMaximumAcceptedPasswordRoundTrips() throws {
+        let root = try directory(), source = try sample(root)
+        let value = String(repeating: "x", count: 256)
+        let encrypted = root.appendingPathComponent("maximum"), restored = root.appendingPathComponent("maximum-restored")
+        XCTAssertTrue(NextEncryptedArchive.acceptsPassword(value))
+        try NextEncryptedArchive.encrypt(source, to: encrypted, password: value)
+        try NextEncryptedArchive.decrypt(encrypted, to: restored, password: value)
+        XCTAssertEqual(try Data(contentsOf: source), try Data(contentsOf: restored))
+    }
+    func testUnsupportedPasswordLengthsFailBeforeAnyOutputExists() throws {
+        let root = try directory(), source = try sample(root), before = try Data(contentsOf: source)
+        for length in [12, 19, 257, 1024] {
+            let value = String(repeating: "x", count: length), encrypted = root.appendingPathComponent("rejected-" + String(length))
+            XCTAssertFalse(NextEncryptedArchive.acceptsPassword(value))
+            XCTAssertThrowsError(try NextEncryptedArchive.encrypt(source, to: encrypted, password: value)) {
+                XCTAssertEqual($0 as? NextEncryptedArchive.Failure, .passwordLength)
+            }
+            XCTAssertFalse(FileManager.default.fileExists(atPath: encrypted.path))
+        }
+        XCTAssertEqual(try Data(contentsOf: source), before)
+    }
+    func testUnicodePasswordLimitsUseEncodedBytesWithoutChangingThePassword() throws {
+        let root = try directory(), source = try sample(root)
+        let value = String(repeating: "é", count: 10)
+        XCTAssertEqual(value.utf8.count, 20)
+        XCTAssertTrue(NextEncryptedArchive.acceptsPassword(value))
+        XCTAssertFalse(NextEncryptedArchive.acceptsPassword(String(repeating: "é", count: 129)))
+        let encrypted = root.appendingPathComponent("unicode-boundary"), restored = root.appendingPathComponent("unicode-boundary-restored")
+        try NextEncryptedArchive.encrypt(source, to: encrypted, password: value)
+        try NextEncryptedArchive.decrypt(encrypted, to: restored, password: value)
+        XCTAssertEqual(try Data(contentsOf: source), try Data(contentsOf: restored))
+        // Canonical String equality must not silently change the actual bytes
+        // used by Apple's password derivation and existing backup archives.
+        let decomposed = String(repeating: "e\u{301}", count: 10)
+        XCTAssertEqual(value, decomposed)
+        XCTAssertNotEqual(Array(value.utf8), Array(decomposed.utf8))
+        XCTAssertThrowsError(try NextEncryptedArchive.decrypt(encrypted, to: root.appendingPathComponent("different-bytes"), password: decomposed))
     }
     func testUnicodePasswordRoundTripsWithoutNormalizingOrLosingCharacters() throws {
         let root = try directory(), source = try sample(root)

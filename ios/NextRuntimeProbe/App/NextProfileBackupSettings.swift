@@ -23,7 +23,7 @@ struct NextProfileBackupSettings: View {
     @State private var pending: NextProfileRecovery.Pending?
     @State private var retained: [NextProfileRecovery.Retained] = []
     private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0" }
-    private var validPassword: Bool { password.count >= 12 && password.utf8.count <= 1024 }
+    private var validPassword: Bool { NextEncryptedArchive.acceptsPassword(password) }
     var body: some View {
         NavigationStack {
             ScrollViewReader { reader in
@@ -34,8 +34,15 @@ struct NextProfileBackupSettings: View {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     Section("Backup password") {
-                        if visible { TextField("At least 12 characters", text: $password).accessibilityIdentifier("next-profile-password") }
-                        else { SecureField("At least 12 characters", text: $password).accessibilityIdentifier("next-profile-password") }
+                        if visible { TextField("Long backup passphrase", text: $password).accessibilityIdentifier("next-profile-password") }
+                        else { SecureField("Long backup passphrase", text: $password).accessibilityIdentifier("next-profile-password") }
+                        Text(NextEncryptedArchive.passwordGuidance).font(.footnote).foregroundStyle(.secondary)
+                        if !password.isEmpty && !validPassword {
+                            Text(password.utf8.count < NextEncryptedArchive.minimumPasswordBytes
+                                 ? "Make the passphrase longer. Use at least 20 letters or numbers."
+                                 : "Shorten the passphrase. Symbols and other languages can reach the encryption limit sooner.")
+                                .font(.footnote).foregroundStyle(.red).accessibilityIdentifier("next-profile-password-guidance")
+                        }
                         Toggle("Show password", isOn: $visible)
                         Text("Keep this password. neXt cannot recover a forgotten backup password.").font(.footnote).foregroundStyle(.secondary)
                     }.textInputAutocapitalization(.never).autocorrectionDisabled()

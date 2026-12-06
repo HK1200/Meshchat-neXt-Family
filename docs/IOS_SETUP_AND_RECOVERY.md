@@ -72,6 +72,8 @@ Enter a password of at least twelve characters, confirm it, then choose
 Files** and select a private destination in the system Files picker. **Share
 encrypted backup** remains a separate option for another destination. Keep both the `.nxtbackup` file and its
 password somewhere private; neXt cannot recover a forgotten backup password.
+Use a long passphrase, such as five unrelated words. For letters and numbers,
+use 20–256 characters; emoji and other text can reach the encoded limit sooner.
 The encrypted snapshot supports up to 2 GB, including downloaded maps.
 
 Development build **607.1** fixes a real iPad backup-preparation error caused by
@@ -81,11 +83,16 @@ the failing step and a short diagnostic code. Keep that code for troubleshooting
 do not uninstall the app or delete its data. A busy or changing file may need a
 retry. Physical Files-picker interaction remains a separate verification step.
 
-**Manual-flow follow-up:** After the manifest repair, the owner still reproduced
-an encryption error before Files opened (`encrypting:unavailable`). The direct
-startup export passed; that does not qualify the manual screen. Encryption
-substep diagnostics and synthetic password-boundary checks are being added.
-No owner password is requested, recorded or uploaded. The complete physical
+**Manual-flow follow-up:** The initial manual export still failed with
+`encrypting:unavailable`; the owner then confirmed that a longer password worked.
+Native SDK round trips on run `47622653999` independently verified the internal
+20–256-byte password range: 19 and 257 ASCII bytes were rejected, while 20 and
+256 completed encryption and decryption. The old app accepted 12 characters and
+up to 1,024 bytes. The repair shares one byte-aware validation rule between the
+screen and worker, explains unsupported input before copying the profile, and
+keeps passwords and the archive format unchanged. New iPhone/iPad boundary and
+real Files-flow tests are pending. No owner password is requested, recorded or
+uploaded. The complete physical
 backup flow remains blocked until this second failure is resolved.
 
 
