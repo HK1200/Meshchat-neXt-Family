@@ -249,9 +249,14 @@ class ConversationHistory:
         with self.db:
             if self.db.execute("SELECT 1 FROM deleted_message_hashes WHERE hash = ?", (row["hash"],)).fetchone():
                 return None
+            previous = self.db.execute("SELECT id, state FROM messages WHERE hash = ?", (row["hash"],)).fetchone()
+            if previous is not None and previous[1] == "cancelled":
+                # Late router callbacks must never restart or relabel a send
+                # the user stopped, including after a cold restart.
+                return {**self.message(row["hash"]), "id": previous[0], "state": "cancelled"}
             if pending is not None:
                 durable_outbox.enqueue(self.db, row, *pending)
-            elif row["state"] in ("failed", "sent", "delivered"):
+            elif row["state"] in ("failed", "sent", "delivered", "cancelled"):
                 durable_outbox.remove(self.db, row["hash"])
             self.db.execute("DELETE FROM hidden_conversations WHERE peer = ?", (peer,))
             self.db.execute("INSERT OR IGNORE INTO conversation_reads VALUES (?, 0)", (peer,))
@@ -278,6 +283,16 @@ class ConversationHistory:
             self.db.execute("""INSERT INTO notification_metadata VALUES (?, ?)
                 ON CONFLICT(hash) DO UPDATE SET eligible=excluded.eligible""", (row["hash"], int(eligible)))
         return {**row, "id": message_id}
+
+    def cancel_message(self, key):
+        row = self.message_record(key)
+        if row is None:
+            raise KeyError(key)
+        if not row.get("is_outbound"):
+            raise ValueError("Only an outgoing message can be cancelled")
+        if row["state"] in ("sending", "generating", "outbound", "failed"):
+            row = self.save(row["destination_hash"], {**row, "state": "cancelled"})
+        return row
 
     def page(self, peer, query):
         descending = query.get("order") == "desc"
@@ -343,6 +358,10 @@ class ConversationHistory:
         return [{"id": message_id, "hash": message_hash, "peer": peer}
                 for message_id, message_hash, peer in rows
                 if re.fullmatch(r"[a-f0-9]{64}", message_hash) and re.fullmatch(r"[a-f0-9]{32}", peer)]
+
+    def message_record(self, message_hash):
+        row = self.db.execute("SELECT id, state, payload FROM messages WHERE hash = ?", (message_hash,)).fetchone()
+        return {**json.loads(row[2]), "id": row[0], "state": row[1]} if row else None
 
     def message(self, message_hash):
         row = self.db.execute("SELECT payload FROM messages WHERE hash = ?", (message_hash,)).fetchone()
@@ -933,6 +952,32 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
                 return web.json_response({"message": str(exc)}, status=409)
             return web.json_response({"status": "success"})
         if request.method == "POST":
+            if path.startswith("lxmf-messages/") and path.endswith("/cancel"):
+                match = re.fullmatch(r"lxmf-messages/([a-fA-F0-9]{64})/cancel", path)
+                if match is None:
+                    raise web.HTTPBadRequest(text="Invalid message hash")
+                key = match[1].lower()
+                try:
+                    row = history.cancel_message(key)
+                except KeyError:
+                    raise web.HTTPNotFound(text="The message is unavailable") from None
+                except ValueError as error:
+                    return web.json_response({"message": str(error)}, status=409)
+                except sqlite3.Error:
+                    return web.json_response({"message": "The cancellation could not be saved. Try again."}, status=503)
+                if row["state"] == "cancelled":
+                    # Commit the stop and remove its restart journal before
+                    # asking the live router to cancel an in-flight send.
+                    pending_active.discard(key)
+                    pending_retry_at.pop(row["destination_hash"], None)
+                    try:
+                        probe.router.cancel_outbound(bytes.fromhex(key))
+                    except Exception:
+                        await notify("lxmf_message_state_updated", row)
+                        return web.json_response({"message": "Future retries are stopped, but cancellation of the active send is unconfirmed. Try Cancel again.",
+                                                  "lxmf_message": attachment_fields.slim(row)}, status=503)
+                    await notify("lxmf_message_state_updated", row)
+                return web.json_response({"message": "ok", "lxmf_message": attachment_fields.slim(row)})
             if path == "preview/rnode":
                 try:
                     return web.json_response(await asyncio.to_thread(probe.rnode.apply, await request.json()))
@@ -990,112 +1035,156 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
                 history.mark_read(address)
                 return web.json_response({"status": "success"})
             if path == "lxmf-messages/send":
-                body = await request.json()
-                draft = body.get("lxmf_message") if isinstance(body, dict) else None
-                if not isinstance(draft, dict):
-                    raise web.HTTPBadRequest(text="Expected an LXMF message object")
-                content = draft.get("content")
-                address = draft.get("destination_hash")
-                if not isinstance(address, str) or (address not in contacts and not history.has_conversation(address)) or not isinstance(content, str):
-                    return web.json_response({"message": "Choose an LXMF contact or an existing conversation"}, status=400)
-                if blocks.denies(address):
-                    return web.json_response({"message": "This Reticulum destination is blocked"}, status=403)
-                try:
-                    raw_fields = draft.get("fields") or {}
-                    telemetry_fields = {}
-                    if telemetry is not None:
-                        from telemetry_runtime import outbound
-                        if isinstance(raw_fields, dict) and isinstance(raw_fields.get("telemetry"), dict) and "location" in raw_fields["telemetry"] and telemetry.settings()["location_source"] == "disabled":
-                            raise ValueError("Enable location sharing in Settings before sending a location")
-                        raw_fields, telemetry_fields = outbound(raw_fields)
-                    location_generation = telemetry.generation if telemetry_fields else None
-                    fields = await asyncio.to_thread(attachment_fields.outgoing, raw_fields, content)
-                    fields.update(telemetry_fields)
-                except ValueError as error:
-                    return web.json_response({"message": str(error)}, status=400)
-                if not content.strip() and not fields:
-                    return web.json_response({"message": "Enter a message or choose an attachment"}, status=400)
-                reply = draft.get("reply_to_hash")
-                if reply is not None:
-                    if not isinstance(reply, str) or not re.fullmatch(r"[a-fA-F0-9]{64}", reply):
-                        return web.json_response({"message": "Invalid reply message ID"}, status=400)
-                    previous = history.message_for_reply(address, reply.lower())
-                    if previous is None:
-                        return web.json_response({"message": "The quoted message is unavailable in this conversation"}, status=404)
-                    fields.update(reply_fields_for(reply, previous["content"]))
-                delivery_method = body.get("delivery_method")
-                selected_node = None if telemetry_fields or content.startswith("!NFLOC1:") else mailbox.outbound_node()
-                try:
-                    ordinary_message = not (telemetry_fields or content.startswith("!NFLOC1:") or
-                        any(key in fields for key in (LXMF.FIELD_TELEMETRY, LXMF.FIELD_TELEMETRY_STREAM)))
-                    message = await asyncio.to_thread(probe.compose, content, bytes.fromhex(address), fields,
-                        delivery_method=delivery_method, propagation_node=selected_node,
-                        allow_offline=ordinary_message)
-                    if blocks.denies(address):
-                        raise ValueError("This Reticulum destination was blocked before submission")
-                    if telemetry_fields and telemetry.generation != location_generation:
-                        raise ValueError("Location settings changed before the update could be sent")
-                    if telemetry_fields:
-                        outbound(draft.get("fields") or {})  # Recheck freshness after pathfinding.
-                    if message.desired_method == LXMF.LXMessage.PROPAGATED:
-                        if selected_node is None or mailbox.outbound_node() != selected_node:
-                            raise ValueError("Mailbox sending was turned off or changed before submission")
-                        probe.router.set_outbound_propagation_node(selected_node)
-                    message.pack()
-                except ValueError as exc:
-                    return web.json_response({"message": str(exc)}, status=400)
-                except TimeoutError as exc:
-                    return web.json_response({"message": str(exc)}, status=504)
-
-                expected_alert_route = mailbox_push.route_for(ready_file.parent, address) if address in history.contacts() else None
-
-                failed = attach_delivery_callbacks(message, address, delivery_method is None, selected_node, expected_alert_route)
-                pending = None
-                outgoing = record(message, "sending")
-                if not outgoing["is_private_telemetry"] and not telemetry_fields:
-                    choices = durable_outbox.policy(message.desired_method, delivery_method is None, selected_node, expected_alert_route, recipient=message.destination.identity.get_public_key())
-                    pending = (message.packed, choices)
-                try:
-                    row = history.save(address, outgoing, pending=pending)
-                except ValueError as error:
-                    return web.json_response({"message": str(error)}, status=400)
-                except sqlite3.Error:
-                    return web.json_response({"message": "The message could not be saved. Free some storage before trying again."}, status=503)
+                return await queue_message(await request.json())
+            if path.startswith("lxmf-messages/") and path.endswith("/resend"):
+                match = re.fullmatch(r"lxmf-messages/([a-fA-F0-9]{64})/resend", path)
+                if match is None:
+                    raise web.HTTPBadRequest(text="Invalid message hash")
+                key = match[1].lower()
+                row = history.message_record(key)
                 if row is None:
-                    return web.json_response({"message": "This exact packet was previously deleted. Please try sending again."}, status=409)
-                if pending is not None: pending_active.add(message.hash.hex())
+                    raise web.HTTPNotFound(text="The message is unavailable")
+                if (not row.get("is_outbound") or row.get("source_hash") != own or
+                        row["state"] not in ("failed", "cancelled") or
+                        row.get("is_private_telemetry") or str(row.get("content", "")).startswith("!NFLOC1:")):
+                    return web.json_response({"message": "Only a failed or cancelled outgoing chat message can be resent"}, status=409)
+                raw = bytearray()
+                async for chunk in request.content.iter_chunked(1024):
+                    raw.extend(chunk)
+                    if len(raw) > 1024:
+                        raise web.HTTPRequestEntityTooLarge(max_size=1024, actual_size=len(raw))
                 try:
-                    if nomad: nomad.crawler.pause()
-                    probe.send(message)
+                    options = json.loads(raw) if raw else {}
+                except (ValueError, UnicodeDecodeError):
+                    raise web.HTTPBadRequest(text="Invalid retry options") from None
+                if not isinstance(options, dict) or set(options) - {"delivery_method"}:
+                    raise web.HTTPBadRequest(text="Choose only a delivery method for Retry")
+                try:
+                    probe.router.cancel_outbound(bytes.fromhex(key))
                 except Exception:
-                    message.state = LXMF.LXMessage.FAILED
-                    if not failed(message):
-                        await publish("lxmf_message_state_updated", {**row, "state": "failed"})
-                        return web.json_response({"message": "Could not queue the message"}, status=502)
-                return web.json_response({"lxmf_message": attachment_fields.slim(row)})
+                    return web.json_response({"message": "The previous attempt could not be stopped. Try Cancel before Retry."}, status=503)
+                draft = {name: row.get(name, {} if name == "fields" else None) for name in ("destination_hash", "content", "fields")}
+                if row.get("reply_to_hash"):
+                    draft["reply_to_hash"] = row["reply_to_hash"]
+                return await queue_message({"lxmf_message": draft, **options})
         raise web.HTTPNotFound()
 
+    async def queue_message(body):
+        draft = body.get("lxmf_message") if isinstance(body, dict) else None
+        if not isinstance(draft, dict):
+            raise web.HTTPBadRequest(text="Expected an LXMF message object")
+        content = draft.get("content")
+        address = draft.get("destination_hash")
+        if not isinstance(address, str) or (address not in contacts and not history.has_conversation(address)) or not isinstance(content, str):
+            return web.json_response({"message": "Choose an LXMF contact or an existing conversation"}, status=400)
+        if blocks.denies(address):
+            return web.json_response({"message": "This Reticulum destination is blocked"}, status=403)
+        try:
+            raw_fields = draft.get("fields") or {}
+            telemetry_fields = {}
+            if telemetry is not None:
+                from telemetry_runtime import outbound
+                if isinstance(raw_fields, dict) and isinstance(raw_fields.get("telemetry"), dict) and "location" in raw_fields["telemetry"] and telemetry.settings()["location_source"] == "disabled":
+                    raise ValueError("Enable location sharing in Settings before sending a location")
+                raw_fields, telemetry_fields = outbound(raw_fields)
+            location_generation = telemetry.generation if telemetry_fields else None
+            fields = await asyncio.to_thread(attachment_fields.outgoing, raw_fields, content)
+            fields.update(telemetry_fields)
+        except ValueError as error:
+            return web.json_response({"message": str(error)}, status=400)
+        if not content.strip() and not fields:
+            return web.json_response({"message": "Enter a message or choose an attachment"}, status=400)
+        reply = draft.get("reply_to_hash")
+        if reply is not None:
+            if not isinstance(reply, str) or not re.fullmatch(r"[a-fA-F0-9]{64}", reply):
+                return web.json_response({"message": "Invalid reply message ID"}, status=400)
+            previous = history.message_for_reply(address, reply.lower())
+            if previous is None:
+                return web.json_response({"message": "The quoted message is unavailable in this conversation"}, status=404)
+            fields.update(reply_fields_for(reply, previous["content"]))
+        delivery_method = body.get("delivery_method")
+        selected_node = None if telemetry_fields or content.startswith("!NFLOC1:") else mailbox.outbound_node()
+        try:
+            ordinary_message = not (telemetry_fields or content.startswith("!NFLOC1:") or
+                any(key in fields for key in (LXMF.FIELD_TELEMETRY, LXMF.FIELD_TELEMETRY_STREAM)))
+            message = await asyncio.to_thread(probe.compose, content, bytes.fromhex(address), fields,
+                delivery_method=delivery_method, propagation_node=selected_node,
+                allow_offline=ordinary_message)
+            if blocks.denies(address):
+                raise ValueError("This Reticulum destination was blocked before submission")
+            if telemetry_fields and telemetry.generation != location_generation:
+                raise ValueError("Location settings changed before the update could be sent")
+            if telemetry_fields:
+                outbound(draft.get("fields") or {})  # Recheck freshness after pathfinding.
+            if message.desired_method == LXMF.LXMessage.PROPAGATED:
+                if selected_node is None or mailbox.outbound_node() != selected_node:
+                    raise ValueError("Mailbox sending was turned off or changed before submission")
+                probe.router.set_outbound_propagation_node(selected_node)
+            message.pack()
+        except ValueError as exc:
+            return web.json_response({"message": str(exc)}, status=400)
+        except TimeoutError as exc:
+            return web.json_response({"message": str(exc)}, status=504)
+
+        expected_alert_route = mailbox_push.route_for(ready_file.parent, address) if address in history.contacts() else None
+
+        failed = attach_delivery_callbacks(message, address, delivery_method is None, selected_node, expected_alert_route)
+        pending = None
+        outgoing = record(message, "sending")
+        if not outgoing["is_private_telemetry"] and not telemetry_fields:
+            choices = durable_outbox.policy(message.desired_method, delivery_method is None, selected_node, expected_alert_route, recipient=message.destination.identity.get_public_key())
+            pending = (message.packed, choices)
+        try:
+            row = history.save(address, outgoing, pending=pending)
+        except ValueError as error:
+            return web.json_response({"message": str(error)}, status=400)
+        except sqlite3.Error:
+            return web.json_response({"message": "The message could not be saved. Free some storage before trying again."}, status=503)
+        if row is None:
+            return web.json_response({"message": "This exact packet was previously deleted. Please try sending again."}, status=409)
+        if pending is not None: pending_active.add(message.hash.hex())
+        try:
+            if nomad: nomad.crawler.pause()
+            probe.send(message)
+        except Exception:
+            message.state = LXMF.LXMessage.FAILED
+            if not failed(message):
+                await publish("lxmf_message_state_updated", {**row, "state": "failed"})
+                return web.json_response({"message": "Could not queue the message"}, status=502)
+        return web.json_response({"lxmf_message": attachment_fields.slim(row)})
+
     def attach_delivery_callbacks(message, address, automatic, selected_node, expected_alert_route):
-        def state_changed(updated, state):
+        def can_update(updated):
+            # Called only on the app loop, which owns the SQLite connection.
+            # The callback is bound to our signed outgoing message. Read
+            # only its state, without decoding a large attachment payload.
+            row = history.db.execute("SELECT state FROM messages WHERE hash = ?", (updated.hash.hex(),)).fetchone()
+            return bool(row and row[0] in ("generating", "outbound", "sending", "failed") and
+                        not blocks.denies(address))
+
+        def state_changed(updated, state, *, accepted=False):
             async def committed_state():
                 if closing: return
+                if not can_update(updated):
+                    pending_active.discard(updated.hash.hex())
+                    return
                 await publish("lxmf_message_state_updated", record(updated, state))
                 if state in ("failed", "sent", "delivered"):
                     pending_active.discard(updated.hash.hex())
+                if accepted and expected_alert_route is not None:
+                    mailbox_push.queue_accepted_hint(ready_file.parent, updated, expected_alert_route)
             def on_loop():
                 if not closing: track(committed_state())
             if not closing and not loop.is_closed(): loop.call_soon_threadsafe(on_loop)
 
         def delivered(updated):
             if closing: return
-            state_changed(updated, "sent" if updated.method == LXMF.LXMessage.PROPAGATED else "delivered")
-            if expected_alert_route is not None:
-                mailbox_push.queue_accepted_hint(ready_file.parent, updated, expected_alert_route)
+            state_changed(updated, "sent" if updated.method == LXMF.LXMessage.PROPAGATED else "delivered", accepted=True)
 
         def failed(updated):
             if closing: return False
             from outbound_mailbox import retry_via_mailbox
-            if blocks.denies(address):
+            if not can_update(updated):
                 pending_active.discard(updated.hash.hex())
                 return False
             retried = retry_via_mailbox(updated, probe.router, selected_node,
