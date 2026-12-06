@@ -56,7 +56,9 @@ def verify(archive):
                 'NSLocationWhenInUseUsageDescription'):
         assert isinstance(info[key], str) and info[key].strip(), key
     privacy = plistlib.loads((app / 'PrivacyInfo.xcprivacy').read_bytes())
-    assert privacy.get('NSPrivacyAccessedAPITypes'), 'Required-reason API declarations missing'
+    reasons = {row['NSPrivacyAccessedAPIType']: set(row.get('NSPrivacyAccessedAPITypeReasons', [])) for row in privacy.get('NSPrivacyAccessedAPITypes', [])}
+    required = {'NSPrivacyAccessedAPICategoryUserDefaults': {'CA92.1'}, 'NSPrivacyAccessedAPICategorySystemBootTime': {'35F9.1'}, 'NSPrivacyAccessedAPICategoryFileTimestamp': {'C617.1', '3B52.1'}, 'NSPrivacyAccessedAPICategoryDiskSpace': {'E174.1'}}
+    assert all(reasons.get(key, set()) >= values for key, values in required.items()), 'Required-reason API declarations missing or incomplete'
     assert privacy.get('NSPrivacyTracking', False) is False
     assert not privacy.get('NSPrivacyTrackingDomains', [])
     for name in ('NextRuntimeProbe', 'Frameworks/Python.framework/Python',
@@ -82,5 +84,9 @@ def verify(archive):
 
 if __name__ == '__main__':
     result = verify(sys.argv[1])
+    import runpy
+    coverage = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'install-framework-privacy.py'))
+    app = Path(sys.argv[1]) / 'Products/Applications/NextRuntimeProbe.app'
+    result['embedded_framework_privacy'] = coverage['prepare'](app, check_only=True)
     Path(sys.argv[2]).write_text(json.dumps(result, indent=2) + '\n')
     print(json.dumps(result))

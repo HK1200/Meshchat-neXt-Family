@@ -72,6 +72,7 @@ targets:
           python3 "$PROJECT_DIR/VoiceBuild/install-voice-runtime.py" "$PLATFORM_NAME" "$ARCHS" "$CODESIGNING_FOLDER_PATH" "$EXPANDED_CODE_SIGN_IDENTITY"
           source "$PROJECT_DIR/Python.xcframework/build/utils.sh"
           install_python Python.xcframework staged
+          python3 "$PROJECT_DIR/VoiceBuild/install-framework-privacy.py" "$CODESIGNING_FOLDER_PATH"
   NextRuntimeProbeUnitTests:
     type: bundle.unit-test
     platform: iOS

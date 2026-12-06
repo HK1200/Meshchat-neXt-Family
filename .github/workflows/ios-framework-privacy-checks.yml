@@ -1,0 +1,26 @@
+name: iOS embedded runtime privacy checks
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  built-frameworks:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          persist-credentials: false
+      - name: Verify actual native imports and framework resource seals
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPANDED_CODE_SIGN_IDENTITY: '-'
+        run: python3 ios/test-built-framework-privacy.py
+      - name: Keep the bounded public-binary verification proof
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
+        with:
+          name: native-framework-privacy-proof
+          path: ios/RuntimeBuild/framework-privacy-checks/proof.json
+          if-no-files-found: error
+          retention-days: 14

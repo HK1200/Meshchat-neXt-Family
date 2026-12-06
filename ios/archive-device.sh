@@ -114,6 +114,7 @@ test -s "$app/staged/lxmf_reconnect.py"
 test -s "$app/offline-tiles/tiles.bin"
 test -s "$app/offline-tiles/index.json"
 test -f "$app/PrivacyInfo.xcprivacy"
+python3 install-framework-privacy.py --check-only "$app" > "RuntimeBuild/framework-privacy-$mode-proof.json"
 test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = org.meshchat.family.ios.live
 /usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon' "$app/Info.plist" >/dev/null
 if [[ "$mode" != unsigned ]]; then

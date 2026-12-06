@@ -31,7 +31,7 @@ def archive(tmp_path):
     (tmp_path / 'Info.plist').write_bytes(plistlib.dumps(dict(ApplicationProperties=dict(
         ApplicationPath='Applications/NextRuntimeProbe.app', CFBundleIdentifier=module.BUNDLE,
         CFBundleShortVersionString='0.1.44', CFBundleVersion='1.1'))))
-    (app / 'PrivacyInfo.xcprivacy').write_bytes(plistlib.dumps(dict(NSPrivacyAccessedAPITypes=[dict(NSPrivacyAccessedAPIType='UserDefaults')])) )
+    (app / 'PrivacyInfo.xcprivacy').write_bytes(plistlib.dumps(dict(NSPrivacyAccessedAPITypes=[dict(NSPrivacyAccessedAPIType='NSPrivacyAccessedAPICategory'+key,NSPrivacyAccessedAPITypeReasons=values) for key,values in [('UserDefaults',['CA92.1']),('SystemBootTime',['35F9.1']),('FileTimestamp',['C617.1','3B52.1']),('DiskSpace',['E174.1'])]])) )
     for name in ('NextRuntimeProbe', 'Assets.car', 'AppIcon60x60@2x.png', 'AppIcon76x76@2x.png', 'Frameworks/Python.framework/Python',
                  'Frameworks/FamilyVoiceCodecs.framework/FamilyVoiceCodecs',
                  'staged/frontend/index.html', 'staged/nomad_crawler.py', 'staged/network_runtime.py', 'staged/remote_diagnostics.py',
@@ -153,3 +153,13 @@ def test_committed_app_icon_is_the_released_vector_rendered_without_alpha():
     assert hashlib.sha256(raw).hexdigest() == provenance['generated_png_sha256']
     assert raw[:8] == b'\x89PNG\r\n\x1a\n' and struct.unpack('>II', raw[16:24]) == (1024, 1024)
     assert raw[24:26] == bytes([8, 2])
+
+
+@pytest.mark.parametrize('category', ['UserDefaults', 'SystemBootTime', 'FileTimestamp', 'DiskSpace'])
+def test_rejects_missing_required_reason_category(archive, category):
+    target = archive[1] / 'PrivacyInfo.xcprivacy'
+    value = plistlib.loads(target.read_bytes())
+    value['NSPrivacyAccessedAPITypes'] = [row for row in value['NSPrivacyAccessedAPITypes'] if row['NSPrivacyAccessedAPIType'] != 'NSPrivacyAccessedAPICategory' + category]
+    target.write_bytes(plistlib.dumps(value))
+    with pytest.raises(AssertionError, match='Required-reason'):
+        module.verify(archive[0])

@@ -72,6 +72,7 @@ targets:
           python3 "$PROJECT_DIR/install-voice-runtime.py" "$PLATFORM_NAME" "$ARCHS" "$CODESIGNING_FOLDER_PATH" "$EXPANDED_CODE_SIGN_IDENTITY"
           source "$PROJECT_DIR/RuntimeBuild/Python.xcframework/build/utils.sh"
           install_python RuntimeBuild/Python.xcframework staged
+          python3 "$PROJECT_DIR/install-framework-privacy.py" "$CODESIGNING_FOLDER_PATH"
     settings:
       configs:
         AppStore:
