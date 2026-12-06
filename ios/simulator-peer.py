@@ -14,10 +14,17 @@ import RNS
 
 def main(folder, public, drop_test=False, attachment_echo=False, location_echo=False, nomad_browser=False):
     store_capture = os.environ.get("FAMILY_STORE_SCREENSHOTS") == "1"
-    if store_capture and public:
+    next_capture = os.environ.get("NEXT_STORE_SCREENSHOTS") == "1"
+    if (store_capture or next_capture) and public:
         raise ValueError("Store screenshot fixtures must stay on loopback")
     capture_message = "Made it home safely." if store_capture else None
     capture_reply = "Thanks! I will be there soon." if store_capture else None
+    capture_dialogue = [
+        {"message": "I'm heading home.", "reply": "I'll meet you there."},
+        {"message": "The offline map worked.", "reply": "Good to hear. Call when you're ready."},
+        {"message": "Made it home safely.", "reply": "Thanks! I'll be there soon."},
+    ] if next_capture else []
+    next_replies = {row["message"]: row["reply"] for row in capture_dialogue}
     if public and nomad_browser:
         raise ValueError("Nomad browser fixtures must stay on loopback")
     if public and location_echo:
@@ -84,7 +91,8 @@ def main(folder, public, drop_test=False, attachment_echo=False, location_echo=F
         if not public:
             kind = {challenge: "initial", reconnect_message: "reconnect",
                     delete_message: "delete", fresh_message: "fresh"}.get(message.content_as_string(), "unknown")
-            if location_echo and message.content_as_string() == "": kind = "synthetic_location"
+            if location_echo and message.content_as_string() == "":
+                kind = "synthetic_location"
             print(json.dumps({"event": event, "fixture": kind}), flush=True)
 
     def reply(message, location=False):
@@ -103,16 +111,17 @@ def main(folder, public, drop_test=False, attachment_echo=False, location_echo=F
                             return
                         diagnostic("signed_synthetic_location_verified", message)
                     fields = None
-                    if attachment_echo and not location:
+                    if attachment_echo and not location and text not in next_replies:
                         import base64
                         fields = {LXMF.FIELD_FILE_ATTACHMENTS: [["next-test.txt", b"Private signed attachment test"]],
                                   LXMF.FIELD_IMAGE: ["png", base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=")]}
                     response = LXMF.LXMessage(
-                        reply_to, destination, location_receipt if location else capture_reply if store_capture and text == capture_message else "Echo: " + text, fields=fields, desired_method=LXMF.LXMessage.DIRECT
+                        reply_to, destination, location_receipt if location else capture_reply if store_capture and text == capture_message else next_replies.get(text, "Echo: " + text), fields=fields, desired_method=LXMF.LXMessage.DIRECT
                     )
                     def delivered(_):
                         diagnostic("echo_delivered", message)
-                        if reconnect_message and text == challenge: drop_client(_)
+                        if reconnect_message and text == challenge:
+                            drop_client(_)
                     response.register_delivery_callback(delivered)
                     response.register_failed_callback(lambda _: diagnostic("echo_failed", message))
                     router.handle_outbound(response)
@@ -128,7 +137,7 @@ def main(folder, public, drop_test=False, attachment_echo=False, location_echo=F
     def echo(message):
         location = (location_echo and message.content_as_string() == "" and
                     isinstance(message.fields, dict) and LXMF.FIELD_TELEMETRY in message.fields)
-        if not location and message.content_as_string() not in (challenge, reconnect_message, delete_message, fresh_message, capture_message):
+        if not location and message.content_as_string() not in (challenge, reconnect_message, delete_message, fresh_message, capture_message) and message.content_as_string() not in next_replies:
             return
         if message.signature_validated or message.unverified_reason == LXMF.LXMessage.SOURCE_UNKNOWN:
             diagnostic("message_received", message)
@@ -157,7 +166,10 @@ def main(folder, public, drop_test=False, attachment_echo=False, location_echo=F
     }
     if store_capture:
         payload.update(captureMessage=capture_message, captureReply=capture_reply)
-    if location_echo: payload["locationReceipt"] = location_receipt
+    if next_capture:
+        payload["captureDialogue"] = capture_dialogue
+    if location_echo:
+        payload["locationReceipt"] = location_receipt
     if nomad_browser:
         payload['nomadAddress'] = nomad.hash.hex()
         payload['nomadPage'] = 'neXt iOS Nomad fixture page'

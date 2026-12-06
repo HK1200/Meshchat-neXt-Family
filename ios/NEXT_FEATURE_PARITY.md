@@ -18,8 +18,8 @@ run is private screen-off ADB-reverse scope,
 not eight-hour radio or physical handover qualification. Earlier eight-hour
 reports do not qualify a replacement package.
 
-The installed iPad development build is **607.1 / 0.1.44**, source
-`a2c4f1ff7c9f1ac00e9c2d327ee2b66b77cb856f`. Its native encrypted profile export
+The installed iPad development build is **610.1 / 0.1.44**, source
+`f3c4484630fb50fc090e28b91dc356ebb9438d57`. Its native encrypted profile export
 now passes on the actual iPad. The previous manifest rejected an alternate
 Foundation path spelling for the same folder; descriptor-rooted relative
 traversal fixes that condition without following symlinks. All 80 backup checks
@@ -42,10 +42,18 @@ Native SDK round trips on run `47622653999` independently verified the internal
 256 completed encryption and decryption. The old app accepted 12 characters and
 up to 1,024 bytes. The repair shares one byte-aware validation rule between the
 screen and worker, explains unsupported input before copying the profile, and
-keeps passwords and the archive format unchanged. New iPhone/iPad boundary and
-real Files-flow tests are pending. No owner password is requested, recorded or
-uploaded. The actual Files save/share gestures remain unqualified; no owner
-profile was restored during these checks.
+keeps passwords and the archive format unchanged. All **86 native backup cases
+passed on each simulator** on source `f3c4484`, with original pass records and
+source hashes independently verified. The same-key iPad upgrade to **610.1**
+kept all **4,574 saved files** byte-identical before launch. On the actual iPad,
+five supported password shapes completed encryption, both out-of-range cases
+were rejected clearly, and a complete disposable encrypted profile export
+succeeded. The export was removed by the app without fetching its contents or
+restoring anything. All 13 messages, two contacts, identity, maps and preferences
+remained intact; both Family apps' saved state and identities were unchanged.
+The full current-source native/Files journeys are still running. No owner
+password was requested, recorded or uploaded. Actual physical Files save/share
+gestures remain unqualified; no owner profile was restored during these checks.
 
 The previous fully qualified baseline was **600.1 / 0.1.44**, source
 `816e51366a33ddb1fe85fbfb9de5a800e6ecbf82`. All **1,168 host tests** passed,

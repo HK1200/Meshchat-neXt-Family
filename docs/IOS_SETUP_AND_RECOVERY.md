@@ -90,10 +90,18 @@ Native SDK round trips on run `47622653999` independently verified the internal
 256 completed encryption and decryption. The old app accepted 12 characters and
 up to 1,024 bytes. The repair shares one byte-aware validation rule between the
 screen and worker, explains unsupported input before copying the profile, and
-keeps passwords and the archive format unchanged. New iPhone/iPad boundary and
-real Files-flow tests are pending. No owner password is requested, recorded or
-uploaded. The actual Files save/share gestures remain unqualified; no owner
-profile was restored during these checks.
+keeps passwords and the archive format unchanged. All **86 native backup cases
+passed on each simulator** on source `f3c4484`, with original pass records and
+source hashes independently verified. The same-key iPad upgrade to **610.1**
+kept all **4,574 saved files** byte-identical before launch. On the actual iPad,
+five supported password shapes completed encryption, both out-of-range cases
+were rejected clearly, and a complete disposable encrypted profile export
+succeeded. The export was removed by the app without fetching its contents or
+restoring anything. All 13 messages, two contacts, identity, maps and preferences
+remained intact; both Family apps' saved state and identities were unchanged.
+The full current-source native/Files journeys are still running. No owner
+password was requested, recorded or uploaded. Actual physical Files save/share
+gestures remain unqualified; no owner profile was restored during these checks.
 
 
 To restore, enter the backup's password and choose **Choose encrypted backup**.

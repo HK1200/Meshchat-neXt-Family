@@ -249,7 +249,7 @@ sed '/^@testable import FamilyLive$/d' "$family_ios/ContactPhotoTests/FamilyVoic
 sed '/^@testable import FamilyLive$/d' "$family_ios/ContactPhotoTests/FamilyContactQRRendererTests.swift" > Tests/FamilyContactQRRendererTests.swift
 sed '/^@testable import FamilyLive$/d' "$family_ios/ContactPhotoTests/FamilyBluetoothRestorationTests.swift" > Tests/FamilyBluetoothRestorationTests.swift
 sed '/^@testable import FamilyLive$/d' "$family_ios/ContactPhotoTests/FamilyRadioInboxTests.swift" > Tests/FamilyRadioInboxTests.swift
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$scratch/staged" python3 "$family_ios/simulator-peer.py" "$scratch/echo" local-no-drop attachment-echo location-echo nomad-browser > "$scratch/echo.log" 2>&1 &
+FAMILY_STORE_SCREENSHOTS=0 NEXT_STORE_SCREENSHOTS=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$scratch/staged" python3 "$family_ios/simulator-peer.py" "$scratch/echo" local-no-drop attachment-echo location-echo nomad-browser > "$scratch/echo.log" 2>&1 &
 peer_pid=$!
 for ((i=0; i<200; i++)); do
     [[ ! -f "$scratch/echo/peer.json" ]] || break

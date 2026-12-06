@@ -13,14 +13,19 @@ from test_next_ios_tcp_integration import api, backend, run_server, start, wait
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.parametrize("store_capture", [False, True])
-def test_actual_private_fixture_echoes_all_three_native_ui_challenges(tmp_path, store_capture):
+@pytest.mark.parametrize("capture_mode", [None, "Family", "neXt"])
+def test_actual_private_fixture_echoes_all_three_native_ui_challenges(tmp_path, capture_mode):
+    store_capture = capture_mode == "Family"
+    next_capture = capture_mode == "neXt"
     folder = tmp_path / "peer"
     with (tmp_path / "echo.log").open("w") as log, ExitStack() as stack:
         environment = dict(os.environ)
         environment.pop("FAMILY_STORE_SCREENSHOTS", None)
+        environment.pop("NEXT_STORE_SCREENSHOTS", None)
         if store_capture:
             environment["FAMILY_STORE_SCREENSHOTS"] = "1"
+        if next_capture:
+            environment["NEXT_STORE_SCREENSHOTS"] = "1"
         process = subprocess.Popen(
             [
                 sys.executable,
@@ -76,12 +81,15 @@ def test_actual_private_fixture_echoes_all_three_native_ui_challenges(tmp_path, 
         wait(ready.is_file)
         base = backend(ready)
         token = api(base, "auth/csrf")[1]["csrf_token"]
-        challenges = ("message", "deleteMessage", "freshMessage")
+        challenges = [(fixture[key], "Echo: " + fixture[key], True) for key in ("message", "deleteMessage", "freshMessage")]
         if store_capture:
-            challenges = ("captureMessage",) + challenges
-        for key in challenges:
-            text = fixture[key]
-            expected_reply = fixture["captureReply"] if key == "captureMessage" else "Echo: " + text
+            challenges.insert(0, (fixture["captureMessage"], fixture["captureReply"], True))
+        if next_capture:
+            assert len(fixture["captureDialogue"]) == 3
+            challenges += [(row["message"], row["reply"], False) for row in fixture["captureDialogue"]]
+        else:
+            assert "captureDialogue" not in fixture
+        for text, expected_reply, expect_attachment in challenges:
             status, _ = api(
                 base,
                 "lxmf-messages/send",
@@ -99,21 +107,23 @@ def test_actual_private_fixture_echoes_all_three_native_ui_challenges(tmp_path, 
                 rows = api(base, "lxmf-messages/conversation/" + fixture["address"])[1][
                     "lxmf_messages"
                 ]
-                return any(
-                    row["content"] == expected_reply
+                return next((row for row in rows
+                    if row["content"] == expected_reply
                     and row["state"] == "received"
-                    and row["source_hash"] == fixture["address"]
-                    for row in rows
-                )
+                    and row["source_hash"] == fixture["address"]), None)
 
-            wait(echoed, timeout=65)
+            received = wait(echoed, timeout=65)
+            fields = received.get("fields") or {}
+            assert bool(fields.get("image")) == expect_attachment
+            assert bool(fields.get("file_attachments")) == expect_attachment
 
 
-def test_store_capture_refuses_public_peer_before_creating_a_network_fixture(tmp_path):
+@pytest.mark.parametrize("flag", ["FAMILY_STORE_SCREENSHOTS", "NEXT_STORE_SCREENSHOTS"])
+def test_store_capture_refuses_public_peer_before_creating_a_network_fixture(tmp_path, flag):
     folder = tmp_path / "must-not-exist"
     result = subprocess.run(
         [sys.executable, str(ROOT / "ios/simulator-peer.py"), str(folder), "rmap"],
-        env=dict(os.environ, FAMILY_STORE_SCREENSHOTS="1"),
+        env=dict(os.environ, **{flag: "1"}),
         capture_output=True, text=True, timeout=20,
     )
     assert result.returncode != 0

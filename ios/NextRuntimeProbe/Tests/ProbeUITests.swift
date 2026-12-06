@@ -269,7 +269,9 @@ final class ProbeUITests: XCTestCase {
         let locationReceipt: String?
         let nomadAddress: String?
         let nomadPage: String?
+        let captureDialogue: [CaptureExchange]?
     }
+    private struct CaptureExchange: Decodable { let message: String; let reply: String }
 
     func testContactCodeImportReviewsExistingContactWithoutRequestingCamera() throws {
         // The full cold-start/QR round trip completed in 274 seconds on Intel
@@ -500,11 +502,29 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(send.isEnabled, app.debugDescription)
         send.tap()
         XCTAssertTrue(web.staticTexts["Echo: " + fixture.message].waitForExistence(timeout: 105), app.debugDescription)
-        verifyOwnContactQR(app)
-        XCTAssertTrue(web.staticTexts["Echo: " + fixture.message].waitForExistence(timeout: 15), app.debugDescription)
-        retainCleanListingCapture(app, named: "Signed private conversation light")
+        // First retain every original real signed-message and file-export
+        // assertion. The extra private dialogue then gives the listing a
+        // readable conversation rather than a viewport-sized test pixel.
         verifyAttachmentExport(app)
-        verifyProfilePreferences(app, reply: "Echo: " + fixture.message)
+        let dialogue = try XCTUnwrap(fixture.captureDialogue)
+        XCTAssertEqual(dialogue.count, 3)
+        for exchange in dialogue {
+            composer.tap()
+            if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { composer.tap() }
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+            app.typeText(exchange.message)
+            let draft = web.textViews.matching(NSPredicate(format: "value == %@", exchange.message)).firstMatch
+            XCTAssertTrue(draft.waitForExistence(timeout: 15), app.debugDescription)
+            XCTAssertTrue(send.isEnabled && send.isHittable, app.debugDescription)
+            send.tap()
+            XCTAssertTrue(draft.waitForNonExistence(timeout: 15), "Sending must clear the actual draft")
+            XCTAssertTrue(web.staticTexts[exchange.reply].waitForExistence(timeout: 105), app.debugDescription)
+        }
+        let finalReply = try XCTUnwrap(dialogue.last).reply
+        verifyOwnContactQR(app)
+        revealConversationText(finalReply, in: app)
+        retainCleanListingCapture(app, named: "Signed private conversation light")
+        verifyProfilePreferences(app, reply: finalReply)
     }
 
     func testIncomingCallAlertsRemainOffInPersonalPreview() {
@@ -1072,6 +1092,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertEqual(ownLXMFAddress(in: app).label, ownAddress)
         XCTAssertTrue(web.staticTexts[reply].waitForExistence(timeout: 60), app.debugDescription)
         waitForNativeTheme("dark", in: app)
+        revealConversationText(reply, in: app)
         retainCleanListingCapture(app, named: "Signed private conversation dark after restart")
         tapSettledWebButton(settings, in: web, app: app)
         XCTAssertTrue(name.waitForExistence(timeout: 15))
@@ -1144,6 +1165,25 @@ final class ProbeUITests: XCTestCase {
     private func revealWebButton(_ button: XCUIElement, in web: XCUIElement) {
         for _ in 0..<8 where !button.isHittable { web.swipeUp() }
         XCTAssertTrue(button.waitForExistence(timeout: 10) && button.isHittable, XCUIApplication().debugDescription)
+    }
+
+    private func revealConversationText(_ text: String, in app: XCUIApplication) {
+        let web = app.webViews.firstMatch
+        let message = web.staticTexts[text].firstMatch
+        let composer = web.textViews.firstMatch
+        let sharing = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Share my location once")).firstMatch
+        XCTAssertTrue(message.waitForExistence(timeout: 30) && composer.exists && sharing.exists, app.debugDescription)
+        for _ in 0..<8 {
+            let top = sharing.frame.maxY + 12, bottom = composer.frame.minY - 12
+            let frame = message.frame
+            if message.isHittable && frame.height > 0 && frame.minY >= top && frame.maxY <= bottom { return }
+            XCTAssertGreaterThan(bottom - top, 80, app.debugDescription)
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            let start = origin.withOffset(CGVector(dx: composer.frame.midX, dy: bottom - 12))
+            let end = origin.withOffset(CGVector(dx: composer.frame.midX, dy: max(top + 20, bottom - 180)))
+            start.press(forDuration: 0.05, thenDragTo: end)
+        }
+        XCTFail("The actual signed reply must be visible before retaining a full-display capture")
     }
 
     private func retainCleanListingCapture(_ app: XCUIApplication, named name: String) {
