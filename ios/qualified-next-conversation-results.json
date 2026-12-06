@@ -11,5 +11,18 @@
       279047899,
       "b030314bcdd7a8407edb700c03775af6929b63f8c837c521a10db5e94316ff91"
     ]
+  },
+  "iPhoneLarge": {
+    "source": "c68d7df1175a13bafe74cdb82b498597f1a4aa47",
+    "run": 47613043897,
+    "job": 145966828423,
+    "family": "iPhone",
+    "native_cases": 399,
+    "ui_cases": 15,
+    "original": [
+      15974460421,
+      270489303,
+      "c8fb0da084f1854c44ae8164345c7c082d0828369370c7f6007576ef5266294b"
+    ]
   }
 }
