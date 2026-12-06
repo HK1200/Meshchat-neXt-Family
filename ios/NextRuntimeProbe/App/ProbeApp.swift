@@ -372,11 +372,6 @@ private struct ProbeScreen: View {
             set: { if !$0 { notificationRouteError = nil } }
         )) { Button("OK", role: .cancel) { notificationRouteError = nil } } message: { Text(notificationRouteError ?? "") }
         .task { await startSavedRuntimeIfNeeded() }
-        #if DEBUG
-        .task(id: url) {
-            if url != nil { await NextProfileBackupProbe.runIfRequested() }
-        }
-        #endif
     }
 
     @MainActor private func startSavedRuntimeIfNeeded() async {
@@ -393,6 +388,11 @@ private struct ProbeScreen: View {
     }
 
     private func watchConnection(at url: URL) async {
+        #if DEBUG
+        // Reuse the existing ready-runtime lifecycle task. Adding another
+        // generic task modifier to this large view overwhelms SwiftUI's checker.
+        await NextProfileBackupProbe.runIfRequested()
+        #endif
         guard let endpoint = URL(string: "/api/v1/preview/reticulum-connection", relativeTo: url) else { return }
         struct ConnectionStatus: Decodable {
             let connected: Bool
