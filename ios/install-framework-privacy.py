@@ -23,6 +23,33 @@ COVERED = {
 }
 PREFIX = "NSPrivacyAccessedAPICategory"
 
+# Xcode injects these into a build-for-testing host, not a shipping app.
+# Each exception must match the copy inside the active Apple simulator SDK.
+APPLE_TEST_SUPPORT = {
+    "Testing.framework": "Frameworks", "XCUIAutomation.framework": "Frameworks",
+    "XCTest.framework": "Frameworks", "XCUnit.framework": "PrivateFrameworks",
+    "XCTestSupport.framework": "PrivateFrameworks", "XCTestCore.framework": "PrivateFrameworks",
+    "XCTAutomationSupport.framework": "PrivateFrameworks",
+}
+
+
+def verified_apple_test_support(folder, info, app_info, environment):
+    if (environment.get("PLATFORM_NAME") != "iphonesimulator"
+            or environment.get("ENABLE_TESTABILITY") != "YES"
+            or app_info.get("CFBundleSupportedPlatforms") != ["iPhoneSimulator"]):
+        return False
+    platform = Path(environment.get("PLATFORM_DIR", ""))
+    if platform.name != "iPhoneSimulator.platform" or folder.name not in APPLE_TEST_SUPPORT:
+        return False
+    source = platform / "Developer/Library" / APPLE_TEST_SUPPORT[folder.name] / folder.name / "Info.plist"
+    try:
+        original = plistlib.loads(source.read_bytes())
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        return False
+    return all(isinstance(original.get(key), str) and original[key] and info.get(key) == original[key]
+               for key in ["CFBundleIdentifier", "CFBundleExecutable", "CFBundleVersion"])
+
+
 
 def declarations(data):
     rows = data.get("NSPrivacyAccessedAPITypes")
@@ -54,19 +81,26 @@ def sign_framework(folder):
         raise ValueError("Framework signature verification failed: " + folder.name)
 
 
-def prepare(app, *, check_only=False, inspect=undefined_symbols, signer=sign_framework):
+def prepare(app, *, check_only=False, inspect=undefined_symbols, signer=sign_framework, environment=None):
     app = Path(app).resolve()
     if not app.is_dir() or app.suffix != ".app":
         raise ValueError("Pass a generated application bundle")
     frameworks = app / "Frameworks"
     if not frameworks.is_dir() or frameworks.is_symlink():
         raise ValueError("Missing generated framework directory")
-    pending, report, seen = [], [], set()
+    environment = os.environ if environment is None else environment
+    pending, report, seen, test_support = [], [], set(), []
     # Finish the entire audit before modifying or re-signing any framework.
     for folder in sorted(frameworks.glob("*.framework")):
         if folder.is_symlink() or not folder.resolve().is_relative_to(app):
             raise ValueError("Do not modify a linked upstream framework")
         info = plistlib.loads((folder / "Info.plist").read_bytes())
+        if folder.name in APPLE_TEST_SUPPORT:
+            app_info = plistlib.loads((app / "Info.plist").read_bytes())
+            if not verified_apple_test_support(folder, info, app_info, environment):
+                raise ValueError("Apple test support must stay in a verified simulator test host")
+            test_support.append(folder.name)
+            continue
         name = info.get("CFBundleExecutable")
         if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+", name):
             raise ValueError("Invalid framework executable")
@@ -77,13 +111,13 @@ def prepare(app, *, check_only=False, inspect=undefined_symbols, signer=sign_fra
         used = {PREFIX + category for category, values in COVERED.items() if values & symbols}
         if folder.name not in POLICIES:
             if used:
-                raise ValueError("Review newly covered native APIs: " + folder.name)
+                raise ValueError("Review newly covered native APIs: " + folder.name + ": " + ", ".join(sorted(used)))
             continue
         seen.add(folder.name)
         raw = (HERE / "framework-privacy" / POLICIES[folder.name]).read_bytes()
         expected = declarations(plistlib.loads(raw))
         if used != set(expected):
-            raise ValueError("Review changed native API imports: " + folder.name)
+            raise ValueError("Review changed native API imports: " + folder.name + ": " + ", ".join(sorted(used)))
         target = folder / "PrivacyInfo.xcprivacy"
         exists = target.exists()
         if exists:
@@ -104,7 +138,7 @@ def prepare(app, *, check_only=False, inspect=undefined_symbols, signer=sign_fra
         with target.open("xb") as stream:
             stream.write(raw)
         signer(folder)
-    return dict(ok=True,scope="reviewed required-reason C imports in packaged runtime frameworks",frameworks=report,manifests_added=len(pending),framework_signatures_refreshed=len(pending),upstream_notices_or_library_code_changed=False,Apple_enrollment=False,check_only=check_only)
+    return dict(ok=True,scope="reviewed required-reason C imports in packaged runtime frameworks",frameworks=report,manifests_added=len(pending),framework_signatures_refreshed=len(pending),upstream_notices_or_library_code_changed=False,Apple_simulator_test_support_untouched=test_support,Apple_enrollment=False,check_only=check_only)
 
 
 if __name__ == "__main__":

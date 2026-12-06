@@ -28,3 +28,9 @@ upstream metadata byte-for-byte, and refreshes only affected framework seals.
 An unexpected covered import or conflicting upstream manifest stops the build
 for review. This bounded C-symbol check is not a complete Objective-C/Swift API
 or App Privacy-label audit. No Apple account or enrollment is used.
+
+Xcode's seven named test-support frameworks are treated separately only when
+building a testable iPhone simulator app. Their identifiers, executables and
+versions must match the active Xcode simulator SDK copy. They are never modified
+or signed by this helper, and their presence is rejected in production/device
+packages. Unknown non-Apple libraries still stop the build for review.

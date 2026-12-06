@@ -77,6 +77,18 @@ def check():
         assert installed["manifests_added"] == installed["framework_signatures_refreshed"] == 4
         verified = m.prepare(app, check_only=True)
         assert verified["ok"] and verified["manifests_added"] == 0
+        # Verify the real installed SDK identities without copying, modifying
+        # or signing Apple's test-support frameworks or running an app.
+        platform = Path(subprocess.check_output(["xcrun", "--sdk", "iphonesimulator", "--show-sdk-platform-path"], text=True).strip())
+        context = dict(PLATFORM_NAME="iphonesimulator", ENABLE_TESTABILITY="YES", PLATFORM_DIR=str(platform))
+        apple_sources = []
+        for name, library in m.APPLE_TEST_SUPPORT.items():
+            source = platform / "Developer/Library" / library / name
+            info = plistlib.loads((source / "Info.plist").read_bytes())
+            app_info = dict(CFBundleSupportedPlatforms=["iPhoneSimulator"])
+            assert m.verified_apple_test_support(source, info, app_info, context)
+            assert not m.verified_apple_test_support(source, info, dict(CFBundleSupportedPlatforms=["iPhoneOS"]), context)
+            apple_sources.append(dict(framework=name,bundle_identifier=info["CFBundleIdentifier"],version=info["CFBundleVersion"],SDK_source_read_only=True))
         after = hashes(app)
         allowed = set()
         for name in m.POLICIES:
@@ -85,7 +97,7 @@ def check():
             allowed |= {"Frameworks/" + name + "/" + suffix for suffix in [executable, "PrivacyInfo.xcprivacy", "_CodeSignature/CodeResources"]}
         changes = {name for name in before.keys() | after.keys() if before.get(name) != after.get(name)}
         assert changes <= allowed and len(changes) >= 8
-        report = dict(ok=True,original_source=SOURCE,original_run=RUN,original_run_conclusion=run["conclusion"],original_passed_job=JOB,original_artifact=ARTIFACT,original_artifact_sha256=ZIP_SHA,unsigned_IPA_sha256=IPA_SHA,missing_declarations_reproduced_before=True,read_only_check_changed_nothing=True,installed=installed,verified=verified,only_reviewed_metadata_and_Apple_signature_paths_changed=True,all_other_bundle_files_byte_identical=True,changed_paths=sorted(changes),application_executed=False,physical_device_used=False,owner_data_or_Apple_credentials_used=False,Apple_enrollment=False,release_qualified=False)
+        report = dict(ok=True,original_source=SOURCE,original_run=RUN,original_run_conclusion=run["conclusion"],original_passed_job=JOB,original_artifact=ARTIFACT,original_artifact_sha256=ZIP_SHA,unsigned_IPA_sha256=IPA_SHA,missing_declarations_reproduced_before=True,read_only_check_changed_nothing=True,installed=installed,verified=verified,verified_read_only_Apple_test_support_sources=apple_sources,only_reviewed_metadata_and_Apple_signature_paths_changed=True,all_other_bundle_files_byte_identical=True,changed_paths=sorted(changes),application_executed=False,physical_device_used=False,owner_data_or_Apple_credentials_used=False,Apple_enrollment=False,release_qualified=False)
         (output / "proof.json").write_text(json.dumps(report,indent=2) + "\n")
         print(json.dumps(report,indent=2))
 

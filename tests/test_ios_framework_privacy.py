@@ -132,3 +132,57 @@ def test_missing_reviewed_framework_stops_before_mutation(package):
     with pytest.raises(ValueError, match="framework is missing"):
         m.prepare(app, inspect=inspect(imports))
     assert state(app) == before
+
+
+
+def apple_test_support(package, tmp_path):
+    app, imports = package
+    folder = app / "Frameworks/Testing.framework"
+    folder.mkdir()
+    info = dict(CFBundleIdentifier="com.apple.dt.Testing", CFBundleExecutable="Testing", CFBundleVersion="fixture")
+    raw = plistlib.dumps(info)
+    (folder / "Info.plist").write_bytes(raw)
+    (folder / "Testing").write_bytes(b"Apple test-support fixture; not a shipped runtime")
+    (app / "Info.plist").write_bytes(plistlib.dumps(dict(CFBundleSupportedPlatforms=["iPhoneSimulator"])))
+    platform = tmp_path / "Xcode/iPhoneSimulator.platform"
+    sdk = platform / "Developer/Library/Frameworks/Testing.framework"
+    sdk.mkdir(parents=True)
+    (sdk / "Info.plist").write_bytes(raw)
+    environment = dict(PLATFORM_NAME="iphonesimulator", ENABLE_TESTABILITY="YES", PLATFORM_DIR=str(platform))
+    imports[folder.name] = {"_stat"}
+    return folder, sdk, environment
+
+
+def test_matching_apple_simulator_test_support_is_untouched(package, tmp_path):
+    app, imports = package
+    folder, sdk, environment = apple_test_support(package, tmp_path)
+    test_before = {p.name: p.read_bytes() for p in folder.iterdir()}
+    sdk_before = (sdk / "Info.plist").read_bytes()
+    signed = []
+    report = m.prepare(app, inspect=inspect(imports), signer=lambda p: signed.append(p.name), environment=environment)
+    assert report["Apple_simulator_test_support_untouched"] == ["Testing.framework"]
+    assert set(signed) == set(m.POLICIES) and "Testing.framework" not in signed
+    assert {p.name: p.read_bytes() for p in folder.iterdir()} == test_before
+    assert (sdk / "Info.plist").read_bytes() == sdk_before
+
+
+@pytest.mark.parametrize("problem", ["device-platform", "device-app", "release", "wrong-sdk-identity", "missing-sdk-copy"])
+def test_apple_test_support_exception_cannot_hide_a_shipping_or_unverified_framework(package, tmp_path, problem):
+    app, imports = package
+    folder, sdk, environment = apple_test_support(package, tmp_path)
+    if problem == "device-platform":
+        environment["PLATFORM_NAME"] = "iphoneos"
+    elif problem == "device-app":
+        (app / "Info.plist").write_bytes(plistlib.dumps(dict(CFBundleSupportedPlatforms=["iPhoneOS"])))
+    elif problem == "release":
+        environment["ENABLE_TESTABILITY"] = "NO"
+    elif problem == "wrong-sdk-identity":
+        value = plistlib.loads((folder / "Info.plist").read_bytes())
+        value["CFBundleIdentifier"] = "example.unreviewed"
+        (folder / "Info.plist").write_bytes(plistlib.dumps(value))
+    else:
+        (sdk / "Info.plist").unlink()
+    before = state(app)
+    with pytest.raises(ValueError, match="verified simulator"):
+        m.prepare(app, inspect=inspect(imports), environment=environment)
+    assert state(app) == before
