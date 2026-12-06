@@ -24,5 +24,18 @@
       270489303,
       "c8fb0da084f1854c44ae8164345c7c082d0828369370c7f6007576ef5266294b"
     ]
+  },
+  "iPad": {
+    "source": "9c162b5ee45bb2cc1e3bb3c2cabf477158a29fee",
+    "run": 47614322508,
+    "job": 145970882080,
+    "family": "iPad",
+    "native_cases": 399,
+    "ui_cases": 15,
+    "original": [
+      15974937398,
+      882532904,
+      "0d23396b404a8eeb759dfa310fcd0c10c411ab20256c2628420d70489e9aba8a"
+    ]
   }
 }
