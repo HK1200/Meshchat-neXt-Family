@@ -11,7 +11,7 @@ closed Alpha tests; the iPhone/iPad builds remain development installs.
 | --- | --- | --- |
 | neXt Android, Windows, macOS and Linux | 0.1.44; Android code 49 | Published; all public updater selections verified |
 | Family Android | 0.6.34; code 48 | Published; regular and legacy feeds verified |
-| neXt iPhone/iPad development app | 610.1 / 0.1.44 | Separately installed preview; not an App Store release |
+| neXt iPhone/iPad development app | 619.1 / 0.1.44 | Separately installed preview; not an App Store release |
 | Family iPhone/iPad development app | 588.1 / 0.6.34 | Installed over the separate test app; saved data preserved |
 
 ### Android and desktop evidence
@@ -63,34 +63,55 @@ regular stable feed, production metadata, frozen preview feed and exact
 
 ### iPhone and iPad evidence
 
-The separately installed iPad preview is **610.1 / 0.1.44**, source
-`f3c4484630fb50fc090e28b91dc356ebb9438d57`. Two real export failures have
-been repaired: an alternate Foundation directory spelling was rejected while
-building the manifest, and the screen accepted passwords outside AppleArchive's
-supported encoded length. Descriptor-rooted traversal fixes the path issue
-without following symlinks. The screen and worker now share the 20–256 UTF-8-byte
-password rule, explain unsupported input before copying the profile, and leave
-the password and archive format unchanged.
+The separately installed iPad preview is **619.1 / 0.1.44**, source
+`cf6bd6e40b4e003967c6040e49ed000dfeb0aab7`. The backup fixes handle an alternate
+Foundation directory spelling, reject passwords outside AppleArchive's supported
+encoded length before copying the profile, and end keyboard editing before file
+actions. Descriptor-rooted traversal does not follow symlinks. The screen and
+worker share the 20–256 UTF-8-byte password rule without changing the password or
+archive format. A visible Done typing button clears both SwiftUI focus and UIKit
+editing.
 
 Native SDK round trips in
 [47622653999](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47622653999)
 verified the password boundaries. All **86 native backup cases on each
-simulator** passed on the installed source in
+simulator** passed on the underlying password-fix source `f3c4484` in
 [47622958668](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47622958668),
 with original pass records and component hashes independently verified. The
 preceding path-only fix passed all 80 cases on each simulator; it is historical
 evidence, not a substitute for the expanded password checks.
 
-The same-key **607.1 → 610.1** iPad upgrade preserved all **4,574 saved files**
-byte-identically before launch. Five supported password shapes completed
-on-device encryption, both out-of-range cases were rejected clearly, and a
-complete disposable encrypted profile export succeeded. The app then removed
-the export without fetching its contents or restoring anything. All thirteen
-messages, two contacts, identity, maps and native/web preferences remained
-intact. Both Family apps' checked state, identities and preferences stayed
-byte-identical. No owner password was requested, recorded or uploaded.
+The same-key **610.1 → 619.1** iPad upgrade preserved all **9,309 saved files**
+byte-identically before launch, including Documents and retained recovery setups.
+Five supported password shapes completed on-device encryption, both out-of-range
+cases were rejected clearly, and a complete disposable encrypted profile export
+succeeded. The app removed its new export without fetching its contents or
+restoring anything. All thirteen messages, two contacts, identity, maps and
+native/web preferences remained intact after both export and final normal
+startup. Both Family apps' checked state, identities and preferences stayed
+byte-identical. Only the expected automatic announce timestamp advanced. No owner
+password was requested, recorded or uploaded.
 
-The fresh [complete run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47630394420)
+The actual WebKit conversation and composer rendered readably. A second launch
+without diagnostic or inspection flags produced fresh completed render records
+with 42 visible controls after the old process stopped; its authenticated backend
+was healthy. The owner-data capture remains private and is not a store image.
+The earlier **607.1 → 610.1** upgrade's 4,574-file proof remains retained as
+historical evidence. No owner profile has been restored as a test.
+
+The current backup keyboard repair, source
+`cf6bd6e40b4e003967c6040e49ed000dfeb0aab7`, passed all **425 cases on each
+of three displays**: compact iPhone, large iPhone and iPad. The complete
+[phone/iPad and three-archive run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47639022825)
+and [large-phone run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47639025534)
+both finished successfully. Every original artifact digest, all 410 native and
+fifteen UI case records per display, and each complete UI plan were independently
+verified against the exact compiled source. Done typing must actually close the
+keyboard; the real Files save, import, decryption and cold restore pass on all
+three. The fix clears SwiftUI focus and UIKit editing, with a visible navigation
+control as well as the keyboard accessory. No UI assertion was removed.
+
+The preceding [complete run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47630394420)
 on source `00f5bf2405577c1b09fbae9fea37dd60b9e43364` passed all **425 cases on
 each simulator**: 410 native checks and all fifteen UI journeys. The real Files
 save/import/decryption/cold-restore flow passed on both devices. Both original
@@ -103,13 +124,14 @@ Physical Files/share gestures remain a separate gate; no owner profile has been
 restored during these checks. The developer-only backup diagnostic hook is
 excluded from production executables.
 
-The retained iPhone, large-iPhone and iPad full-suite runs on earlier follow-up
-sources each passed all 414 checks, including real Files save/import/cold restore,
-signed messaging, SIP wire signaling and location Stop controls. Original
-three-scene captures were exported without edits for both iPhone display sizes.
-Their QR screens are clear; the synthetic chat-photo scene still needs refinement
-before final marketing selection. Earlier failed picker/SIP attempts remain
-retained and are not retroactively counted as successes.
+All nine current light-chat, dark-chat and contact-QR originals were exported
+without rebuilding the app or editing the images. Exact hashes and native
+1206×2622, 1320×2868 and 2064×2752 dimensions verified. All nine were visually
+reviewed for readable text, complete composers and unobstructed QR codes. Eight
+are listing candidates. The iPad dark capture shows the saved conversation with
+“No path” immediately after restart; retain it as recovery evidence rather than
+a primary connected-chat image. Earlier 414-case results, failed attempts and
+older scenes remain retained; they do not replace this current qualification.
 
 The earlier fully qualified 600.1 baseline is source
 `816e51366a33ddb1fe85fbfb9de5a800e6ecbf82`.

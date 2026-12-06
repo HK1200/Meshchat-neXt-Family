@@ -18,34 +18,55 @@ run is private screen-off ADB-reverse scope,
 not eight-hour radio or physical handover qualification. Earlier eight-hour
 reports do not qualify a replacement package.
 
-The separately installed iPad preview is **610.1 / 0.1.44**, source
-`f3c4484630fb50fc090e28b91dc356ebb9438d57`. Two real export failures have
-been repaired: an alternate Foundation directory spelling was rejected while
-building the manifest, and the screen accepted passwords outside AppleArchive's
-supported encoded length. Descriptor-rooted traversal fixes the path issue
-without following symlinks. The screen and worker now share the 20–256 UTF-8-byte
-password rule, explain unsupported input before copying the profile, and leave
-the password and archive format unchanged.
+The separately installed iPad preview is **619.1 / 0.1.44**, source
+`cf6bd6e40b4e003967c6040e49ed000dfeb0aab7`. The backup fixes handle an alternate
+Foundation directory spelling, reject passwords outside AppleArchive's supported
+encoded length before copying the profile, and end keyboard editing before file
+actions. Descriptor-rooted traversal does not follow symlinks. The screen and
+worker share the 20–256 UTF-8-byte password rule without changing the password or
+archive format. A visible Done typing button clears both SwiftUI focus and UIKit
+editing.
 
 Native SDK round trips in
 [47622653999](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47622653999)
 verified the password boundaries. All **86 native backup cases on each
-simulator** passed on the installed source in
+simulator** passed on the underlying password-fix source `f3c4484` in
 [47622958668](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47622958668),
 with original pass records and component hashes independently verified. The
 preceding path-only fix passed all 80 cases on each simulator; it is historical
 evidence, not a substitute for the expanded password checks.
 
-The same-key **607.1 → 610.1** iPad upgrade preserved all **4,574 saved files**
-byte-identically before launch. Five supported password shapes completed
-on-device encryption, both out-of-range cases were rejected clearly, and a
-complete disposable encrypted profile export succeeded. The app then removed
-the export without fetching its contents or restoring anything. All thirteen
-messages, two contacts, identity, maps and native/web preferences remained
-intact. Both Family apps' checked state, identities and preferences stayed
-byte-identical. No owner password was requested, recorded or uploaded.
+The same-key **610.1 → 619.1** iPad upgrade preserved all **9,309 saved files**
+byte-identically before launch, including Documents and retained recovery setups.
+Five supported password shapes completed on-device encryption, both out-of-range
+cases were rejected clearly, and a complete disposable encrypted profile export
+succeeded. The app removed its new export without fetching its contents or
+restoring anything. All thirteen messages, two contacts, identity, maps and
+native/web preferences remained intact after both export and final normal
+startup. Both Family apps' checked state, identities and preferences stayed
+byte-identical. Only the expected automatic announce timestamp advanced. No owner
+password was requested, recorded or uploaded.
 
-The fresh [complete run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47630394420)
+The actual WebKit conversation and composer rendered readably. A second launch
+without diagnostic or inspection flags produced fresh completed render records
+with 42 visible controls after the old process stopped; its authenticated backend
+was healthy. The owner-data capture remains private and is not a store image.
+The earlier **607.1 → 610.1** upgrade's 4,574-file proof remains retained as
+historical evidence. No owner profile has been restored as a test.
+
+The current backup keyboard repair, source
+`cf6bd6e40b4e003967c6040e49ed000dfeb0aab7`, passed all **425 cases on each
+of three displays**: compact iPhone, large iPhone and iPad. The complete
+[phone/iPad and three-archive run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47639022825)
+and [large-phone run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47639025534)
+both finished successfully. Every original artifact digest, all 410 native and
+fifteen UI case records per display, and each complete UI plan were independently
+verified against the exact compiled source. Done typing must actually close the
+keyboard; the real Files save, import, decryption and cold restore pass on all
+three. The fix clears SwiftUI focus and UIKit editing, with a visible navigation
+control as well as the keyboard accessory. No UI assertion was removed.
+
+The preceding [complete run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47630394420)
 on source `00f5bf2405577c1b09fbae9fea37dd60b9e43364` passed all **425 cases on
 each simulator**: 410 native checks and all fifteen UI journeys. The real Files
 save/import/decryption/cold-restore flow passed on both devices. Both original
@@ -719,7 +740,7 @@ and the installed-build baseline above state the current qualification level.
 | RNSh remote terminals             | The released controls use standard encrypted RNSh with the app identity and interfaces. On November 27, the actual iPad backend authenticated to the standard private listener, exchanged 622 bytes of ordered Unicode across packets, resized, received the reported exit status, stopped a second session and preserved stopped history after process restart without replaying commands. Temporary sessions and peer settings were restored. Local subprocesses and command listeners are unavailable on iOS; the page explains this | Physical native-page interaction and fully suspended sessions remain unqualified. The unmodified upstream listener reported exit 0 for a worker asked to exit 7; the client preserves the status actually received                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Reticulum diagnostics             | Local RNStatus, RNPath tables/rates, interface statistics and saved interface metadata are wired to the actual desktop handlers. Conversation path snapshots and explicit path request/drop controls use the released HTTP contracts. Fifty-three tests against the checksum-pinned iOS backend verify filtering, bounds, blocked requests, read-only GETs, cancellation, truthful radio battery state and the conversation header’s explicit path request/drop/wait actions                                                            | Both simulators passed all 98 native/UI checks. Actual iPad build 358.1 passed read-only status/path/interface checks, local zero-hop lookup and rejection of five invalid or transmitting GETs. Development source now also returns read-only route traces with unknown intermediate hops explicitly labelled; it does not broadcast when the page refreshes. Development source also connects RNProbe to standard bounded encrypted packets and receipt proofs, with Stop cancellation and contact-block checks; two private loopback probes passed real standard-RNS delivery proofs. The local transport-blackhole snapshot now uses the standard Reticulum getter through the released read-only endpoint; the diagnostics suite passed 54 private HTTP checks, including this snapshot without transmissions, list fetching or settings changes. Remote management is now integrated and has passed standard-server, authenticated rejection and native identity-store checks. Physical remote-query UI and any remaining tool services still need qualification; bundled menus alone do not qualify them |
 | Offline mailbox and push          | Optional native relay-address editor and periodic receiving while running are integrated. Real encrypted relay tests prove failed writes retain messages and recovery saves once. Explicitly opted-in manual/Automatic outbound propagation now passes a real offline-recipient/file test; relay acceptance is shown as Sent                                                                                                                                                                                                            | Both complete simulator suites passed the native mailbox and recipient-route editors. Repeat actual-device outbound propagation, inbox recovery and signed-hint delivery after network changes. Native receiving-side enrollment, token rotation, explicit sender approvals and alert-tap components passed in both current 402-case simulator suites, including the actual recipient-route editor. Physical enrollment and alert-tap retrieval still need verification. Personal-signed previews leave Apple enrollment disabled. Real suspended APNs delivery needs Apple signing entitlements, a deployed provider and device tests                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Recovery and distribution | Password-encrypted full-profile snapshots, reviewed Files import/export, retained originals and cold restoration are integrated. Both source `00f5bf2` simulator suites passed all 425 cases, including the real Files save/import/decryption/cold-restore journey; original artifacts and all case records verified. The keyboard follow-up `cf6bd6e` is undergoing fresh qualification. The physical same-key upgrade preserved all owner data. | Physical Files/share-sheet/restore gestures, production signing, TestFlight and store listing/review remain. On-device encryption passed without downloading the archive contents. No owner profile has been restored as a test |
+| Recovery and distribution | Password-encrypted full-profile snapshots, reviewed Files import/export, retained originals and cold restoration are integrated. Both source `00f5bf2` simulator suites passed all 425 cases, including the real Files save/import/decryption/cold-restore journey; original artifacts and all case records verified. The keyboard follow-up `cf6bd6e` also passed all 425 cases on compact iPhone, large iPhone and iPad; all original case records verified. The physical same-key upgrade preserved all owner data. | Physical Files/share-sheet/restore gestures, production signing, TestFlight and store listing/review remain. On-device encryption passed without downloading the archive contents. No owner profile has been restored as a test |
 
 ## Native location follow-up under qualification
 
