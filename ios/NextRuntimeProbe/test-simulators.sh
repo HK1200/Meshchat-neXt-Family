@@ -77,10 +77,16 @@ cp "$family_ios/FamilyLive/FamilyBluetooth.swift" "$family_ios/FamilyLive/Family
 ln -s "$family_ios/RuntimeBuild/Python.xcframework" Python.xcframework
 ln -s "$family_ios" VoiceBuild
 mkdir staged
-curl --fail --silent --show-error --location --retry 3 \
-    https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.38/meshchatnext-frontend.zip \
-    --output frontend.zip
-printf '%s\n' 'ee24f7647972db25a26ee2c15f53b518abd6341ce7f36ee182424bbd708b6850  frontend.zip' \
+if [[ -n "${NEXT_IOS_CANDIDATE_INPUTS_DIR:-}" ]]; then
+    python3 "$probe/verify-candidate-inputs.py" "$NEXT_IOS_CANDIDATE_INPUTS_DIR" \
+        --proof-output "$family_ios/RuntimeBuild/NextCandidateInputProof.json"
+    cp "$NEXT_IOS_CANDIDATE_INPUTS_DIR/meshchatnext-frontend.zip" frontend.zip
+else
+    curl --fail --silent --show-error --location --retry 3 \
+        https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.44/meshchatnext-frontend.zip \
+        --output frontend.zip
+fi
+printf '%s\n' '3c1c395eda881ae9a50f0353854efd518e89a3a6ecab66a54b4390e5cfc798f8  frontend.zip' \
     | shasum -a 256 -c -
 unzip -q frontend.zip -d staged/frontend
 python3 "$probe/sip_frontend.py" staged/frontend
@@ -94,9 +100,13 @@ python3 "$probe/network_frontend.py" staged/frontend
 node --test "$probe/test-native-archive-export.mjs"
 python3 "$probe/nomad_frontend.py" staged/frontend
 python3 "$probe/nomad_accessibility.py" staged/frontend
-curl --fail --silent --show-error --location --retry 3 \
-    https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.38/meshchat_next-0.1.38-py3-none-any.whl \
-    --output next-backend.whl
+if [[ -n "${NEXT_IOS_CANDIDATE_INPUTS_DIR:-}" ]]; then
+    cp "$NEXT_IOS_CANDIDATE_INPUTS_DIR/meshchat_next-0.1.44-py3-none-any.whl" next-backend.whl
+else
+    curl --fail --silent --show-error --location --retry 3 \
+        https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.44/meshchat_next-0.1.44-py3-none-any.whl \
+        --output next-backend.whl
+fi
 python3 "$probe/stage-backend.py" next-backend.whl staged "$family_ios"
 python3 -m venv wheels-env
 wheels-env/bin/python -m pip install --disable-pip-version-check --target staged \
@@ -120,7 +130,7 @@ cp "$probe/map_runtime.py" staged/map_runtime.py
 cp "$probe/relay_runtime.py" staged/relay_runtime.py
 cp "$probe/outbound_mailbox.py" staged/outbound_mailbox.py
 cp "$probe/durable_outbox.py" staged/durable_outbox.py
-cp "$probe/page_host.py" "$probe/nomad_store.py" "$probe/nomad_runtime.py" "$probe/nomad_policy.py" "$probe/nomad_frame.py" staged/
+cp "$probe/page_host.py" "$probe/nomad_store.py" "$probe/nomad_crawler.py" "$probe/nomad_runtime.py" "$probe/nomad_policy.py" "$probe/nomad_frame.py" staged/
 cp "$probe/push_receiving.py" staged/push_receiving.py
 cp "$probe/telemetry_runtime.py" staged/telemetry_runtime.py
 cp "$probe/conversation_organization.py" staged/conversation_organization.py

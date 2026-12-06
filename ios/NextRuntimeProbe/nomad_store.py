@@ -47,7 +47,7 @@ class NomadStore:
             raise ValueError('Enter a page path beginning with /')
         return value
 
-    def archive_page(self, address, path, content):
+    def archive_page(self, address, path, content, *, preserve_existing=False):
         address, path = self.address(address), self.page_path(path)
         if not isinstance(content, str):
             raise ValueError('A page must contain text')
@@ -56,6 +56,13 @@ class NomadStore:
             raise ValueError('This page exceeds the archive size limit')
         digest = hashlib.sha256(address.encode() + b'\0' + path.encode() + b'\0' + encoded).hexdigest()
         with self.lock, self.db:
+            if preserve_existing:
+                existing = self.db.execute('SELECT * FROM pages WHERE hash=?', (digest,)).fetchone()
+                if existing is not None: return dict(existing)
+                count, size = self.db.execute('SELECT count(*),COALESCE(sum(size),0) FROM pages').fetchone()
+                versions = self.db.execute('SELECT count(*) FROM pages WHERE destination_hash=? AND page_path=?', (address,path)).fetchone()[0]
+                if count >= self.max_archives or size + len(encoded) > self.max_archive_bytes or versions >= self.max_versions:
+                    return None
             self.db.execute('''INSERT OR IGNORE INTO pages
                 (hash,destination_hash,page_path,content,created_at,size) VALUES (?,?,?,?,?,?)''',
                 (digest, address, path, content, datetime.now(timezone.utc).isoformat(), len(encoded)))
@@ -68,6 +75,13 @@ class NomadStore:
                 self.db.execute('DELETE FROM pages WHERE id=(SELECT min(id) FROM pages)')
             row = self.db.execute('SELECT * FROM pages WHERE hash=?', (digest,)).fetchone()
             return dict(row) if row else None
+
+    def automatic_archive_has_space(self, address, path):
+        address, path = self.address(address), self.page_path(path)
+        with self.lock:
+            count, size = self.db.execute('SELECT count(*),COALESCE(sum(size),0) FROM pages').fetchone()
+            versions = self.db.execute('SELECT count(*) FROM pages WHERE destination_hash=? AND page_path=?', (address,path)).fetchone()[0]
+            return count < self.max_archives and size < self.max_archive_bytes and versions < self.max_versions
 
     def get_archived_page_versions(self, address, path):
         address, path = self.address(address), self.page_path(path)

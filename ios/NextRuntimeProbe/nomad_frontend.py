@@ -3,8 +3,8 @@
 import hashlib
 from pathlib import Path
 
-CHUNK = 'assets/ArchivesPage-BfoOGel6.js'
-SHA256 = 'aca85ed09a7620b0cceac49f983f3953d07f9b52fc6b8133c3817ba126d36665'
+CHUNK = 'assets/ArchivesPage--B-e_D_b.js'
+SHA256 = '5edb3e3c183f9beafaf31149bb673f246bc0629bf4f1e53f25bbf0ebec6521d1'
 BEFORE = 'const t=await function(...e){return window.api.get(p("/nomadnet/archives/export"),...e)}({params:e,responseType:"blob"}),i=(new Date).toISOString().slice(0,19).replace(/[:T]/g,"-");await c.downloadFromApiResponse(t,`meshchatnext-archives-${i}.zip`)'
 AFTER = 'await __nextExportArchives(e)'
 

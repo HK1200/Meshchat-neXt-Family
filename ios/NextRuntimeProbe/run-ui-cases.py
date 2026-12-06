@@ -54,6 +54,11 @@ def run_cases(source, test_run, destination, prefix, *, run=subprocess.run,
               read=subprocess.check_output, capture=capture_failed_app,
               watcher_factory=threading.Timer, sample_inflight=False):
     names = case_names(source)
+    # Exercise the complete Files import/restore journey first. A broken
+    # provider must stop qualification before unrelated UI journeys run.
+    backup = 'testPrivateBackupControlsRequireAPasswordAndLeaveIdentityUnchanged'
+    if backup in names:
+        names = [backup] + [name for name in names if name != backup]
     plan = {'source_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
             'cases': names, 'verified': [], 'inflight_samples_enabled': sample_inflight}
     plan_path = Path(str(prefix) + '-plan.json')

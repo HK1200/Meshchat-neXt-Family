@@ -1,5 +1,145 @@
 # Public-launch readiness
 
+## Current status — December 6, 2026 (UTC)
+
+Public GitHub releases are now **neXt 0.1.44** and **Family 0.6.34**. The
+unchanged signed candidates and updater feeds are published and their real
+public downloads verified. Google Play updates require a separate review; the
+iPhone/iPad builds remain development installs.
+
+| Product | Prepared version | Publication status |
+| --- | --- | --- |
+| neXt Android, Windows, macOS and Linux | 0.1.44; Android code 49 | Published; all public updater selections verified |
+| Family Android | 0.6.34; code 48 | Published; regular and legacy feeds verified |
+| neXt iPhone/iPad development app | 600.1 / 0.1.44 | Separately installed preview; not an App Store release |
+| Family iPhone/iPad development app | 588.1 / 0.6.34 | Installed over the separate test app; saved data preserved |
+
+### Android and desktop evidence
+
+The neXt candidate is immutable source
+`e009accb38bd4308fac27d4927a4b3d9d5a09cff`. All desktop platforms share
+0.1.44. Both Android editions retain the existing signing key, and the updater
+manifests retain the existing trusted signing identity.
+
+- DOMPurify **3.5.0**, Vue I18n **11.4.25**, packaged source and native libraries,
+  all 25 original packages and 22 provenance subjects verified.
+- The **exact signed Play APK** completed eight real hours on the 9: all **97
+  bidirectional private Relay Chat rounds**, every expected Android notification
+  record and four automatic saved-password rejoins after server restarts passed.
+  Original settings, identity, contacts, messages and interfaces were restored.
+  This covers screen-off private traffic over ADB reverse; it does not qualify
+  eight hours of radio operation or physical network handover.
+- Startup plus two real hourly messaging/voice announces passed on an isolated
+  Android 16 emulator without manual announces or clock edits. A separate
+  three-minute forced-deep-idle trial retained the process without a battery
+  exemption, then delivered messages and a notification after waking. It does
+  not establish incoming internet delivery during deep idle.
+- Populated GitHub → Play → GitHub upgrades preserved settings, identity,
+  contacts, history, attachments and Android UID. Fresh interface, notification
+  opening and Android 16 service-recovery checks passed. The exact signed Play
+  APK also passed three final visible cold starts on the 9. Tapping the actual
+  Android notification opened the correct private room and message. Original
+  data, all interfaces and regular Family were preserved after cleanup.
+- Windows, macOS ARM/Intel and Ubuntu 26.04 runtime and visual checks passed.
+  Ubuntu AppImage qualification uses the documented scoped setup with Chromium
+  sandboxing enabled. Windows lacks Authenticode; macOS lacks Developer ID
+  signing/notarization. These limitations remain in the installation guides.
+- CI, Security, Scorecard, Android/native builds and exact-source mutation checks
+  passed. Mutation floors remain unchanged: backend 59.84%, frontend 52%.
+  Both private and real public updater checks selected eight platform/architecture
+  combinations and downloaded, verified and staged ten unique payloads. Public
+  transport checks used unchanged updater code and disposable profiles; they
+  did not launch installers over owner apps.
+
+Family candidate source is
+`f153f987ba41d8875095b63c13935a4f0d6f6ea2`. Its same-key Android packages,
+packaged runtime and populated cross-edition upgrades passed. All existing
+settings, contacts, messages, Reticulum identity, SIP credentials and boot
+choices were preserved. GitHub builds retain guardian-approved rooms and Relay
+Chat; store builds continue to exclude them. The old preview transfer feed
+remains frozen at its original migration release. The real Java URL generator,
+regular stable feed, production metadata, frozen preview feed and exact
+81,083,410-byte signed APK download all verified.
+
+### iPhone and iPad evidence
+
+Current neXt source is `816e51366a33ddb1fe85fbfb9de5a800e6ecbf82`.
+[Fresh Xcode qualification](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47579040133)
+passed **414 actual cases on each simulator**: 399 native checks and all fifteen
+interface journeys, with no skips, omissions, failures or reused results.
+The real encrypted Files save/import/decryption/cold-restore journey passed.
+All three original archives and their reconstructed runtime/native payloads
+verified; all 1,168 host tests passed with seven platform skips and six subtests.
+
+The same-key iPad upgrade preserved all thirteen messages, two contacts, saved
+settings, identity and non-cache files. Live announce and network-cache changes
+were reconciled explicitly. Fresh WebKit captures showed the conversation and
+readable composer; complete native-screen capture remains separately
+unqualified. Compiled offline-map rendering passed 104 tile requests and exact
+selected-map preservation after container relocation. Actual Add Hub, Join and
+Send controls completed twelve private room round trips across eleven socket
+outages, including thirty seconds offline, without manual rejoining or duplicates.
+
+The current build passed a **two-hour actual background return**. All three
+fresh WebKit captures showed the saved conversation and readable composer; all
+original settings, identity, contacts and messages were preserved. This does
+not qualify incoming traffic while fully suspended.
+
+The actual composer and Send button completed a signed text round trip with a
+16,384-byte file and a valid PNG. Both replies reopened with exact attachment
+bytes and readable previews. The fixture selected synthetic files through the
+real HTML file input; it did not operate the native Photos or Files picker.
+Original messages, attachments, contacts, peers and preferences were restored.
+
+Both directions of a private Reticulum call passed ten measured native audio
+intervals, covering the four selectable profiles, remote profile changes and
+remote hangup. Capture, receive and playback flowed, with no dropped playback
+bytes in those intervals. This exercised the authenticated call API and native
+audio bridge; it does not establish subjective speech quality, a locked-screen
+call alert or the visible call controls. Real camera/Photos/Files picker,
+speech-quality, headset, interruption, physical iPhone, radio and locked-screen
+network tests remain separate gates.
+
+Family's unchanged iOS runtime passed 99 live and one preview case on each
+simulator. Exact final-tag device **588.1** and unsigned App Store **589.1**
+archives verified all 35 first-party modules and 90 framework seals. Six actual
+final-tag listing captures passed visual review at three display sizes.
+The same-key upgrade installed **588.1** over Family Mailbox Test **541.1**.
+All sixteen saved files were byte-identical before first launch, including its
+identity, seven contacts, thirty-one messages, connection profiles and native
+preferences. The complete support folder and Documents were backed up first.
+Regular Family **47.6** and neXt **600.1** retained their original state,
+identity and preferences. The upgraded test process stayed running and every saved state field remained
+unchanged. Apple's accessibility inspector read the actual home controls;
+RNode subsequently reconnected and reported 100% battery. MeshCore reconnect
+and current-source LoRa delivery are still under investigation. The new radio
+message has not been qualified, and no historical radio result is substituted.
+Whole-device capture timed out; native picker, visual and locked-screen tests
+remain separate.
+
+### Distribution gates
+
+Both Play dashboards last showed twelve testers opted in continuously for twelve
+days. Production applications remain disabled until Google's requirement is met;
+closed testing is active. The new code-49/code-48 bundles are prepared drafts,
+not yet submitted updates. Do not equate eligible email lists with actual opt-ins.
+
+Apple enrollment remains on hold. Reliable suspended APNs/PushKit alerts require
+Apple-enabled signing, an explicitly configured provider and real device tests.
+A physical iPhone, remaining device feature checks, final listing captures,
+TestFlight and App Store review remain Apple launch gates. An unsigned archive
+or a connected TCP socket does not prove suspended incoming calls work.
+
+Use the [iOS setup and recovery guide](IOS_SETUP_AND_RECOVERY.md),
+[Family parity audit](../ios/FEATURE-PARITY.md) and
+[neXt parity audit](../ios/NEXT_FEATURE_PARITY.md) for feature-specific evidence
+and remaining work. Historical results below retain their original build and
+scope; they never substitute for qualification of a replacement package.
+
+<details>
+<summary>Earlier build-by-build qualification records</summary>
+
+
 ## Current coordinated qualification — December 5, 2026
 
 Public neXt remains **0.1.38** and public Family remains **0.6.33**. Pushed
@@ -73,9 +213,10 @@ call-duration assertion race and check the owned upload file object instead of
 a descriptor number that another thread can reuse. App and build inputs remain
 byte-identical. Main CI, Security, Scorecard, Android and native builds all passed.
 One exact-release mutation shard hit the original descriptor assertion during
-its clean baseline. All four other backend shards and frontend mutation passed;
-only the failed shard is being retried once. No score threshold or production
-assertion has been weakened, and complete mutation qualification remains pending. The staged all-platform build is
+its clean baseline. Its bounded retry passed, and all five backend shards, the
+combined score check and frontend mutation are now green. The backend score is
+59.84% and frontend score 52%, above the unchanged 50% floor. No threshold was
+lowered. The staged all-platform build is
 [47541802294](https://github.com/HK1200/Meshchat-neXt/actions/runs/47541802294);
 the passing Android 16 source check is
 [47541816973](https://github.com/HK1200/Meshchat-neXt/actions/runs/47541816973).
@@ -148,15 +289,98 @@ This is a causality check, not qualification of the newly compiled build.
 
 All **1,168 host checks** passed on the clean 596.1 source, with seven platform
 skips and six subtests. Its [fresh Xcode run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47561798513)
-built the device, inspection and unsigned App Store archives; both complete
-simulator suites remain in progress. Each must produce all **397 native and
-15 UI passing case records** without omissions or failures. New original
-artifacts, compiled-map rendering and the real-iPad reconnect test remain gates.
-Regular Family and the installed 593.1 preview remain unchanged.
+built the device, inspection and unsigned App Store archives. Both simulators
+passed all **397 native checks**. The iPhone failed the real Files import with a
+retained provider permission error; the iPad passed the backup/restore journey
+but failed to locate the visible Done control after its location permission
+prompt. This is not a complete qualification and 596.1 was not installed.
+
+The following **597.1** failed a premature display-option assertion before the
+picker was presented; its actual copy-import UI was never exercised. That check
+was moved into the real displayed Files journey, and the location test now
+scopes Done to its actual navigation bar without removing any GPS, signed-reply
+or Stop-sharing checks. **598.1**, source `39168f1`, passed the iPhone's 398 native
+checks but stopped before import on a visibly blank system share sheet. Its
+original recording and accessibility tree show no Save to Files activity. The
+iPad passed all **413 actual case records**—398 native and all 15 UI journeys,
+including the real backup restore and location Stop control. Its original
+artifact digest and expected source cases verified independently; the overall
+598.1 candidate remains held because the iPhone failed. The underlying reason
+Apple's remote share sheet stayed blank has not been established.
+
+The new **599.1 / 0.1.44**, source
+`0877235ee0771cb145ff9414e2d273bcb6fd458c`, adds an explicit **Save backup to
+Files** action using the native copy-export picker. The encrypted original stays
+in private staging and the separate sharing action remains available. The real
+system save → file selection → authenticated decryption → cold restore journey
+remains required; no test-only import or direct profile write replaces it.
+All **1,168 host checks**, seven platform skips and six subtests passed on the
+clean source, after 50 focused checks.
+[The new Xcode run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47575201402)
+requires every **399 native and 15 UI case record** on each simulator plus all
+three original unsigned archives. Both simulators passed all 399 native checks
+and all three archives built, but the backup UI case failed later: iPhone Files
+was already displaying the saved archive in the correct local root, and the
+iPad had restored successfully and visibly showed the retained original setup.
+The helper did not recognize the first root title and a global button query
+timed out in the second case. The original recordings and checksums are retained;
+599.1 was not installed or treated as a complete pass.
+
+**600.1**, source `816e51366a33ddb1fe85fbfb9de5a800e6ecbf82`, changes only the
+UI test: recognize the existing Files root and scope controls and short gestures
+to the actual native backup Form. No timeout was increased and every save,
+import, decryption, cold-restore and retained-setup assertion remains. All
+1,168 host checks and 50 focused checks passed again.
+[The fresh full Xcode run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47579040133)
+passed all **414 actual cases on each simulator**: 399 native checks and all
+15 UI journeys, without failures, skips or reused results. All three original
+archives, reconstructed runtime payloads and native framework seals verified.
+The same-key personal test package passed all 92 Mach-O signature checks and
+5,662 resource digests before upgrading only the separate neXt preview.
+
+Build **600.1** is now installed on the actual iPad. Every saved message, contact,
+identity, preference and non-cache file was preserved. The original byte-only
+comparison correctly reported differences from live network activity during
+installation; a full column-by-column check verified all 13 messages, two
+contacts, read state, voice settings and call history. The differences were the
+automatic announce timestamp, public announce/stamp-cost caches and validated
+peer ratchets. No owner data was overwritten to make the comparison pass.
+Both Family apps' saved state, identity and preferences remain byte-identical.
+
+Fresh captures at 15, 45 and 90 seconds show the original conversation and
+unobscured composer. These are actual WebKit viewport captures, not full-device
+screenshots; Apple's stalled screenshot service remains unqualified. The
+compiled map passed **104 successful local tile requests**, with visible
+coastline pixels and the exact original selected-map bytes. The only map-setting
+difference was Apple's data-container relocation; its new path matches the
+actual installed container and all other map settings remain identical.
+
+The actual iPad **Add Hub → Join password room → Send** interface passed twelve
+posts and twelve replies across eleven real private-socket outages, including
+30 seconds offline. Every post reached the standard private hub exactly once,
+its reply appeared once, and the saved room key rejoined without manual action.
+The test removed its temporary room and peer and verified original messages,
+contacts, both Family apps' saved data and all native identity/preferences.
+
+A controlled **two-hour background-return** observation started at
+00:26:58 UTC on December 6. It remains in progress and does not qualify fully
+suspended incoming calls or APNs. The final current-build composer/file/photo
+round trip is prepared to follow it. Regular Family **47.6** and Family Mailbox
+Test **541.1** are unchanged.
+
+A separate [read-only result export](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47588572908)
+recovered unedited full-display captures from the exact passing 600.1 simulator
+results. Both original artifact digests and the retained screenshot hashes
+verified. iPhone 6.3-inch and iPad 13-inch layouts show an unobscured composer,
+without keyboard or notification overlays. Empty test conversations are retained
+as layout evidence, not treated as final populated marketing screenshots.
 
 Both verified release drafts are staged privately: neXt has all 29 assets and
 Family has all four. Every uploaded size and GitHub digest matches the staged
-original; public latest releases and updater feeds remain unchanged. The Play
+original; public latest releases and updater feeds remain unchanged. Family's
+actual Java-generated `family-stable` update path and the frozen old-package
+transfer manifest passed the existing preflight check; the regular-app pointer
+will advance separately from the preserved legacy feed at publication. The Play
 bundles and matching diagnostic symbols are saved as closed-test drafts, not
 submitted. Publication still requires the remaining exact-build checks above.
 
@@ -396,3 +620,5 @@ Setup/recovery: [Family on iPhone/iPad](IOS_SETUP_AND_RECOVERY.md),
 [Family initial setup](INITIAL_SETUP.md), [build instructions](BUILDING.md).
 Detailed evidence: [Family iOS audit](../ios/FEATURE-PARITY.md) and
 [neXt iOS audit](../ios/NEXT_FEATURE_PARITY.md).
+
+</details>

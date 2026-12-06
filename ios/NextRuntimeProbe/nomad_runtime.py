@@ -120,6 +120,11 @@ class NomadRuntime:
         self.page_node_manager = StaticPageNodeManager(folder, on_announce=self._register_local_page_node_announce)
         self.page_node_manager.load_nodes()
         self._page_file_grants = OrderedDict()
+        from nomad_crawler import NomadCrawler, UnavailableNomadCrawler
+        try:
+            self.crawler = NomadCrawler(self, folder / 'nomad-crawler.sqlite3')
+        except (OSError, sqlite3.Error, ValueError):
+            self.crawler = UnavailableNomadCrawler()
 
     def denied(self, address):
         if self.base_denied(address): return True
@@ -148,6 +153,7 @@ class NomadRuntime:
             self.reconcile_blocks()
 
     def reconcile_blocks(self):
+        self.crawler.cancel_blocked()
         from meshchatnext.src.backend.nomadnet_downloader import drop_cached_link
         with self.policy_lock:
             for proxy in tuple(self.download_slots):
@@ -273,7 +279,9 @@ class NomadRuntime:
     def announce_changed(self, address):
         if self.closed or self.denied(address): return
         rows = self.discovery.page({'aspect': 'nomadnetwork.node', 'destination_hash': address})
-        if rows: self.broadcast({'type': 'announce', 'announce': rows[0]})
+        if rows:
+            self.broadcast({'type': 'announce', 'announce': rows[0]})
+            self.crawler.announced(address)
 
     def discovered(self, query):
         return [row for row in self.discovery.page(query) if not self.denied(row['destination_hash'])]
@@ -338,6 +346,7 @@ class NomadRuntime:
                 if 'private' in body and type(body['private']) is not bool:
                     raise ValueError('invalid_private_preference')
                 body['destination_hash'] = address
+                self.crawler.pause()
                 proxy = _Download(self, client, envelope, address)
             elif kind == 'nomadnet.download.cancel':
                 identifier = envelope.get('download_id')
@@ -598,6 +607,21 @@ class NomadRuntime:
                 if output: output.close()
                 if not keep_busy: self.exporting = False
 
+        async def crawler_settings(request):
+            if self.closed: raise web.HTTPServiceUnavailable(text='Reopen neXt to manage offline pages')
+            try:
+                if request.method == 'POST':
+                    value = await self.read_json(request)
+                    if set(value) != {'enabled'}: raise ValueError('Choose whether to save discovered pages')
+                    return web.json_response(await self.crawler.configure(value['enabled']), headers={'Cache-Control': 'no-store'})
+                return web.json_response(self.crawler.snapshot(), headers={'Cache-Control': 'no-store'})
+            except (ValueError, TypeError):
+                raise web.HTTPBadRequest(text='Choose whether to save discovered pages') from None
+            except (OSError, sqlite3.Error, RuntimeError):
+                raise web.HTTPServiceUnavailable(text='Offline archiving settings could not be saved') from None
+
+        router.add_get('/api/v1/preview/nomad-crawler', crawler_settings)
+        router.add_post('/api/v1/preview/nomad-crawler', crawler_settings)
         router.add_get('/api/v1/favourites', favourites)
         router.add_post('/api/v1/favourites/add', update)
         router.add_post('/api/v1/favourites/import', imports)
@@ -616,6 +640,7 @@ class NomadRuntime:
             self._page_file_grants.clear()
             self.page_node_manager.stop_all()
             for proxy in tuple(self.download_slots): proxy.cancel()
+        await self.crawler.close()
         for _, downloader in tuple(self.active_downloads.items()):
             downloader.cancel()
         self.active_downloads.clear()

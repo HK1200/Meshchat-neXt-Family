@@ -19,6 +19,12 @@ def guarded_handlers(runtime):
                     return
                 # Permission changes use this same lock. Reticulum can submit
                 # this request before a change commits, never after it commits.
+                if getattr(client, 'automatic_crawl', False):
+                    crawler = getattr(runtime, 'crawler', None)
+                    if crawler is None or not crawler.permits_link(self.destination_hash.hex(), link):
+                        self.cancel()
+                        self._deliver_failure('automatic_archive_deferred')
+                        return
                 super().link_established(link)
 
         def _maybe_identify(self, link):
@@ -35,6 +41,7 @@ def guarded_handlers(runtime):
     class File(CurrentPolicy, handlers_nomad.NomadnetFileDownloader):
         pass
 
+    runtime.page_downloader_type = Page
     result = dict(handlers_nomad.HANDLERS)
     for name in ('nomadnet.page.download', 'nomadnet.file.download'):
         original = result[name]

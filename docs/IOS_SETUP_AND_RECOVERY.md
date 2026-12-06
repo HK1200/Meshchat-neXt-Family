@@ -63,12 +63,14 @@ complete app backup.
 The bell opens **Message alerts**. Choose **Private app backup** to save the
 messaging identity, contacts, conversations, received files and local app
 settings together. This is separate from the identity-only file above. The
-complete system Files save/import/restore journey is under native qualification;
-use a disposable profile for development checks.
+complete system Files save/import/restore journey passed on both simulators.
+Physical Files and share-sheet gestures still need verification; use a
+disposable profile for development recovery checks.
 
 Enter a password of at least twelve characters, confirm it, then choose
-**Create encrypted backup**. In **Private backup**, choose **Save or share
-backup** and use **Save to Files**. Keep both the `.nxtbackup` file and its
+**Create encrypted backup**. In **Private backup**, choose **Save backup to
+Files** and select a private destination in the system Files picker. **Share
+encrypted backup** remains a separate option for another destination. Keep both the `.nxtbackup` file and its
 password somewhere private; neXt cannot recover a forgotten backup password.
 The encrypted snapshot supports up to 2 GB, including downloaded maps.
 
@@ -102,12 +104,12 @@ Use **Day mode** or **Night mode** without unlocking Guardian settings.
 
 Under **Reticulum TCP peers**, each endpoint has its own status and saved settings:
 
-| Peer | Port |
-| --- | --- |
-| `rmap.world` | `4343` |
-| `rmap.world` | `4242` |
+| Peer                     | Port   |
+| ------------------------ | ------ |
+| `rmap.world`             | `4343` |
+| `rmap.world`             | `4242` |
 | `reticulum.washmesh.net` | `7242` |
-| `rns.chimesh.org` | `4242` |
+| `rns.chimesh.org`        | `4242` |
 
 Select a row to edit it, change its enabled state and tap **Save peer**. Use
 **Add TCP peer** for a private or additional server. Existing custom profiles
@@ -387,7 +389,6 @@ no recipient private key and sends no additional identity data. Older pending
 records without that public key remain readable and may still need a verified
 announce. Exact source `e048311` passed both full simulator suites and the physical iPad restart test with the original signed message, attachment and photo. This does not qualify fully suspended delivery.
 
-
 ### neXt RNCP files (development preview)
 
 RNCP is separate from ordinary chat attachments. Open **More → Tools → RNCP**.
@@ -549,7 +550,6 @@ reception until it is opened again. Bluetooth restoration does not make an
 ordinary internet TCP connection or SIP registration a permanent background
 service. See [Apple’s Bluetooth background guide](https://developer.apple.com/library/archive/documentation/NetworkingInternetWeb/Conceptual/CoreBluetooth_concepts/CoreBluetoothBackgroundProcessingForIOSApps/PerformingTasksWhileYourAppIsInTheBackground.html).
 
-
 ### Recovering an iOS startup or interface error
 
 Keep the app installed so its identity, contacts and conversations remain
@@ -590,3 +590,28 @@ remote node.
 
 The development implementation has passed private host/protocol checks; its
 new bundled-runtime check and physical iPad verification are still pending.
+
+## neXt: automatic offline page archiving
+
+In the separate neXt iOS app, open the bell, then **Offline page archiving**.
+**Save discovered pages automatically** is off by default. Turn it on and tap
+**Save** to make small Nomad pages available under **Archives**. Cancel leaves
+the saved setting unchanged.
+
+Automatic page requests do not identify your contact identity, even when a
+bookmark is configured to identify for ordinary browsing. The app considers
+only discovered nodes with existing nearby routes, skips slow links, and never
+follows links to another node or submits form parameters. Requests are limited
+to one per node each day, six per hour and thirty per day. These limits and a
+node's request not to be indexed survive restarting the app. iOS still controls
+when the app can run.
+
+Calls, queued private messages and file transfers take priority over automatic page downloads. If its private indexing database cannot be read, automatic archiving stays unavailable while messaging and manual browsing continue.
+
+Turn the option off and save to stop automatic requests. Existing archives stay
+available. Automatic indexing pauses when there is no room; it does not evict
+pages or versions you already saved. Manual browsing, identification choices and
+explicit page saving continue to work independently.
+
+This new control is still under native and physical-device verification. It is
+not part of an App Store release.

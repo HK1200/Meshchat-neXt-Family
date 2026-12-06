@@ -25,6 +25,27 @@ def tree(name):
 
 
 class UICaseRunnerTests(unittest.TestCase):
+    def test_backup_journey_runs_first_without_omitting_other_source_cases(self):
+        backup = 'testPrivateBackupControlsRequireAPasswordAndLeaveIdentityUnchanged'
+        with tempfile.TemporaryDirectory(dir=HERE) as d:
+            root = Path(d); source = root/'ProbeUITests.swift'
+            source.write_text('func testA() {} func ' + backup + '() {} func testZ() {}')
+            commands = []
+            def run(args, **kwargs):
+                commands.append(args); return SimpleNamespace(returncode=0)
+            def read(args):
+                name = next(n for n in [backup, 'testA', 'testZ'] if n in args[-1])
+                return json.dumps(summary() if 'summary' in args else tree(name)).encode()
+            prefix = root/'ui'
+            self.assertEqual(m.run_cases(source, root/'test.xctestrun', 'disposable', prefix, run=run, read=read), 0)
+            plan = json.loads(Path(str(prefix)+'-plan.json').read_text())
+            self.assertEqual(plan['verified'], [backup, 'testA', 'testZ'])
+            self.assertEqual(plan['cases'], plan['verified'])
+            self.assertEqual(len(commands), 3)
+            combined = json.loads(Path(str(prefix)+'-summary.json').read_text())
+            results = json.loads(Path(str(prefix)+'-tests.json').read_text())
+            self.assertEqual(v.verify(combined, results, root, ui_only=True)['source_cases_verified'], 3)
+
     def test_every_source_case_runs_once_and_combined_proof_remains_strict(self):
         with tempfile.TemporaryDirectory(dir=HERE) as d:
             root=Path(d); source=root/'ProbeUITests.swift'
@@ -117,7 +138,8 @@ class UICaseRunnerTests(unittest.TestCase):
 
     def test_actual_ui_inventory_and_duplicate_source_rejection(self):
         names=m.case_names(HERE/'Tests/ProbeUITests.swift')
-        self.assertEqual(len(names),14)
+        self.assertEqual(len(names),15)
+        self.assertIn("testOfflinePageArchivingRequiresSaveAndSurvivesRestart", names)
         self.assertIn("testPrivateBackupControlsRequireAPasswordAndLeaveIdentityUnchanged", names)
         self.assertIn('testIdentityBackupUsesTheRunningIdentityWithoutChangingIt',names)
         self.assertIn('testConversationSendsAndReceivesSignedLXMF',names)

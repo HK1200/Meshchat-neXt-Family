@@ -22,7 +22,7 @@ targets:
       path: ProbeInfo.plist
       properties:
         CFBundleDisplayName: Meshchat neXt
-        CFBundleShortVersionString: "0.1.38"
+        CFBundleShortVersionString: "0.1.44"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
         UTExportedTypeDeclarations:
@@ -95,6 +95,7 @@ targets:
       - path: App/NextWebPreferences.swift
       - path: App/NextWebPreferencesBridge.swift
       - path: App/NextExternalLinks.swift
+      - path: App/NextOfflinePageState.swift
       - path: App/NextNomadFramePolicy.swift
       - path: App/NextModalPage.swift
       - path: App/NextWebLoadState.swift
@@ -103,6 +104,8 @@ targets:
       - path: App/NextRuntimeStartup.swift
       - path: App/NextRuntimeCallWake.swift
       - path: App/NextHTTP.swift
+      - path: App/NextMapTileAccess.swift
+      - path: App/NextProfileBackupPicker.swift
       - path: App/NextSIPNetwork.swift
       - path: App/NextSIPNativeDriver.swift
       - path: App/NextMailboxAddress.swift

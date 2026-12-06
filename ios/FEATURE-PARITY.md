@@ -2,6 +2,47 @@
 
 The current version-specific release gates are tracked in [Public-launch readiness](../docs/RELEASE_READINESS.md). The dated results below retain their original scope and do not qualify a replacement build automatically.
 
+## Current 0.6.34 qualification — December 5, 2026 (UTC)
+
+Family **0.6.34 / Android code 48**, source
+`f153f987ba41d8875095b63c13935a4f0d6f6ea2`, is now the public GitHub release.
+The regular updater feed, production metadata, frozen old preview transfer
+feed and exact signed APK download verified through the unchanged Java URL
+generator. Google Play submission is separate from GitHub publication.
+
+The current iOS runtime passed **99 live cases and one preview case on each
+Apple Silicon simulator**, with no failures or skips. The complete signed-reply
+interface checks and every expected actual case record were verified in
+[run 47517307264](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47517307264).
+That run used `21d49c7`; the final release tag changes only an Android
+optional-description fallback and its release note. All iOS, shared runtime and
+native test inputs are byte-identical. These are current-runtime results,
+not a claim that the final tag itself reran all four suites.
+
+The exact final tag separately built unsigned **588.1 / 0.6.34** device and
+**589.1 / 0.6.34** App Store archives. Both original artifact digests, all
+35 first-party runtime modules and 90 native framework seals verified, including
+tamper controls. The compiled App Store configuration excludes rooms and Relay
+Chat; GitHub editions retain them. Six actual final-tag listing captures passed
+visual review across two iPhone display classes and iPad, without an obscuring
+keyboard or notification.
+
+Neither archive was installed over regular Family or submitted to Apple.
+The same-key **588.1** package upgraded only Family Mailbox Test **541.1**.
+All sixteen saved files were byte-identical before launch, including its identity,
+seven contacts, thirty-one messages, connection profiles and native preferences.
+The complete support folder and Documents were backed up first; regular Family
+**47.6** and neXt **600.1** retained their state, identity and preferences.
+The new test process stayed running with every saved state field unchanged.
+The actual home controls were read through Apple's accessibility inspector, and
+RNode reconnected and reported 100% battery. Current-source LoRa delivery and
+MeshCore reconnect remain under investigation; no successful radio exchange is
+claimed for this build. Whole-device screenshots timed out.
+Historical real-radio, locked-screen and location results below keep their
+original source/build scope. Current-source hardware verification, a physical
+iPhone, real APNs/PushKit delivery and Apple distribution signing remain
+outstanding. Apple enrollment stays on hold.
+
 ## Simulator and production-archive qualification — December 4, 2026 (UTC)
 
 The current Family product passed **93 actual cases on each Apple Silicon

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: 0BSD
 import SwiftUI
 import UIKit
-import UniformTypeIdentifiers
 
 struct NextProfileBackupSettings: View {
     @Environment(\.dismiss) private var dismiss
@@ -10,11 +9,14 @@ struct NextProfileBackupSettings: View {
     @State private var error = ""
     @State private var notice = ""
     @State private var visible = false
-    @State private var importing = false
     @State private var busy = false
     @State private var confirmRestore = false
     @State private var work: Task<Void, Never>?
-    @State private var exportItem: NextExportItem?
+    private enum Presentation: Identifiable {
+        case export(URL), importArchive
+        var id: String { switch self { case .export: "export"; case .importArchive: "import" } }
+    }
+    @State private var presentation: Presentation?
     @State private var exportFolder: URL?
     @State private var candidate: NextProfileBackupOperations.Import?
     @State private var candidateAddress = ""
@@ -44,7 +46,7 @@ struct NextProfileBackupSettings: View {
                             .accessibilityIdentifier("next-profile-export")
                     }
                     Section("Restore a backup") {
-                        Button("Choose encrypted backup") { importing = true }
+                        Button("Choose encrypted backup") { presentation = .importArchive }
                             .disabled(busy || !validPassword || pending != nil)
                             .accessibilityIdentifier("next-profile-import")
                         if let candidate {
@@ -83,11 +85,15 @@ struct NextProfileBackupSettings: View {
                     ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done typing") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) } }
                 }
                 .task { do { let value = try store(); pending = try value.pending(); retained = try value.retained() } catch { report(error) } }
-                .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(exportedAs: "org.meshchat.next.private-profile-backup", conformingTo: .data), .data]) { result in
-                    switch result { case .success(let url): load(url); case .failure(let problem): report(problem) }
-                }
-                .sheet(item: $exportItem, onDismiss: { cleanup(exportFolder); exportFolder = nil }) { item in
-                    NextProfileBackupShare(file: item.file)
+                .sheet(item: $presentation, onDismiss: { cleanup(exportFolder); exportFolder = nil }) { current in
+                    switch current {
+                    case .export(let file): NextProfileBackupShare(file: file)
+                    case .importArchive:
+                        NextProfileBackupPicker { result in
+                            presentation = nil
+                            switch result { case .success(let url): load(url); case .failure(let problem): report(problem) }
+                        }
+                    }
                 }
                 .alert("Restore this app backup?", isPresented: $confirmRestore) {
                     Button("Prepare restore", role: .destructive, action: stage)
@@ -133,7 +139,7 @@ struct NextProfileBackupSettings: View {
                 do {
                     let value = try await background { try NextProfileBackupOperations.export(support: supportURL, cache: cacheURL, preferences: preferences, appVersion: appVersion, password: secret, identityDirectory: directory) }
                     if Task.isCancelled { cleanup(value.folder); throw CancellationError() }
-                    exportFolder = value.folder; exportItem = NextExportItem(file: value.archive)
+                    exportFolder = value.folder; presentation = .export(value.archive)
                     password = ""; confirmation = ""
                 } catch { report(error) }
             }
@@ -214,15 +220,39 @@ struct NextProfileBackupSettings: View {
 private struct NextProfileBackupShare: View {
     let file: URL
     @Environment(\.dismiss) private var dismiss
+    @State private var savePicker = false
+    @State private var saved = false
+    @State private var saveError = ""
     var body: some View {
         NavigationStack {
             VStack(spacing: 20) {
                 Image(systemName: "lock.doc").font(.largeTitle)
                 Text("Encrypted backup ready").accessibilityIdentifier("next-profile-backup-ready")
-                ShareLink(item: file) { Label("Save or share backup", systemImage: "square.and.arrow.up") }.accessibilityIdentifier("next-profile-backup-share")
+                Button {
+                    saved = false; saveError = ""; savePicker = true
+                } label: {
+                    Label("Save backup to Files", systemImage: "folder")
+                }.buttonStyle(.borderedProminent).accessibilityIdentifier("next-profile-backup-save")
+                ShareLink(item: file) { Label("Share encrypted backup", systemImage: "square.and.arrow.up") }
+                    .accessibilityIdentifier("next-profile-backup-share")
+                if saved { Text("Backup saved to Files.").accessibilityIdentifier("next-profile-backup-saved") }
+                if !saveError.isEmpty { Text(saveError).foregroundStyle(.red).accessibilityIdentifier("next-profile-backup-save-error") }
                 Text("Keep the file and its password somewhere private.").font(.footnote)
             }.padding().navigationTitle("Private backup")
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+                .sheet(isPresented: $savePicker) {
+                    NextProfileBackupExportPicker(file: file) { result in
+                        savePicker = false
+                        switch result {
+                        case .success: saved = true
+                        case .failure(let error):
+                            let value = error as NSError
+                            if value.domain != NSCocoaErrorDomain || value.code != NSUserCancelledError {
+                                saveError = "The backup could not be saved. Check available space and try another folder."
+                            }
+                        }
+                    }
+                }
         }
     }
 }

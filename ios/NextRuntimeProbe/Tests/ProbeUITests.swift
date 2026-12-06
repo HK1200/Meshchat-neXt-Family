@@ -3,6 +3,61 @@ import CoreImage
 import UIKit
 
 final class ProbeUITests: XCTestCase {
+    func testOfflinePageArchivingRequiresSaveAndSurvivesRestart() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication(); app.launch()
+        let address = ownLXMFAddress(in: app)
+        XCTAssertTrue(address.waitForExistence(timeout: 120), app.debugDescription)
+        let originalAddress = address.label
+        func openSettings() {
+            app.buttons["next-message-alerts"].tap()
+            let form = app.collectionViews["next-message-alert-settings-form"]
+            let entry = app.buttons["next-open-offline-pages"]
+            reveal(entry, in: form)
+            entry.tap()
+            XCTAssertTrue(app.navigationBars["Offline pages"].waitForExistence(timeout: 15), app.debugDescription)
+            let save = app.buttons["next-offline-pages-save"]
+            let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: save)
+            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed, app.debugDescription)
+        }
+        openSettings()
+        let toggle = app.switches["next-offline-pages-enabled"]
+        func setArchivingEnabled(_ enabled: Bool) {
+            // SwiftUI exposes the labeled row and the actual UISwitch as
+            // nested switches on iPad. Tap the actual control, then require
+            // its value to change before looking for the dirty-state toolbar.
+            let control = toggle.switches.firstMatch
+            XCTAssertTrue(toggle.waitForExistence(timeout: 10), app.debugDescription)
+            XCTAssertNotEqual(toggle.value as? String, enabled ? "1" : "0", app.debugDescription)
+            if control.exists { control.tap() } else { toggle.tap() }
+            let changed = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "value == %@", enabled ? "1" : "0"), object: toggle
+            )
+            XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 10), .completed, app.debugDescription)
+        }
+        XCTAssertEqual(toggle.value as? String, "0", app.debugDescription)
+        setArchivingEnabled(true)
+        let cancel = app.navigationBars["Offline pages"].buttons["Cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 10), app.debugDescription)
+        cancel.tap()
+        XCTAssertTrue(app.navigationBars["Offline pages"].waitForNonExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(address.waitForExistence(timeout: 15), app.debugDescription)
+        openSettings()
+        XCTAssertEqual(toggle.value as? String, "0", app.debugDescription)
+        setArchivingEnabled(true); app.buttons["next-offline-pages-save"].tap()
+        XCTAssertTrue(app.staticTexts["Offline page settings saved"].waitForExistence(timeout: 15), app.debugDescription)
+        app.terminate(); app.launch()
+        XCTAssertTrue(address.waitForExistence(timeout: 120), app.debugDescription)
+        openSettings()
+        XCTAssertEqual(toggle.value as? String, "1", app.debugDescription)
+        setArchivingEnabled(false); app.buttons["next-offline-pages-save"].tap()
+        XCTAssertTrue(app.staticTexts["Offline page settings saved"].waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertEqual(app.staticTexts["next-offline-pages-status"].label, "Off", app.debugDescription)
+        app.navigationBars["Offline pages"].buttons["Done"].tap()
+        XCTAssertTrue(address.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertEqual(address.label, originalAddress)
+    }
+
     private func ownLXMFAddress(in app: XCUIApplication) -> XCUIElement {
         // This identifier belongs to exactly one native header, before WebKit.
         // Stop there instead of asking WebKit to snapshot the whole restored
@@ -58,37 +113,37 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(entry.waitForExistence(timeout: 15), app.debugDescription)
         entry.tap()
         XCTAssertTrue(app.navigationBars["Private app backup"].waitForExistence(timeout: 15), app.debugDescription)
-        let create = app.buttons["next-profile-export"], choose = app.buttons["next-profile-import"]
+        let form = app.collectionViews["next-profile-backup-form"]
+        XCTAssertTrue(form.waitForExistence(timeout: 15), app.debugDescription)
+        let create = form.buttons["next-profile-export"], choose = form.buttons["next-profile-import"]
         XCTAssertTrue(create.exists); XCTAssertFalse(create.isEnabled)
         XCTAssertTrue(choose.exists); XCTAssertFalse(choose.isEnabled)
         XCTAssertFalse(app.staticTexts["next-profile-pending"].exists)
-        let password = app.secureTextFields["next-profile-password"]
+        let password = form.secureTextFields["next-profile-password"]
         XCTAssertTrue(password.exists, app.debugDescription)
         password.tap(); password.typeText("private-profile-test-password")
         let keyboardDone = app.buttons["Done typing"].firstMatch
         XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10), app.debugDescription)
         keyboardDone.tap()
-        let confirmation = app.secureTextFields["next-profile-confirm-password"]
+        let confirmation = form.secureTextFields["next-profile-confirm-password"]
         XCTAssertTrue(confirmation.exists, app.debugDescription)
-        if !confirmation.isHittable { app.swipeUp(velocity: .slow) }
+        reveal(confirmation, in: form)
         confirmation.tap(); confirmation.typeText("private-profile-test-password")
         XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10), app.debugDescription)
         keyboardDone.tap()
-        if !create.isHittable { app.swipeUp(velocity: .slow) }
+        reveal(create, in: form)
         XCTAssertTrue(create.isHittable && create.isEnabled, app.debugDescription)
         create.tap()
         // This creates a real encrypted snapshot of the running disposable
         // simulator profile, including its open Python/SQLite databases.
         XCTAssertTrue(app.staticTexts["next-profile-backup-ready"].waitForExistence(timeout: 60), app.debugDescription)
         XCTAssertTrue(app.buttons["next-profile-backup-share"].isHittable, app.debugDescription)
+        XCTAssertTrue(app.buttons["next-profile-backup-save"].isHittable, app.debugDescription)
         XCTAssertFalse(app.staticTexts["next-profile-error"].exists, app.debugDescription)
-        // Exercise the real system share and document pickers. No test-only
-        // app route or direct write into the running profile bypasses these.
-        app.buttons["next-profile-backup-share"].tap()
-        let saveToFiles = fileAction("Save to Files", in: app)
-        if !saveToFiles.isHittable { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(saveToFiles.isHittable, "The system share sheet must offer Save to Files")
-        saveToFiles.tap()
+        // Exercise the actual native Files copy-export and import pickers.
+        // A blank system share sheet must not block saving a private backup.
+        // No test-only route or direct profile write bypasses either picker.
+        app.buttons["next-profile-backup-save"].tap()
         let saveFile = app.navigationBars.buttons["Save"].firstMatch
         XCTAssertTrue(saveFile.waitForExistence(timeout: 20), "The system Files save picker must open")
         // Choose the same visible local root for export and import. Files'
@@ -96,27 +151,35 @@ final class ProbeUITests: XCTestCase {
         openLocalFilesRoot(in: app)
         XCTAssertTrue(saveFile.isHittable && saveFile.isEnabled, "The encrypted backup must have a writable local destination")
         saveFile.tap()
-        XCTAssertTrue(app.staticTexts["next-profile-backup-ready"].waitForExistence(timeout: 20), "Saving through Files must return to the private backup")
+        XCTAssertTrue(app.staticTexts["next-profile-backup-saved"].waitForExistence(timeout: 20), "The real Files save must complete before leaving the backup")
+        XCTAssertFalse(app.staticTexts["next-profile-backup-save-error"].exists)
+        XCTAssertTrue(app.staticTexts["next-profile-backup-ready"].exists, "Saving through Files must return to the private backup")
         app.navigationBars["Private backup"].buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Private app backup"].waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertFalse(app.staticTexts["next-profile-pending"].exists)
         // Import that actual saved archive and prepare a cold restore.
-        let importPassword = app.secureTextFields["next-profile-password"]
-        if !importPassword.isHittable { app.swipeDown(velocity: .slow) }
+        let importPassword = form.secureTextFields["next-profile-password"]
+        reveal(importPassword, in: form, up: false)
         XCTAssertTrue(importPassword.isHittable)
         importPassword.tap(); importPassword.typeText("private-profile-test-password")
         XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10)); keyboardDone.tap()
-        if !choose.isHittable { app.swipeUp(velocity: .slow) }
+        reveal(choose, in: form)
         XCTAssertTrue(choose.isHittable && choose.isEnabled); choose.tap()
         openLocalFilesRoot(in: app)
         let savedFile = app.cells.matching(NSPredicate(format: "label BEGINSWITH %@", "Meshchat-neXt-private")).firstMatch
         XCTAssertTrue(savedFile.waitForExistence(timeout: 15) && savedFile.isEnabled && savedFile.isHittable, "Select the actual encrypted archive saved through Files")
-        savedFile.tap()
+        XCTAssertTrue(savedFile.label.contains(".nxtbackup"), "The presented Files picker must identify the encrypted backup extension")
+        // Files lays out a large cell whose center can land on the filename
+        // editing area. Select its visible document icon, just as a user can,
+        // rather than tapping that boundary during the grid transition.
+        let documentIcon = savedFile.images.firstMatch
+        XCTAssertTrue(documentIcon.waitForExistence(timeout: 10) && documentIcon.isHittable, "The saved backup must have a visible document icon")
+        documentIcon.tap()
         let pickerClosed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: savedFile)
         XCTAssertEqual(XCTWaiter.wait(for: [pickerClosed], timeout: 20), .completed, "The real saved archive must be accepted by the system picker")
-        let restore = app.buttons["next-profile-prepare-restore"]
+        let restore = form.buttons["next-profile-prepare-restore"]
         XCTAssertTrue(restore.waitForExistence(timeout: 60), "The saved backup must decrypt and validate through the real importer")
-        if !restore.isHittable { app.swipeUp(velocity: .slow) }
+        reveal(restore, in: form)
         XCTAssertTrue(restore.isHittable && restore.isEnabled); restore.tap()
         let confirmationAlert = app.alerts["Restore this app backup?"]
         XCTAssertTrue(confirmationAlert.waitForExistence(timeout: 10))
@@ -130,8 +193,10 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(entry.waitForExistence(timeout: 15)); entry.tap()
         XCTAssertTrue(app.navigationBars["Private app backup"].waitForExistence(timeout: 15))
         XCTAssertFalse(app.staticTexts["next-profile-pending"].exists, "Cold startup must have consumed the staged restore")
-        let retained = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Review setup saved")).firstMatch
-        if !retained.isHittable { app.swipeUp(velocity: .slow) }
+        // The sheet has its own native Form; do not snapshot buttons in the
+        // running web interface behind it when checking the retained setup.
+        let retained = form.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Review setup saved")).firstMatch
+        reveal(retained, in: form)
         XCTAssertTrue(retained.exists, "The original setup must remain available after the actual restore")
         XCTAssertFalse(app.staticTexts["next-profile-error"].exists)
         app.navigationBars["Private app backup"].buttons["Done"].tap()
@@ -142,21 +207,28 @@ final class ProbeUITests: XCTestCase {
     private func openLocalFilesRoot(in app: XCUIApplication) {
         let label = UIDevice.current.userInterfaceIdiom == .pad ? "On My iPad" : "On My iPhone"
         let sidebar = app.cells["DOC.sidebar.item." + label].firstMatch
+        let browse = app.tabBars["DOC.browsingModeTabBar"].buttons["Browse"].firstMatch
+        let navigationBrowse = app.navigationBars.buttons["Browse"].firstMatch
+        let parent = app.navigationBars.buttons[label].firstMatch
+        let currentRoot = app.navigationBars[label]
+        // Files can reopen the exact local root selected during export. The
+        // root title is a navigation bar, not another back or Browse button.
+        // A cold document provider first publishes an empty sheet. On iPad
+        // its sidebar appears later without ever publishing a Browse tab.
+        let navigationReady = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            (sidebar.exists && sidebar.isHittable) || (browse.exists && browse.isHittable)
+                || (navigationBrowse.exists && navigationBrowse.isHittable)
+                || (parent.exists && parent.isHittable)
+                || (currentRoot.exists && currentRoot.isHittable)
+        }, object: app)
+        XCTAssertEqual(XCTWaiter.wait(for: [navigationReady], timeout: 30), .completed, "The real Files navigation must become available")
+        if currentRoot.exists && currentRoot.isHittable { return }
         if !sidebar.exists || !sidebar.isHittable {
             // On a compact phone, Browse reveals the same Locations list.
-            let browse = app.tabBars["DOC.browsingModeTabBar"].buttons["Browse"].firstMatch
-            // DocumentManager first presents an empty sheet on a cold phone.
-            // The retained recording takes over ten seconds to publish Browse;
-            // wait for the real control rather than searching Recents for a root.
-            let browseReady = XCTNSPredicateExpectation(
-                predicate: NSPredicate(format: "exists == true AND hittable == true"), object: browse
-            )
-            if XCTWaiter.wait(for: [browseReady], timeout: 30) == .completed { browse.tap() }
+            if browse.exists && browse.isHittable { browse.tap() }
             else {
-                let navigationBrowse = app.navigationBars.buttons["Browse"].firstMatch
                 if navigationBrowse.exists && navigationBrowse.isHittable { navigationBrowse.tap() }
                 else {
-                    let parent = app.navigationBars.buttons[label].firstMatch
                     if parent.exists && parent.isHittable { parent.tap(); return }
                 }
             }
@@ -164,6 +236,12 @@ final class ProbeUITests: XCTestCase {
         let local = fileAction(label, in: app)
         XCTAssertTrue(local.isHittable, "The system Files picker must offer a local destination without iCloud: \(label)")
         local.tap()
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            let selected = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "selected == true"), object: sidebar
+            )
+            XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 10), .completed, "The Files sidebar must finish selecting the local root")
+        }
     }
 
     private func fileAction(_ label: String, in app: XCUIApplication) -> XCUIElement {
@@ -1190,7 +1268,12 @@ final class ProbeUITests: XCTestCase {
     }
 
     private func closeLocationSettings(_ app: XCUIApplication) {
-        let done = app.buttons["next-location-done"]
+        // The system permission prompt can rebuild the toolbar item without
+        // retaining SwiftUI's test identifier. Use the actual visible Done
+        // action within this native navigation bar, never a background view.
+        let navigation = app.navigationBars["Location sharing"]
+        XCTAssertTrue(navigation.waitForExistence(timeout: 20), app.debugDescription)
+        let done = navigation.buttons["Done"]
         // Active sharing can be visible before the explicit save completes.
         // Wait for the actual control instead of tapping a disabled button.
         let ready = NSPredicate(format: "exists == true AND enabled == true AND hittable == true")

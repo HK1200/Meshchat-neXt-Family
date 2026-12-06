@@ -10,7 +10,7 @@ import zipfile
 
 from mobile_rrc_codec import portable_rrc
 
-NEXT_WHEEL_SHA256 = "0220b37aa5a78f9b036a235b3b74edbdbf196dbd5054dd4dff2956a8a2bea9c0"
+NEXT_WHEEL_SHA256 = "87ac5348839a81a0d4d87802ee7b17e505c174de125541bb479f41770f24d7f8"
 
 
 def stage(wheel, destination, family_ios, *, voice_only=False, cbor_wheel=None):
@@ -25,7 +25,8 @@ def stage(wheel, destination, family_ios, *, voice_only=False, cbor_wheel=None):
         with zipfile.ZipFile(cbor_wheel) as archive:
             for entry in archive.infolist():
                 path = PurePosixPath(entry.filename)
-                if path.is_absolute() or ".." in path.parts: raise ValueError("Unsafe CBOR wheel member")
+                if path.is_absolute() or ".." in path.parts:
+                    raise ValueError("Unsafe CBOR wheel member")
             archive.extractall(destination)
     if not voice_only:
         spec = importlib.util.spec_from_file_location("family_runtime_stager", family_ios / "stage-runtime.py")

@@ -208,6 +208,7 @@ struct NextMessageAlertSettings: View {
     var onPermissionCheckup: (() -> Void)? = nil
     var onIdentityBackup: (() -> Void)? = nil
     var onProfileBackup: (() -> Void)? = nil
+    var onOfflinePages: (() -> Void)? = nil
 
     var body: some View {
         NavigationStack {
@@ -243,11 +244,15 @@ struct NextMessageAlertSettings: View {
                 if let onProfileBackup {
                     Section { Button("Private app backup", action: onProfileBackup).accessibilityIdentifier("next-open-profile-backup") }
                 }
+                if let onOfflinePages {
+                    Section { Button("Offline page archiving", action: onOfflinePages).accessibilityIdentifier("next-open-offline-pages") }
+                }
                 Section("When iOS pauses the app") {
                     Text("iOS may pause neXt after you switch apps or lock the screen. A connected Bluetooth radio can wake it when iOS permits. Internet-only alerts while fully suspended are not yet supported.")
                         .foregroundStyle(.secondary)
                 }
             }
+            .accessibilityIdentifier("next-message-alert-settings-form")
             .navigationTitle("Message alerts")
             .task(id: scenePhase) { if scenePhase == .active { await alerts.refreshAuthorization() } }
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

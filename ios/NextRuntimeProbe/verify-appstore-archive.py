@@ -18,7 +18,7 @@ def verify(archive):
     app = archive / 'Products' / properties['ApplicationPath']
     info = plistlib.loads((app / 'Info.plist').read_bytes())
     assert info['CFBundleIdentifier'] == properties['CFBundleIdentifier'] == BUNDLE
-    assert info['CFBundleShortVersionString'] == properties['CFBundleShortVersionString'] == '0.1.38'
+    assert info['CFBundleShortVersionString'] == properties['CFBundleShortVersionString'] == '0.1.44'
     assert info['CFBundleVersion'] == properties['CFBundleVersion'] and info['CFBundleVersion']
     assert info['CFBundleExecutable'] == 'NextRuntimeProbe'
     backup_types = info.get('UTExportedTypeDeclarations', [])
@@ -51,7 +51,7 @@ def verify(archive):
     assert not privacy.get('NSPrivacyTrackingDomains', [])
     for name in ('NextRuntimeProbe', 'Frameworks/Python.framework/Python',
                  'Frameworks/FamilyVoiceCodecs.framework/FamilyVoiceCodecs',
-                 'staged/frontend/index.html', 'staged/network_runtime.py', 'staged/remote_diagnostics.py',
+                 'staged/frontend/index.html', 'staged/nomad_crawler.py', 'staged/network_runtime.py', 'staged/remote_diagnostics.py',
                  'staged/page_host.py', 'staged/voice_runtime.py', 'staged/lxmf_reconnect.py', 'staged/file_runtime.py', 'staged/mobile_rncp_guard.py', 'staged/terminal_runtime.py',
                  'SIP-NOTICES.txt', 'staged/voice-notices/Opus-COPYING',
                  'staged/voice-notices/Codec2-COPYING', 'staged/voice-notices/audioop-LICENSE'):

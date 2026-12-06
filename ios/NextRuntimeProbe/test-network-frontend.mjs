@@ -4,7 +4,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-const file = path.join(process.argv[2], 'assets/RNPathPage-DpKLzg0r.js');
+const adapter = fs.readFileSync(new URL('./network_frontend.py', import.meta.url), 'utf8');
+const pins = [...adapter.matchAll(/^CHUNK = ['"](assets\/RNPathPage-[A-Za-z0-9_-]{8}\.js)['"]$/gm)];
+assert.equal(pins.length, 1, 'The production network adapter must pin exactly one reviewed asset');
+const file = path.join(process.argv[2], pins[0][1]);
 const source = fs.readFileSync(file, 'utf8');
 const start = source.indexOf('async dropPath(');
 const end = source.indexOf(',calculateRate(', start);
