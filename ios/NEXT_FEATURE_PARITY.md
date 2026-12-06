@@ -18,42 +18,45 @@ run is private screen-off ADB-reverse scope,
 not eight-hour radio or physical handover qualification. Earlier eight-hour
 reports do not qualify a replacement package.
 
-The installed iPad development build is **610.1 / 0.1.44**, source
-`f3c4484630fb50fc090e28b91dc356ebb9438d57`. Its native encrypted profile export
-now passes on the actual iPad. The previous manifest rejected an alternate
-Foundation path spelling for the same folder; descriptor-rooted relative
-traversal fixes that condition without following symlinks. All 80 backup checks
-passed on each simulator, including an alias round trip and content-free error
-reporting. The same-key upgrade preserved all 2,523 saved files before launch;
-the subsequent export preserved every original user database row, identity,
-native/web preferences, map and both Family apps. No restore was performed.
+The separately installed iPad preview is **610.1 / 0.1.44**, source
+`f3c4484630fb50fc090e28b91dc356ebb9438d57`. Two real export failures have
+been repaired: an alternate Foundation directory spelling was rejected while
+building the manifest, and the screen accepted passwords outside AppleArchive's
+supported encoded length. Descriptor-rooted traversal fixes the path issue
+without following symlinks. The screen and worker now share the 20–256 UTF-8-byte
+password rule, explain unsupported input before copying the profile, and leave
+the password and archive format unchanged.
 
-The repaired-source device and unsigned App Store archive jobs passed in
-[47619145321](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47619145321).
-Both expanded full simulator suites are still running; physical Files-picker
-interaction remains separately pending. The developer-only backup diagnostic
-launch hook is excluded from normal Release and App Store executables.
+Native SDK round trips in
+[47622653999](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47622653999)
+verified the password boundaries. All **86 native backup cases on each
+simulator** passed on the installed source in
+[47622958668](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47622958668),
+with original pass records and component hashes independently verified. The
+preceding path-only fix passed all 80 cases on each simulator; it is historical
+evidence, not a substitute for the expanded password checks.
 
+The same-key **607.1 → 610.1** iPad upgrade preserved all **4,574 saved files**
+byte-identically before launch. Five supported password shapes completed
+on-device encryption, both out-of-range cases were rejected clearly, and a
+complete disposable encrypted profile export succeeded. The app then removed
+the export without fetching its contents or restoring anything. All thirteen
+messages, two contacts, identity, maps and native/web preferences remained
+intact. Both Family apps' checked state, identities and preferences stayed
+byte-identical. No owner password was requested, recorded or uploaded.
 
-**Manual-flow follow-up:** The initial manual export still failed with
-`encrypting:unavailable`; the owner then confirmed that a longer password worked.
-Native SDK round trips on run `47622653999` independently verified the internal
-20–256-byte password range: 19 and 257 ASCII bytes were rejected, while 20 and
-256 completed encryption and decryption. The old app accepted 12 characters and
-up to 1,024 bytes. The repair shares one byte-aware validation rule between the
-screen and worker, explains unsupported input before copying the profile, and
-keeps passwords and the archive format unchanged. All **86 native backup cases
-passed on each simulator** on source `f3c4484`, with original pass records and
-source hashes independently verified. The same-key iPad upgrade to **610.1**
-kept all **4,574 saved files** byte-identical before launch. On the actual iPad,
-five supported password shapes completed encryption, both out-of-range cases
-were rejected clearly, and a complete disposable encrypted profile export
-succeeded. The export was removed by the app without fetching its contents or
-restoring anything. All 13 messages, two contacts, identity, maps and preferences
-remained intact; both Family apps' saved state and identities were unchanged.
-The full current-source native/Files journeys are still running. No owner
-password was requested, recorded or uploaded. Actual physical Files save/share
-gestures remain unqualified; no owner profile was restored during these checks.
+The fresh [complete run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47630394420)
+on source `00f5bf2405577c1b09fbae9fea37dd60b9e43364` passed all **425 cases on
+each simulator**: 410 native checks and all fifteen UI journeys. The real Files
+save/import/decryption/cold-restore flow passed on both devices. Both original
+artifact digests, all 425 actual case records per device and the complete
+fifteen-case UI plans were independently verified against the exact compiled
+source. Earlier launch and missed-switch-tap failures remain
+retained. The corrected gesture requires the actual switch state before editing
+or hiding the synthetic password; no UI assertion was removed.
+Physical Files/share gestures remain a separate gate; no owner profile has been
+restored during these checks. The developer-only backup diagnostic hook is
+excluded from production executables.
 
 The previous fully qualified baseline was **600.1 / 0.1.44**, source
 `816e51366a33ddb1fe85fbfb9de5a800e6ecbf82`. All **1,168 host tests** passed,

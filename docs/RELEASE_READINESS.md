@@ -63,49 +63,45 @@ regular stable feed, production metadata, frozen preview feed and exact
 
 ### iPhone and iPad evidence
 
-The separately installed iPad preview is now **610.1 / 0.1.44**, source
-`f3c4484630fb50fc090e28b91dc356ebb9438d57`. The real-device backup failure
-was traced to the manifest: file/database snapshots and identity checks succeeded,
-but Foundation's enumerator returned an alternate absolute spelling of the
-same directory. The previous string-prefix guard rejected it. Manifest traversal
-now derives validated relative names and still opens every file through the
-original root descriptor with no-follow checks. The actual iPad confirmed the
-alias condition and completed the encrypted export; its private working files
-were removed. Nothing was restored or uploaded. All thirteen messages, two
-contacts, identity, native/web preferences and the offline map were preserved;
-both Family apps' checked state, identity and preferences remained byte-identical.
+The separately installed iPad preview is **610.1 / 0.1.44**, source
+`f3c4484630fb50fc090e28b91dc356ebb9438d57`. Two real export failures have
+been repaired: an alternate Foundation directory spelling was rejected while
+building the manifest, and the screen accepted passwords outside AppleArchive's
+supported encoded length. Descriptor-rooted traversal fixes the path issue
+without following symlinks. The screen and worker now share the 20–256 UTF-8-byte
+password rule, explain unsupported input before copying the profile, and leave
+the password and archive format unchanged.
 
-All **80 native backup checks** passed on each simulator in
-[47618499680](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47618499680),
-including the parent-alias archive round trip and error-redaction checks.
-All 92 personal native signatures and 5,662 sealed ordinary resources verified.
-The repaired-source normal device and unsigned App Store archive jobs passed in
-[47619145321](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47619145321);
-the full expanded simulator suites in that run remain under qualification.
-Do not treat the archive jobs as completed simulator or distribution checks.
-Physical Files-picker interaction is being checked separately from the successful
-on-device encrypted export.
+Native SDK round trips in
+[47622653999](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47622653999)
+verified the password boundaries. All **86 native backup cases on each
+simulator** passed on the installed source in
+[47622958668](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47622958668),
+with original pass records and component hashes independently verified. The
+preceding path-only fix passed all 80 cases on each simulator; it is historical
+evidence, not a substitute for the expanded password checks.
 
+The same-key **607.1 → 610.1** iPad upgrade preserved all **4,574 saved files**
+byte-identically before launch. Five supported password shapes completed
+on-device encryption, both out-of-range cases were rejected clearly, and a
+complete disposable encrypted profile export succeeded. The app then removed
+the export without fetching its contents or restoring anything. All thirteen
+messages, two contacts, identity, maps and native/web preferences remained
+intact. Both Family apps' checked state, identities and preferences stayed
+byte-identical. No owner password was requested, recorded or uploaded.
 
-**Manual-flow follow-up:** The initial manual export still failed with
-`encrypting:unavailable`; the owner then confirmed that a longer password worked.
-Native SDK round trips on run `47622653999` independently verified the internal
-20–256-byte password range: 19 and 257 ASCII bytes were rejected, while 20 and
-256 completed encryption and decryption. The old app accepted 12 characters and
-up to 1,024 bytes. The repair shares one byte-aware validation rule between the
-screen and worker, explains unsupported input before copying the profile, and
-keeps passwords and the archive format unchanged. All **86 native backup cases
-passed on each simulator** on source `f3c4484`, with original pass records and
-source hashes independently verified. The same-key iPad upgrade to **610.1**
-kept all **4,574 saved files** byte-identical before launch. On the actual iPad,
-five supported password shapes completed encryption, both out-of-range cases
-were rejected clearly, and a complete disposable encrypted profile export
-succeeded. The export was removed by the app without fetching its contents or
-restoring anything. All 13 messages, two contacts, identity, maps and preferences
-remained intact; both Family apps' saved state and identities were unchanged.
-The full current-source native/Files journeys are still running. No owner
-password was requested, recorded or uploaded. Actual physical Files save/share
-gestures remain unqualified; no owner profile was restored during these checks.
+The fresh [complete run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47630394420)
+on source `00f5bf2405577c1b09fbae9fea37dd60b9e43364` passed all **425 cases on
+each simulator**: 410 native checks and all fifteen UI journeys. The real Files
+save/import/decryption/cold-restore flow passed on both devices. Both original
+artifact digests, all 425 actual case records per device and the complete
+fifteen-case UI plans were independently verified against the exact compiled
+source. Earlier launch and missed-switch-tap failures remain
+retained. The corrected gesture requires the actual switch state before editing
+or hiding the synthetic password; no UI assertion was removed.
+Physical Files/share gestures remain a separate gate; no owner profile has been
+restored during these checks. The developer-only backup diagnostic hook is
+excluded from production executables.
 
 The retained iPhone, large-iPhone and iPad full-suite runs on earlier follow-up
 sources each passed all 414 checks, including real Files save/import/cold restore,
@@ -153,9 +149,13 @@ call alert or the visible call controls. Real camera/Photos/Files picker,
 speech-quality, headset, interruption, physical iPhone, radio and locked-screen
 network tests remain separate gates.
 
-Family's unchanged iOS runtime passed 99 live and one preview case on each
-simulator. Exact final-tag device **588.1** and unsigned App Store **589.1**
-archives verified all 35 first-party modules and 90 framework seals. Six actual
+Family's fresh shared-packaging qualification passed all four simulator suites
+in [47630518464](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47630518464):
+99 live and one preview case on each device, without failures or skips. All
+original artifact digests and every expected passing case record were verified.
+The Family app/runtime source remains unchanged from released source `f153f987`.
+The earlier final-tag device **588.1** and unsigned App Store **589.1**
+archives separately verified all 35 first-party modules and 90 framework seals. Six actual
 final-tag listing captures passed visual review at three display sizes.
 The same-key upgrade installed **588.1** over Family Mailbox Test **541.1**.
 All sixteen saved files were byte-identical before first launch, including its
@@ -221,8 +221,13 @@ other bundle file stayed byte-identical. It ran no application and used no
 owner data or Apple credentials. Its seven simulator-only Apple test-framework
 exceptions were checked against the active Xcode SDK's actual identifiers,
 executables and versions; device/production builds reject those frameworks.
-All 56 local archive and privacy checks passed. Full current-source iPhone and
-iPad qualification remains tracked separately.
+The immutable neXt and Family production downloads were also independently
+verified: all 91 native-framework seals and 10,269 code-page digests passed in
+each, including the newly sealed upstream Python framework. Five tamper controls
+were rejected for each archive, and all four embedded privacy declarations
+matched their reviewed policies exactly. Neither package was installed or
+submitted to Apple. All 56 local archive and privacy checks passed. Full
+current-source iPhone and iPad qualification remains tracked separately.
 
 ### Distribution gates
 

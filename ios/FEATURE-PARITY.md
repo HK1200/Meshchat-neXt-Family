@@ -73,6 +73,31 @@ original source/build scope. Current-source hardware verification, a physical
 iPhone, real APNs/PushKit delivery and Apple distribution signing remain
 outstanding. Apple enrollment stays on hold.
 
+## Shared runtime packaging qualification — December 6, 2026 (UTC)
+
+The fresh [complete simulator run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47630518464)
+on source `00f5bf2405577c1b09fbae9fea37dd60b9e43364` passed all four suites:
+**99 live cases and one preview case on each of iPhone and iPad**, without
+failures or skips. All four original artifact digests and every expected passing
+case record were independently verified. The live suites retain all 95 native
+checks and four guardian/interface journeys; their private native SIP
+registration checks also completed.
+
+There are no Family app or runtime source changes from released source `f153f987`
+in `ios/FamilyLive`, `ios/LiveRuntime`, `ios/FamilyPreview` or `app/src/main`.
+This follow-up qualifies the shared runtime privacy packaging separately.
+Family's successful unsigned **614.1 / 0.6.34** App Store archive also passed
+independent checks of all 91 native framework seals, all four embedded runtime
+privacy declarations and five tamper controls. The additional seal belongs to
+the upstream Python framework, which now carries its own reviewed declaration.
+This scope covers the reviewed required-reason C imports; it does not claim a
+complete App Store/privacy approval audit or real Apple push delivery.
+
+No physical app was installed or altered for these checks. Regular Family
+**47.6** and Family Mailbox Test **588.1** remain intact. Existing actual-device
+radio/location results retain their recorded build scope. Apple enrollment,
+distribution signing and actual suspended push/call qualification remain on hold.
+
 ## Simulator and production-archive qualification — December 4, 2026 (UTC)
 
 The current Family product passed **93 actual cases on each Apple Silicon
