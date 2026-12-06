@@ -142,11 +142,14 @@ final class ProbeUITests: XCTestCase {
         // append operation. Return it to hidden before exporting the backup.
         let showPassword = form.switches["Show password"]
         reveal(showPassword, in: form, up: false)
-        // SwiftUI exposes the whole row as a switch. The recorded center
-        // tap left it Off; tap the visible trailing control and require the
-        // actual state change before looking for the replacement text field.
+        // SwiftUI exposes both the row and its UISwitch. Wait for stable
+        // geometry and activate the actual visible control once. The large
+        // iPhone recording caught the old row-coordinate tap leaving it On.
+        // Require each real state change before looking for the new field.
         XCTAssertEqual(showPassword.value as? String, "0")
-        showPassword.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        let showControl = showPassword.switches.firstMatch
+        tapSettledButton(showControl.exists ? showControl : showPassword,
+                         in: form, app: app, native: true)
         XCTAssertTrue(form.switches.matching(NSPredicate(
             format: "label == %@ AND value == %@", "Show password", "1"
         )).firstMatch.waitForExistence(timeout: 10), app.debugDescription)
@@ -157,7 +160,8 @@ final class ProbeUITests: XCTestCase {
         XCTAssertFalse(form.staticTexts["next-profile-password-guidance"].exists)
         reveal(showPassword, in: form)
         XCTAssertEqual(showPassword.value as? String, "1")
-        showPassword.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        tapSettledButton(showControl.exists ? showControl : showPassword,
+                         in: form, app: app, native: true)
         XCTAssertTrue(form.switches.matching(NSPredicate(
             format: "label == %@ AND value == %@", "Show password", "0"
         )).firstMatch.waitForExistence(timeout: 10), app.debugDescription)
@@ -186,7 +190,11 @@ final class ProbeUITests: XCTestCase {
         // No test-only route or direct profile write bypasses either picker.
         app.buttons["next-profile-backup-save"].tap()
         let saveFile = app.navigationBars.buttons["Save"].firstMatch
-        XCTAssertTrue(saveFile.waitForExistence(timeout: 20), "The system Files save picker must open")
+        // A fresh simulator starts Files and its document providers here.
+        // The retained compact-phone system log first displayed the remote
+        // controller 31 seconds after the tap, beyond the old 20-second wait.
+        // Keep a bounded cold-start wait and the real picker/save assertions.
+        XCTAssertTrue(saveFile.waitForExistence(timeout: 60), "The system Files save picker must open")
         // Choose the same visible local root for export and import. Files'
         // Recents contains opened documents, not every newly saved archive.
         openLocalFilesRoot(in: app)
