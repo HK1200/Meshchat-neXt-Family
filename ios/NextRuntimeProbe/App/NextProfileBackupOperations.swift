@@ -10,13 +10,15 @@ enum NextProfileBackupOperations {
     enum Failure: Error { case invalidIdentity, unavailable, unsupportedVersion }
 
     static func export(support: URL, cache: URL, preferences: [String: String],
-                       appVersion: String, password: String, identityDirectory: String = "reticulum") throws -> Export {
+                       appVersion: String, password: String, identityDirectory: String = "reticulum", trace: NextProfileBackupTrace? = nil) throws -> Export {
+        trace?.update(.staging)
         guard ["reticulum", "reticulum-simulator"].contains(identityDirectory) else { throw Failure.invalidIdentity }
         let folder = try staging(in: cache)
         var complete = false
         defer { if !complete { try? FileManager.default.removeItem(at: folder) } }
         let profile = folder.appendingPathComponent("profile"), payload = folder.appendingPathComponent("payload")
-        try NextProfileSnapshot.create(from: support, to: profile)
+        try NextProfileSnapshot.create(from: support, to: profile, trace: trace)
+        trace?.update(.identity)
         // The portable layout always uses the physical-device directory name.
         if identityDirectory != "reticulum" {
             guard !FileManager.default.fileExists(atPath: profile.appendingPathComponent("reticulum").path),
@@ -24,15 +26,20 @@ enum NextProfileBackupOperations {
                          profile.appendingPathComponent("reticulum").path) == 0 else { throw Failure.invalidIdentity }
         }
         try identity(profile)
+        trace?.update(.manifest)
         let manifest = try NextProfilePackage.describe(profile, preferences: preferences, appVersion: appVersion)
+        trace?.update(.packing)
         try NextProfilePackage.pack(manifest, from: profile, to: payload)
         let archive = folder.appendingPathComponent("Meshchat-neXt-private.nxtbackup")
+        trace?.update(.encrypting)
         try NextEncryptedArchive.encrypt(payload, to: archive, password: password)
         // Plain staging is no longer needed once authenticated encryption ends.
+        trace?.update(.removingPlaintext)
         try FileManager.default.removeItem(at: profile)
         try FileManager.default.removeItem(at: payload)
         try Task<Never, Never>.checkCancellation()
         complete = true
+        trace?.update(.ready)
         return Export(folder: folder, archive: archive)
     }
 

@@ -130,6 +130,7 @@ struct NextProfileBackupSettings: View {
         do {
             let supportURL = try NextIdentityRecovery.support(), cacheURL = try cache(), secret = password, appVersion = version
             let directory = NextIdentityRecovery.identityDirectoryName
+            let trace = NextProfileBackupTrace()
             let preferences = ["tcpHost", "tcpPort", "testAddress", "tcpPeers"].reduce(into: [String: String]()) { values, key in
                 if let value = UserDefaults.standard.string(forKey: key) { values[key] = value }
             }
@@ -137,11 +138,11 @@ struct NextProfileBackupSettings: View {
             work = Task { @MainActor in
                 defer { busy = false }
                 do {
-                    let value = try await background { try NextProfileBackupOperations.export(support: supportURL, cache: cacheURL, preferences: preferences, appVersion: appVersion, password: secret, identityDirectory: directory) }
+                    let value = try await background { try NextProfileBackupOperations.export(support: supportURL, cache: cacheURL, preferences: preferences, appVersion: appVersion, password: secret, identityDirectory: directory, trace: trace) }
                     if Task.isCancelled { cleanup(value.folder); throw CancellationError() }
                     exportFolder = value.folder; presentation = .export(value.archive)
                     password = ""; confirmation = ""
-                } catch { report(error) }
+                } catch { report(error, trace: trace) }
             }
         } catch { report(error) }
     }
@@ -209,10 +210,11 @@ struct NextProfileBackupSettings: View {
     }
     private func discardCandidate() { cleanup(candidate?.folder); candidate = nil; candidateAddress = "" }
     private func cleanup(_ url: URL?) { if let url { try? FileManager.default.removeItem(at: url) } }
-    private func report(_ problem: Error) {
+    private func report(_ problem: Error, trace: NextProfileBackupTrace? = nil) {
         if problem is CancellationError { notice = "Canceled."; return }
         let value = problem as NSError
         if value.domain == NSCocoaErrorDomain && value.code == NSUserCancelledError { return }
+        if let trace { error = trace.message(for: problem); return }
         error = "The backup could not be prepared. Check the password, available space and backup version. Existing setup files are kept. Close and reopen neXt if a restore was interrupted."
     }
 }

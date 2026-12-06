@@ -372,6 +372,11 @@ private struct ProbeScreen: View {
             set: { if !$0 { notificationRouteError = nil } }
         )) { Button("OK", role: .cancel) { notificationRouteError = nil } } message: { Text(notificationRouteError ?? "") }
         .task { await startSavedRuntimeIfNeeded() }
+        #if DEBUG
+        .task(id: url) {
+            if url != nil { await NextProfileBackupProbe.runIfRequested() }
+        }
+        #endif
     }
 
     @MainActor private func startSavedRuntimeIfNeeded() async {

@@ -17,6 +17,7 @@ targets:
       - path: ../NextRuntimeProbe/App/NextProfileRecovery.swift
       - path: ../NextRuntimeProbe/App/NextProfileNotificationBaselines.swift
       - path: ../NextRuntimeProbe/App/NextProfileBackupOperations.swift
+      - path: ../NextRuntimeProbe/App/NextProfileBackupTrace.swift
       - path: ../NextRuntimeProbe/App/NextLocationGrants.swift
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: org.meshchat.next.profile-snapshot-test-host

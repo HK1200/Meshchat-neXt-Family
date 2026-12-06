@@ -9,7 +9,8 @@ enum NextProfileSnapshot {
     private struct Node { let path: String; let url: URL; let directory: Bool }
 
     static func create(from source: URL, to destination: URL,
-                       maximumBytes: Int64 = NextProfilePackage.maximumBytes) throws {
+                       maximumBytes: Int64 = NextProfilePackage.maximumBytes, trace: NextProfileBackupTrace? = nil) throws {
+        trace?.update(.scanning)
         try Task<Never, Never>.checkCancellation()
         guard maximumBytes > 0, maximumBytes <= NextProfilePackage.maximumBytes,
               !destination.standardizedFileURL.path.hasPrefix(source.standardizedFileURL.path + "/"),
@@ -33,7 +34,8 @@ enum NextProfileSnapshot {
         }
         try collect(source, path: "", depth: 0)
         var databases = Set<String>()
-        for node in nodes where !node.directory {
+        for (index, node) in nodes.filter({ !$0.directory }).enumerated() {
+            trace?.update(.inspecting, item: index)
             let file = try original.file(node.path, create: false); defer { Darwin.close(file) }
             var header = [UInt8](repeating: 0, count: 16)
             let count = header.withUnsafeMutableBytes { Darwin.read(file, $0.baseAddress, $0.count) }
@@ -49,18 +51,21 @@ enum NextProfileSnapshot {
         defer { if !complete { try? FileManager.default.removeItem(at: destination) } }
         try FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: destination.path)
         let staged = try NextProfilePackage.Directory(destination)
+        trace?.update(.creatingDirectories)
         for node in nodes.filter(\.directory).sorted(by: { $0.path.split(separator: "/").count < $1.path.split(separator: "/").count }) {
             try staged.makeDirectory(node.path)
         }
         var total: Int64 = 0
-        for node in nodes.filter({ !$0.directory }).sorted(by: { $0.path < $1.path }) {
+        for (index, node) in nodes.filter({ !$0.directory }).sorted(by: { $0.path < $1.path }).enumerated() {
             try Task<Never, Never>.checkCancellation()
             if companions.contains(node.path) { continue }
             if databases.contains(node.path) {
+                trace?.update(.copyingDatabase, item: index)
                 let result = try NextSQLiteSnapshot.copy(from: node.url, to: destination.appendingPathComponent(node.path), maximumBytes: maximumBytes - total)
                 total += result.bytes
                 continue
             }
+            trace?.update(.copyingFile, item: index)
             let file = try original.file(node.path, create: false); defer { Darwin.close(file) }
             var before = stat()
             guard fstat(file, &before) == 0, before.st_size >= 0 else { throw Failure.unavailable }
@@ -92,6 +97,7 @@ enum NextProfileSnapshot {
             guard fsync(output) == 0 else { throw Failure.unavailable }
             total += count
         }
+        trace?.update(.syncingSnapshot)
         guard fsync(staged.descriptor) == 0 else { throw Failure.unavailable }
         complete = true
     }

@@ -111,6 +111,65 @@ final class ProfileBackupOperationsTests: XCTestCase {
         XCTAssertThrowsError(try NextProfileBackupOperations.import(archive: archive.archive, cache: f.cache, password: password, maximumAppVersion: "0.1.34"))
         XCTAssertEqual(try count(f.support.appendingPathComponent("messages.sqlite3")), 2)
     }
+    func testExportTraceFinishesReadyAndKeepsTheLiveProfileWritable() throws {
+        let f = try fixture(); defer { sqlite3_close_v2(f.database) }
+        let trace = NextProfileBackupTrace()
+        let archive = try NextProfileBackupOperations.export(support: f.support, cache: f.cache,
+            preferences: f.preferences, appVersion: "0.1.44", password: password, trace: trace)
+        XCTAssertEqual(trace.report().step, .ready)
+        XCTAssertTrue(trace.report().success)
+        XCTAssertNil(trace.report().reason)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: archive.archive.path))
+        XCTAssertEqual(sqlite3_exec(f.database, "INSERT INTO messages VALUES(3)", nil, nil, nil), SQLITE_OK)
+        XCTAssertEqual(try count(f.support.appendingPathComponent("messages.sqlite3")), 3)
+    }
+    func testFailedIdentityReportsItsStageWithoutRetainingPlainWorkingFiles() throws {
+        let f = try fixture(); defer { sqlite3_close_v2(f.database) }
+        try FileManager.default.removeItem(at: f.support.appendingPathComponent("reticulum/identity"))
+        let trace = NextProfileBackupTrace()
+        do {
+            _ = try NextProfileBackupOperations.export(support: f.support, cache: f.cache,
+                preferences: f.preferences, appVersion: "0.1.44", password: password, trace: trace)
+            XCTFail("Missing identity must fail")
+        } catch {
+            XCTAssertEqual(trace.report(error).step, .identity)
+            XCTAssertFalse(trace.report(error).success)
+        }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: f.cache.path), [])
+        XCTAssertEqual(try count(f.support.appendingPathComponent("messages.sqlite3")), 2)
+    }
+    func testMalformedDatabaseReportsTheCopyStageAndLeavesItsOriginalUntouched() throws {
+        let f = try fixture(); defer { sqlite3_close_v2(f.database) }
+        let invalid = Data("SQLite format 3\0not an actual SQLite database".utf8)
+        let original = f.support.appendingPathComponent("invalid.sqlite3")
+        try invalid.write(to: original)
+        let trace = NextProfileBackupTrace()
+        do {
+            _ = try NextProfileBackupOperations.export(support: f.support, cache: f.cache,
+                preferences: f.preferences, appVersion: "0.1.44", password: password, trace: trace)
+            XCTFail("Malformed database must fail")
+        } catch {
+            XCTAssertEqual(trace.report(error).step, .copyingDatabase)
+            XCTAssertEqual(trace.report(error).reason, "database.invalidDatabase")
+        }
+        XCTAssertEqual(try Data(contentsOf: original), invalid)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: f.cache.path), [])
+    }
+    func testBackupDiagnosticNeverCopiesUntrustedErrorDescriptionsOrUserInfo() throws {
+        let secret = "private name /owner/files/key passwords message contents"
+        let error = NSError(domain: NSCocoaErrorDomain, code: NSFileReadNoPermissionError,
+            userInfo: [NSLocalizedDescriptionKey: secret, NSFilePathErrorKey: secret,
+                       NSUnderlyingErrorKey: NSError(domain: secret, code: 17)])
+        let trace = NextProfileBackupTrace(); trace.update(.copyingFile, item: 12)
+        let report = trace.report(error), encoded = try JSONEncoder().encode(report)
+        let text = String(decoding: encoded, as: UTF8.self)
+        XCTAssertFalse(text.contains(secret))
+        XCTAssertFalse(trace.message(for: error).contains(secret))
+        XCTAssertEqual(report.systemCode, NSFileReadNoPermissionError)
+        XCTAssertEqual(report.item, 12)
+        XCTAssertEqual(report.reason, "system")
+        XCTAssertTrue(trace.message(for: NextProfileSnapshot.Failure.changed).contains("A file changed"))
+    }
     func testPreviousIdentityRestoreIntentIsNotIncludedInPortableBackup() throws {
         let f = try fixture(); defer { sqlite3_close_v2(f.database) }
         let path = f.support.appendingPathComponent("identity-restore.pending"), original = Data("uncommitted identity restore intent".utf8)
