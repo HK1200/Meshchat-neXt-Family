@@ -1,0 +1,22 @@
+name: Inspect native archive password limits
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  encryption-sdk:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          persist-credentials: false
+      - name: Read the installed Apple SDK password requirements
+        run: |
+          xcodebuild -version
+          sdk_path="$(xcrun --sdk macosx --show-sdk-path)"
+          if [[ -f "$sdk_path/usr/include/AppleArchive/AEAContext.h" ]]; then
+            rg -n -C 8 'AEAContextSetPassword|PASSWORD|password' "$sdk_path/usr/include/AppleArchive/AEAContext.h"
+          fi
+      - name: Encrypt and decrypt synthetic files at the native password boundaries
+        run: swift ios/ProfileBackupChecks/diagnose-password-limits.swift
