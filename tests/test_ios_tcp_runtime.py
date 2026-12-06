@@ -296,7 +296,9 @@ def test_tcp_runtime_delivers_only_into_approved_conversations(tmp_path, public_
 def run_simulator_peer(folder, public_peer, _pipe):
     root = Path(__file__).resolve().parents[1]
     sys.path.insert(0, os.environ.get("FAMILY_IOS_TCP_TEST_RUNTIME") or str(root / "app/src/main/python"))
-    runpy.run_path(str(root / "ios/simulator-peer.py"))["main"](folder, public_peer, drop_test=not public_peer)
+    runpy.run_path(str(root / "ios/simulator-peer.py"))["main"](
+        folder, public_peer, drop_test=not public_peer, require_stamps=not public_peer
+    )
 
 
 @pytest.mark.parametrize("public_peer", PUBLIC_PEERS)
@@ -310,6 +312,10 @@ def test_simulator_echo_fixture(tmp_path, public_peer):
             assert time.monotonic() < deadline, "Simulator echo peer did not publish its manifest"
             time.sleep(0.2)
         peer = json.loads(fixture.read_text())
+        if not public_peer:
+            assert peer["host"] == "127.0.0.1"
+            assert peer["stampCost"] == 8
+            assert peer["requiresValidStamps"] is True and peer["includesReplyTickets"] is True
 
         client = start_process(stack, run_family, tmp_path / "client")
         password = "local test guardian password"

@@ -29,7 +29,13 @@ trap 'exit 130' INT
 # cancelled before its EXIT trap can finish.
 mkdir -p "$PWD/RuntimeBuild/results"
 peer_log="$PWD/RuntimeBuild/results/peer-${device_family}.log"
-PYTHONPATH="$PWD/RuntimeBuild/staged" python3 -u -S simulator-peer.py "$run/hub" "$mode" > "$peer_log" 2>&1 &
+# Match an ordinary neXt receiver on the private network: require proof of
+# work for the first message and offer a signed reply ticket for later sends.
+# Public RMAP probing keeps its existing opt-in behavior and cannot use this
+# loopback-only fixture policy.
+peer_arguments=("$run/hub" "$mode")
+if [[ "$mode" == local ]]; then peer_arguments+=("" "" "" "require-stamps"); fi
+PYTHONPATH="$PWD/RuntimeBuild/staged" python3 -u -S simulator-peer.py "${peer_arguments[@]}" > "$peer_log" 2>&1 &
 ln -s -- "$peer_log" "$run/peer.log"
 peer_pid=$!
 for ((i=0; i<300; i++)); do
@@ -39,4 +45,15 @@ for ((i=0; i<300; i++)); do
 done
 test -f "$run/hub/peer.json" || { cat "$run/peer.log"; exit 1; }
 cp -- "$run/hub/peer.json" RuntimeBuild/test-peer.json
+if [[ "$mode" == local ]]; then
+    python3 - "$run/hub/peer.json" "$PWD/RuntimeBuild/results/peer-${device_family}-validation-policy.json" <<'PYTHON'
+import json, sys
+from pathlib import Path
+peer = json.loads(Path(sys.argv[1]).read_text())
+assert peer['host'] == '127.0.0.1'
+assert peer['stampCost'] == 8 and peer['requiresValidStamps'] is True and peer['includesReplyTickets'] is True
+Path(sys.argv[2]).write_text(json.dumps({'loopback_only': True, 'stamp_cost': 8,
+    'valid_stamps_required': True, 'reply_tickets_offered': True}) + '\n')
+PYTHON
+fi
 bash test-preview.sh "${1:-}" FamilyLive || { cat "$run/peer.log"; exit 1; }
