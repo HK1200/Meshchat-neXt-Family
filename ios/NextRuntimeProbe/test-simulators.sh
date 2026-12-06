@@ -451,6 +451,14 @@ PYTHON
                 "$result_set/$device-interface-state.json" \
                 || echo "Structural report unavailable; the original test failure is retained"
         fi
+        # Distinguish a missing encrypted export from a blank system picker.
+        # Only sizes/existence are retained; no backup contents or paths leave
+        # this fresh disposable simulator.
+        if [[ -n "$next_synthetic_data" ]]; then
+            python3 "$probe/collect-backup-cache-report.py" "$next_synthetic_data" \
+                "$result_set/$device-backup-cache-state.json" \
+                || echo "Backup cache metadata unavailable; the original test failure is retained"
+        fi
         mkdir -p "$result_set/crashes-$device"
         for report in "$HOME/Library/Logs/DiagnosticReports/"NextRuntimeProbe*.ips \
                       "$HOME/Library/Logs/DiagnosticReports/"NextRuntimeProbe*.crash; do
