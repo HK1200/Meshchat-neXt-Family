@@ -67,6 +67,34 @@ regular stable feed, production metadata, frozen preview feed and exact
 
 ### iPhone and iPad evidence
 
+### iOS messaging follow-up under qualification
+
+Development source `5de1cb9226d9ee7f837f53c4e3e05a0a0ad39029` includes three
+additional neXt repairs that are not in the installed 619.1 preview yet:
+
+- A queued message can be canceled durably, including across restart. Retrying
+  a failed or canceled outgoing message preserves its text, attachments and
+  quote, then replaces the old failed bubble after the new message is saved.
+- Journaled replies attach a current LXMF reply-ticket stamp before submission.
+  A private test reproduced a transport receipt without receiver acceptance on
+  the old code, even over a direct local connection. The repair passed against
+  a standard receiver enforcing stamp cost 8, including exact signed file,
+  photo and quote preservation. This finding does not establish the cause of
+  earlier public-peer connectivity problems.
+- The neXt simulator peer now enforces standard cost-8 stamps and offers reply
+  tickets. Each display must still pass all 410 native and fifteen UI cases.
+  The first two iPhone attempts exposed a missed password-switch test tap and
+  a slow first launch of the system Files picker; their original failures and
+  recordings are retained. The test repair keeps every behavior assertion.
+
+The [full phone/iPad and archive run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47715149761)
+and [large-phone run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47715153367)
+are pending. Signing and installation stay gated on independently verified
+original results. Actual iPad/Android receiver-inbox acceptance and the new
+neXt radio checks remain pending; the earlier Family hardware evidence below
+has its own build scope. Regular Family 47.6 and Family Mailbox Test 588.1 have
+not been changed. Apple enrollment remains on hold.
+
 The separately installed iPad preview is **619.1 / 0.1.44**, source
 `cf6bd6e40b4e003967c6040e49ed000dfeb0aab7`. The backup fixes handle an alternate
 Foundation directory spelling, reject passwords outside AppleArchive's supported
@@ -95,6 +123,11 @@ native/web preferences remained intact after both export and final normal
 startup. Both Family apps' checked state, identities and preferences stayed
 byte-identical. Only the expected automatic announce timestamp advanced. No owner
 password was requested, recorded or uploaded.
+
+The owner subsequently completed **Save backup to Files** in 619.1 and
+confirmed that the file was saved and the backup screens closed. This verifies
+the physical encrypted-file save interaction. Other share destinations and a
+physical import/restore remain separate checks; no owner setup was restored.
 
 The actual WebKit conversation and composer rendered readably. A second launch
 without diagnostic or inspection flags produced fresh completed render records

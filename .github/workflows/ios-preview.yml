@@ -204,6 +204,7 @@ jobs:
           path: |
             ios/RuntimeBuild/results/*.xcresult
             ios/RuntimeBuild/results/peer-*.log
+            ios/RuntimeBuild/results/*-validation-policy.json
             ios/RuntimeBuild/results/*-summary.json
             ios/RuntimeBuild/results/*-tests.json
             ios/RuntimeBuild/results/*-failed-attachments
@@ -401,6 +402,7 @@ jobs:
             ios/RuntimeBuild/results/*-summary.json
             ios/RuntimeBuild/results/*-tests.json
             ios/RuntimeBuild/results/peer-*.log
+            ios/RuntimeBuild/results/*-validation-policy.json
             ios/RuntimeBuild/results/*-failed-attachments
             ios/RuntimeBuild/results/*-boot.*
           if-no-files-found: ignore

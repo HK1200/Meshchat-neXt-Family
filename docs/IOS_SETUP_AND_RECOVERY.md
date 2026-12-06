@@ -94,9 +94,11 @@ are not included in the portable file. Location sharing stays stopped after
 restoration. This is a neXt profile backup, not an import into Family or a public
 contact card.
 
-The iOS backup feature is still under verification. Encrypted export has passed
-on the actual iPad, and recovery tests use disposable profiles. Physical Files
-and share-sheet gestures remain a separate check; see the
+The iOS backup feature is still under verification. Encrypted creation and
+**Save backup to Files** completed on the actual iPad preview, build 619.1; the
+owner confirmed the file was saved and closed the backup screens. Other sharing
+destinations and physical import/restore still need verification. Recovery tests
+use disposable profiles; see the
 [current verification record](RELEASE_READINESS.md#iphone-and-ipad-evidence).
 Do not restore over your regular setup just to try the feature.
 
