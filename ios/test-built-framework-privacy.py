@@ -85,7 +85,7 @@ def check():
             allowed |= {"Frameworks/" + name + "/" + suffix for suffix in [executable, "PrivacyInfo.xcprivacy", "_CodeSignature/CodeResources"]}
         changes = {name for name in before.keys() | after.keys() if before.get(name) != after.get(name)}
         assert changes <= allowed and len(changes) >= 8
-        report = dict(ok=True,original_source=SOURCE,original_run=RUN,original_passed_job=JOB,original_artifact=ARTIFACT,original_artifact_sha256=ZIP_SHA,unsigned_IPA_sha256=IPA_SHA,missing_declarations_reproduced_before=True,read_only_check_changed_nothing=True,installed=installed,verified=verified,only_reviewed_metadata_and_Apple_signature_paths_changed=True,all_other_bundle_files_byte_identical=True,changed_paths=sorted(changes),application_executed=False,physical_device_used=False,owner_data_or_Apple_credentials_used=False,Apple_enrollment=False,release_qualified=False)
+        report = dict(ok=True,original_source=SOURCE,original_run=RUN,original_run_conclusion=run["conclusion"],original_passed_job=JOB,original_artifact=ARTIFACT,original_artifact_sha256=ZIP_SHA,unsigned_IPA_sha256=IPA_SHA,missing_declarations_reproduced_before=True,read_only_check_changed_nothing=True,installed=installed,verified=verified,only_reviewed_metadata_and_Apple_signature_paths_changed=True,all_other_bundle_files_byte_identical=True,changed_paths=sorted(changes),application_executed=False,physical_device_used=False,owner_data_or_Apple_credentials_used=False,Apple_enrollment=False,release_qualified=False)
         (output / "proof.json").write_text(json.dumps(report,indent=2) + "\n")
         print(json.dumps(report,indent=2))
 
