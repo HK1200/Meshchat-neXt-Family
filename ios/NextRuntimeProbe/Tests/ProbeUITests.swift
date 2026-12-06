@@ -129,7 +129,7 @@ final class ProbeUITests: XCTestCase {
         let password = form.secureTextFields["next-profile-password"]
         reveal(password, in: form, up: false)
         XCTAssertTrue(password.exists, app.debugDescription)
-        password.tap(); password.typeText("abcdefghijkl")
+        enterProfilePassword(password, value: "abcdefghijkl", in: app)
         let keyboardDone = app.buttons["next-profile-done-typing"]
         XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10), app.debugDescription)
         keyboardDone.tap()
@@ -168,7 +168,7 @@ final class ProbeUITests: XCTestCase {
         let confirmation = form.secureTextFields["next-profile-confirm-password"]
         reveal(confirmation, in: form, up: false)
         XCTAssertTrue(confirmation.exists, app.debugDescription)
-        confirmation.tap(); confirmation.typeText("abcdefghijklmnopqrst")
+        enterProfilePassword(confirmation, value: "abcdefghijklmnopqrst", in: app)
         XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10), app.debugDescription)
         keyboardDone.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
@@ -202,7 +202,7 @@ final class ProbeUITests: XCTestCase {
         let importPassword = form.secureTextFields["next-profile-password"]
         reveal(importPassword, in: form, up: false)
         XCTAssertTrue(importPassword.isHittable)
-        importPassword.tap(); importPassword.typeText("abcdefghijklmnopqrst")
+        enterProfilePassword(importPassword, value: "abcdefghijklmnopqrst", in: app)
         XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10)); keyboardDone.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
         reveal(choose, in: form)
@@ -1308,6 +1308,20 @@ final class ProbeUITests: XCTestCase {
             start.press(forDuration: 0.05, thenDragTo: end)
         }
         XCTAssertTrue(element.waitForExistence(timeout: 10) && fullyVisible(), XCUIApplication().debugDescription)
+    }
+
+    private func enterProfilePassword(_ field: XCUIElement, value: String, in app: XCUIApplication) {
+        XCTAssertTrue(field.waitForExistence(timeout: 10) && field.isEnabled && field.isHittable,
+                      app.debugDescription)
+        // A Form's first touch after scrolling can stop deceleration without
+        // focusing its secure field. The retained large-iPhone recording has
+        // no keyboard after that tap. Require the actual keyboard before
+        // sending text; never turn a failed typing event into a passing test.
+        field.tap()
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { field.tap() }
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10),
+                      "The selected backup password field must open its keyboard")
+        field.typeText(value)
     }
 
     private func replace(_ field: XCUIElement, with value: String, in app: XCUIApplication) {
