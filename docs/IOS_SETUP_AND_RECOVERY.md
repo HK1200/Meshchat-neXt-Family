@@ -58,63 +58,47 @@ settings belong to this installation. This identity-only file does not contain
 message history, preferences, SIP passwords or radio pairing; it is not a
 complete app backup.
 
-### neXt private app backup (development source)
+### neXt private app backup
 
-The bell opens **Message alerts**. Choose **Private app backup** to save the
+Open the bell → **Message alerts** → **Private app backup** to save your
 messaging identity, contacts, conversations, received files and local app
-settings together. This is separate from the identity-only file above. The
-complete system Files save/import/restore journey passed on both simulators.
-Physical Files and share-sheet gestures still need verification; use a
-disposable profile for development recovery checks.
+settings together. This is separate from the identity-only file above.
 
-Enter a long backup passphrase, confirm it, then choose
-**Create encrypted backup**. In **Private backup**, choose **Save backup to
-Files** and select a private destination in the system Files picker. **Share
-encrypted backup** remains a separate option for another destination. Keep both the `.nxtbackup` file and its
-password somewhere private; neXt cannot recover a forgotten backup password.
-Use a long passphrase, such as five unrelated words. For letters and numbers,
-use 20–256 characters; emoji and other text can reach the encoded limit sooner.
-The encrypted snapshot supports up to 2 GB, including downloaded maps.
+1. Enter and confirm a long passphrase, such as five unrelated words. For
+   letters and numbers, use 20–256 characters; emoji and other text can reach
+   the encoded limit sooner. The screen explains when a password is too short
+   or too long.
+2. Tap **Create encrypted backup**. When **Private backup** opens, choose
+   **Save backup to Files** and select a private destination. **Share encrypted
+   backup** offers another destination if needed.
+3. Keep the `.nxtbackup` file and its password somewhere private. neXt cannot
+   recover a forgotten backup password. The encrypted snapshot supports up to
+   2 GB, including downloaded maps.
 
-Development build **607.1** fixes a real iPad backup-preparation error caused by
-alternate directory paths. It completed encrypted export on the physical iPad
-without replacing its setup. If backup preparation stops, the screen now names
-the failing step and a short diagnostic code. Keep that code for troubleshooting;
-do not uninstall the app or delete its data. A busy or changing file may need a
-retry. Physical Files-picker interaction remains a separate verification step.
+If preparation stops, keep the failing step and short diagnostic code shown on
+the screen. Retry after other file activity finishes; do not uninstall neXt or
+delete its data. Development build **610.1** fixes the earlier directory-path
+error and explains unsupported password lengths before starting the backup.
 
-**Manual-flow follow-up:** The initial manual export still failed with
-`encrypting:unavailable`; the owner then confirmed that a longer password worked.
-Native SDK round trips on run `47622653999` independently verified the internal
-20–256-byte password range: 19 and 257 ASCII bytes were rejected, while 20 and
-256 completed encryption and decryption. The old app accepted 12 characters and
-up to 1,024 bytes. The repair shares one byte-aware validation rule between the
-screen and worker, explains unsupported input before copying the profile, and
-keeps passwords and the archive format unchanged. All **86 native backup cases
-passed on each simulator** on source `f3c4484`, with original pass records and
-source hashes independently verified. The same-key iPad upgrade to **610.1**
-kept all **4,574 saved files** byte-identical before launch. On the actual iPad,
-five supported password shapes completed encryption, both out-of-range cases
-were rejected clearly, and a complete disposable encrypted profile export
-succeeded. The export was removed by the app without fetching its contents or
-restoring anything. All 13 messages, two contacts, identity, maps and preferences
-remained intact; both Family apps' saved state and identities were unchanged.
-The full current-source native/Files journeys are still running. No owner
-password was requested, recorded or uploaded. Actual physical Files save/share
-gestures remain unqualified; no owner profile was restored during these checks.
+To restore, use the same or a newer neXt version:
 
+1. Enter the backup password and tap **Choose encrypted backup**. Browse to
+   the file in Files; a newly saved file may not appear in Recents.
+2. Review the backup date, app version and messaging address before choosing
+   **Restore after restart**, then **Prepare restore** in the confirmation.
+3. Close neXt from the app switcher and reopen it. The original setup is retained
+   on the device; **Cancel pending restore** leaves it active.
 
-To restore, enter the backup's password and choose **Choose encrypted backup**.
-Browse to the file in Files; a newly saved file may not appear in Recents.
-After import, review the backup date, app version and messaging address. Choose
-**Restore after restart**, then **Prepare restore** in the confirmation. Close
-neXt from the app switcher and reopen it. The original setup is retained on the
-device; **Cancel pending restore** leaves it active.
+Saved passwords, push enrollment and Bluetooth pairing stay with the device and
+are not included in the portable file. Location sharing stays stopped after
+restoration. This is a neXt profile backup, not an import into Family or a public
+contact card.
 
-Restore into the same or a newer neXt version. Saved passwords, push enrollment
-and Bluetooth pairing stay with the device and are not included in the portable
-file. Location sharing stays stopped after restoration. This is a neXt profile
-backup, not an import into Family or a public contact card.
+The iOS backup feature is still under verification. Encrypted export has passed
+on the actual iPad, and recovery tests use disposable profiles. Physical Files
+and share-sheet gestures remain a separate check; see the
+[current verification record](RELEASE_READINESS.md#iphone-and-ipad-evidence).
+Do not restore over your regular setup just to try the feature.
 
 ## First setup and approved contacts
 

@@ -189,16 +189,40 @@ current 588.1 observations, rather than substituted historical results.
 Whole-device capture timed out; native picker, remaining visual checks and
 suspended internet delivery retain their separate gates.
 
-### neXt app icon follow-up
+### neXt app icon and runtime privacy follow-up
 
 Inspection of the actual signed 610.1 app found no primary icon declaration or
 compiled asset catalog. The added catalog reuses the unchanged released neXt
 vector as an opaque 1024-pixel icon. Its source and output hashes are recorded.
-The production archive gate now requires both iPhone and iPad icon declarations,
-the referenced PNG resources and `Assets.car`; 37 local archive checks passed,
-including rejection of missing declarations and missing files. The new Xcode
-archives still need to confirm the compiled output. Earlier unsigned archives
-remain toolchain evidence and do not qualify this newly strengthened icon gate.
+The strengthened gate requires both iPhone and iPad icon declarations, their
+referenced PNG resources and `Assets.car`. The normal, inspection and unsigned
+App Store neXt archives passed in
+[47625453783](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47625453783).
+The three neXt archives and Family's unsigned App Store archive also passed
+with the reviewed framework privacy metadata in
+[47627321425](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47627321425).
+That whole run failed during simulator builds because the new audit encountered
+Apple's injected test frameworks; its archive successes do not qualify the
+simulator tests.
+
+The actual packaged runtime contains four frameworks that import covered file,
+clock or disk-space APIs. Each now receives its own reviewed privacy declaration;
+an app-level declaration alone does not cover those dynamic libraries. The
+build audits the packaged C imports before any change, preserves sufficient
+upstream metadata and notices, rejects unexplained imports and refreshes only
+the affected signatures. The scope is these reviewed required-reason C APIs,
+not a claim of a complete privacy or App Store approval audit.
+
+The independent Apple-runner proof passed in
+[47628430313](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47628430313).
+It reproduced the missing declarations in the original unsigned archive,
+added and verified all four manifests and signatures, and confirmed that every
+other bundle file stayed byte-identical. It ran no application and used no
+owner data or Apple credentials. Its seven simulator-only Apple test-framework
+exceptions were checked against the active Xcode SDK's actual identifiers,
+executables and versions; device/production builds reject those frameworks.
+All 56 local archive and privacy checks passed. Full current-source iPhone and
+iPad qualification remains tracked separately.
 
 ### Distribution gates
 
