@@ -89,7 +89,16 @@ def run_cases(source, test_run, destination, prefix, *, run=subprocess.run,
             watcher.daemon = True
             watcher.start()
         try:
-            completed = run(command, check=False)
+            # XCTest's own 900-second cap does not bound a stalled xcodebuild
+            # launcher or teardown. Leave that full allowance plus five minutes
+            # for cleanup, then retain a failed case rather than losing the
+            # runner's entire 90-minute artifact-upload window.
+            completed = run(command, check=False, timeout=1200)
+        except subprocess.TimeoutExpired:
+            plan['failure'] = {'case': name, 'kind': 'xcodebuild_wall_timeout', 'seconds': 1200}
+            plan_path.write_text(json.dumps(plan, indent=2) + '\n')
+            retain_sample(result)
+            return 124
         finally:
             if watcher is not None:
                 watcher.cancel()

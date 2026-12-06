@@ -70,6 +70,27 @@ class UICaseRunnerTests(unittest.TestCase):
             self.assertEqual(v.verify(combined, results, root, ui_only=True)['source_cases_verified'],2)
             self.assertFalse(Path(str(prefix)+'-failed-path.txt').exists())
 
+    def test_launcher_timeout_retains_failure_and_never_qualifies_later_cases(self):
+        import subprocess
+        with tempfile.TemporaryDirectory(dir=HERE) as d:
+            root=Path(d);source=root/'ProbeUITests.swift'
+            source.write_text('func testA() {} func testB() {}')
+            calls=[];captures=[]
+            def stalled(command, **options):
+                calls.append(command)
+                self.assertEqual(options['timeout'],1200)
+                raise subprocess.TimeoutExpired(command,options['timeout'])
+            def forbidden(*args):raise AssertionError('A timed-out case cannot produce a pass')
+            prefix=root/'ui'
+            self.assertEqual(m.run_cases(source,root/'test.xctestrun','disposable',prefix,
+                run=stalled,read=forbidden,capture=lambda *args:captures.append(args)),124)
+            self.assertEqual(len(calls),1);self.assertEqual(len(captures),1)
+            plan=json.loads(Path(str(prefix)+'-plan.json').read_text())
+            self.assertEqual(plan['verified'],[])
+            self.assertEqual(plan['failure'],{'case':'testA','kind':'xcodebuild_wall_timeout','seconds':1200})
+            self.assertIn('testA.xcresult',Path(str(prefix)+'-failed-path.txt').read_text())
+            self.assertFalse(Path(str(prefix)+'-summary.json').exists())
+
     def test_first_failure_stops_remaining_cases_and_retains_exact_bundle(self):
         with tempfile.TemporaryDirectory(dir=HERE) as d:
             root=Path(d); source=root/'ProbeUITests.swift'
