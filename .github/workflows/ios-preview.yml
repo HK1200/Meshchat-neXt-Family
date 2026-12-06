@@ -55,9 +55,9 @@ on:
         type: string
         default: ""
       next_simulator:
-        description: Select one neXt simulator for a retry, or both for full qualification
+        description: Run both devices, one retry, or the large iPhone display
         type: choice
-        options: [both, iPhone, iPad]
+        options: [both, iPhone, iPad, iPhoneLarge]
         default: both
       store_screenshots:
         description: Capture Store-edition screenshots using disposable local test contacts
@@ -226,7 +226,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: ${{ fromJSON(inputs.next_simulator == 'iPhone' && '["iPhone"]' || inputs.next_simulator == 'iPad' && '["iPad"]' || '["iPhone", "iPad"]') }}
+        device: ${{ fromJSON((inputs.next_simulator == 'iPhone' || inputs.next_simulator == 'iPhoneLarge') && '["iPhone"]' || inputs.next_simulator == 'iPad' && '["iPad"]' || '["iPhone", "iPad"]') }}
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
         with:
@@ -244,6 +244,7 @@ jobs:
       - name: Test neXt on the selected simulator
         env:
           NEXT_PROBE_DEVICE: ${{ matrix.device }}
+          NEXT_PROBE_PHONE_CLASS: ${{ inputs.next_simulator == 'iPhoneLarge' && 'large' || 'default' }}
           NEXT_PROBE_UNIT_ONLY: ${{ inputs.next_unit_tests && !inputs.next_runtime_probe }}
         run: bash ios/NextRuntimeProbe/test-simulators.sh ios
       - name: Keep neXt simulator results and synthetic test crash reports

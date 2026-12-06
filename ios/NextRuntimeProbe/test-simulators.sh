@@ -28,6 +28,13 @@ if [[ -n "${NEXT_PROBE_DEVICE:-}" ]]; then
     case "$NEXT_PROBE_DEVICE" in iPhone|iPad) simulator_families=("$NEXT_PROBE_DEVICE") ;;
         *) echo "Choose iPhone or iPad for NEXT_PROBE_DEVICE" >&2; exit 2 ;; esac
 fi
+case "${NEXT_PROBE_PHONE_CLASS:-default}" in
+    default|large) ;;
+    *) echo "Choose default or large for NEXT_PROBE_PHONE_CLASS" >&2; exit 2 ;;
+esac
+if [[ "${NEXT_PROBE_PHONE_CLASS:-default}" == large && "${NEXT_PROBE_DEVICE:-}" != iPhone ]]; then
+    echo "The large display option requires NEXT_PROBE_DEVICE=iPhone" >&2; exit 2
+fi
 probe="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 python3 "$probe/test-run-ui-cases.py"
 python3 "$family_ios/test-stop-test-processes.py"
@@ -379,16 +386,19 @@ for device in "${simulator_families[@]}"; do
     destination="$(xcrun simctl list devices available --json | python3 -c '
 import json, sys
 family = sys.argv[1] + " "
+phone_class = sys.argv[2]
 devices = json.load(sys.stdin)["devices"]
 for runtime in sorted(devices, key=lambda k: tuple(int(v) for v in k.split("iOS-")[-1].split("-"))
                       if "iOS-" in k else (), reverse=True):
-    matches = [row["udid"] for row in devices[runtime] if row["name"].startswith(family)]
+    matches = [row["udid"] for row in devices[runtime]
+               if row["name"].startswith(family)
+               and (phone_class != "large" or row["name"].endswith("Pro Max"))]
     if matches:
         print(matches[0])
         break
 else:
     raise SystemExit(f"No {family.strip()} simulator available")
-' "$device")"
+' "$device" "${NEXT_PROBE_PHONE_CLASS:-default}")"
     # Hosted devices can hang migrating old template data before any test runs.
     # Use a fresh simulator; preserve the original template for the UI sibling.
     template_destination="$destination"
