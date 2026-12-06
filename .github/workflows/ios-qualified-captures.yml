@@ -1,0 +1,35 @@
+name: Export qualified iOS listing captures
+on:
+  workflow_dispatch:
+  push:
+    tags: ["ios-qualified-listing-captures-*"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  retained-capture:
+    name: Export actual ${{ matrix.device }} capture
+    runs-on: macos-26
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone, iPad]
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          persist-credentials: false
+      - name: Export from the immutable qualified result
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python3 ios/export-qualified-next-listing.py
+          --device '${{ matrix.device }}'
+          --output 'ios/RuntimeBuild/qualified-listing/${{ matrix.device }}'
+      - name: Retain actual capture and its provenance
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: next-qualified-listing-${{ matrix.device }}
+          path: ios/RuntimeBuild/qualified-listing/${{ matrix.device }}
+          if-no-files-found: error
+          retention-days: 14
