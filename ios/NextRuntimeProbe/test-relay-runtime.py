@@ -28,6 +28,7 @@ def reference_hub(folder,port,reference_source,pipe):
     hub=client.add_hub(server.dest_hash,name='Private Relay Interop');hub.connect()
     wait(lambda:hub.to_dict()['connected'])
     hub.join_room('general');hub.join_room('private',key='private-test-key-201')
+    wait(lambda:hub.welcomed and all(identity.hash in hub.get_members(room) for room in ('general','private')))
     seen=set()
     def message(hub,msg):
         if msg.kind=='msg' and msg.text.startswith('client ') and msg.text not in seen:
@@ -72,6 +73,16 @@ def extract_reference(wheel,folder):
     return folder
 
 
+def wait_for_room_membership(base,prefix,room,own_hash):
+    # A live link and accepted JOIN request precede the hub's JOINED packet.
+    # Observe membership through the real API before attempting any chat post.
+    def confirmed():
+        code,body=api(base,prefix+'/rooms/'+room+'/messages')
+        assert code==200,(code,body)
+        return any(row['hash']==own_hash for row in body['members'])
+    wait(confirmed)
+
+
 def main(folder,reference_source=None,reference_wheel=None):
     folder.mkdir(mode=0o700,parents=True,exist_ok=False)
     if reference_wheel is not None:reference_source=extract_reference(reference_wheel,folder/'desktop-reference')
@@ -86,6 +97,7 @@ def main(folder,reference_source=None,reference_wheel=None):
         with ExitStack() as first:
             ready=app/'first.url';start(first,server,app,ready,settings);wait(ready.exists);base=backend(ready)
             identity=(app/'reticulum/identity').read_bytes()
+            own_hash=api(base,'config')[1]['config']['identity_hash']
             assert api(base,'rrc/hubs')[1]['hubs']==[]
             assert api(base,'rrc/servers')[1]['hubs']==[]
             assert api(base,'rrc/hubs/order',body={'hub_hashes':[]},method='PUT')[0]==403
@@ -103,8 +115,10 @@ def main(folder,reference_source=None,reference_wheel=None):
                 payload={'room':room}
                 if room=='private':payload.update(key='private-test-key-201',remember=True)
                 assert api(base,prefix+'/rooms',body=payload,token=token)[0]==200
+                wait_for_room_membership(base,prefix,room,own_hash)
                 text='client initial '+room
-                assert api(base,prefix+'/rooms/'+room+'/messages',body={'text':text},token=token)[0]==200
+                result=api(base,prefix+'/rooms/'+room+'/messages',body={'text':text},token=token)
+                assert result[0]==200,result
                 def received():
                     messages=api(base,prefix+'/rooms/'+room+'/messages')[1]['messages']
                     return messages if any(row['text']=='server echo: '+text for row in messages) and any(row['text']==text and row.get('delivery')=='sent' for row in messages) else None
@@ -129,8 +143,10 @@ def main(folder,reference_source=None,reference_wheel=None):
             old=api(base,prefix+'/rooms/'+room+'/messages')[1]['messages']
             assert any(row['text']=='client initial '+room for row in old)
             assert any(row['text']=='server echo: client initial '+room for row in old)
+            wait_for_room_membership(base,prefix,room,own_hash)
             text='client after restart '+room
-            assert api(base,prefix+'/rooms/'+room+'/messages',body={'text':text},token=token)[0]==200
+            result=api(base,prefix+'/rooms/'+room+'/messages',body={'text':text},token=token)
+            assert result[0]==200,result
             wait(lambda:any(row['text']=='server echo: '+text for row in api(base,prefix+'/rooms/'+room+'/messages')[1]['messages']))
         assert api(base,prefix,body={},method='DELETE',token=token)[0]==200
         assert api(base,'rrc/hubs')[1]['hubs']==[]
@@ -139,7 +155,8 @@ def main(folder,reference_source=None,reference_wheel=None):
            'real_reticulum_link':True,'both_message_directions':True,'hub_receipts_confirmed':True,
            'public_and_keyed_private_rooms':True,'keys_encrypted_at_rest':True,'identity_unchanged':True,
            'history_and_rooms_survived_restart':True,'disabled_service_remained_off_after_restart':True,
-           'stored_key_rejoined_after_enable':True,'put_csrf_required':True,'no_dm_contacts_or_conversations_created':True}
+           'stored_key_rejoined_after_enable':True,'put_csrf_required':True,'no_dm_contacts_or_conversations_created':True,
+           'reference_membership_confirmed_before_fixture_ready':True,'real_API_membership_confirmed_before_all_four_posts':True}
     (folder/'proof.json').write_text(json.dumps(proof,indent=2)+'\n');print(json.dumps(proof))
 
 if __name__=='__main__':
