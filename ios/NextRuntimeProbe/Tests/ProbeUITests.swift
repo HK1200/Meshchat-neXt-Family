@@ -141,14 +141,25 @@ final class ProbeUITests: XCTestCase {
         // append operation. Return it to hidden before exporting the backup.
         let showPassword = form.switches["Show password"]
         reveal(showPassword, in: form, up: false)
-        showPassword.tap()
+        // SwiftUI exposes the whole row as a switch. The recorded center
+        // tap left it Off; tap the visible trailing control and require the
+        // actual state change before looking for the replacement text field.
+        XCTAssertEqual(showPassword.value as? String, "0")
+        showPassword.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertTrue(form.switches.matching(NSPredicate(
+            format: "label == %@ AND value == %@", "Show password", "1"
+        )).firstMatch.waitForExistence(timeout: 10), app.debugDescription)
         let editingPassword = form.textFields["next-profile-password"]
         reveal(editingPassword, in: form, up: false)
         XCTAssertEqual(editingPassword.value as? String, "abcdefghijkl")
         replace(editingPassword, with: "abcdefghijklmnopqrst", in: app)
         XCTAssertFalse(form.staticTexts["next-profile-password-guidance"].exists)
         reveal(showPassword, in: form)
-        showPassword.tap()
+        XCTAssertEqual(showPassword.value as? String, "1")
+        showPassword.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertTrue(form.switches.matching(NSPredicate(
+            format: "label == %@ AND value == %@", "Show password", "0"
+        )).firstMatch.waitForExistence(timeout: 10), app.debugDescription)
         reveal(password, in: form, up: false)
         XCTAssertTrue(password.exists, "The replacement must return to a hidden password field")
         reveal(choose, in: form)
