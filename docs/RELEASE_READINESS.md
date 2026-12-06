@@ -45,7 +45,11 @@ manifests retain the existing trusted signing identity.
   sandboxing enabled. Windows lacks Authenticode; macOS lacks Developer ID
   signing/notarization. These limitations remain in the installation guides.
 - CI, Security, Scorecard, Android/native builds and exact-source mutation checks
-  passed. Mutation floors remain unchanged: backend 59.84%, frontend 52%.
+  passed. Release qualification measured backend **59.84%** and frontend **52%**;
+  both exceed the unchanged **50% minimum**. These measured scores are not the
+  thresholds. The subsequent main-branch [scheduled mutation run](https://github.com/HK1200/Meshchat-neXt/actions/runs/47664072971)
+  also passed all five backend shards, frontend mutation and the combined check;
+  its backend score was **57.7%**, above the same 50% minimum.
   Both private and real public updater checks selected eight platform/architecture
   combinations and downloaded, verified and staged ten unique payloads. Public
   transport checks used unchanged updater code and disposable profiles; they
