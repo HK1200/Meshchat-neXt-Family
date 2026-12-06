@@ -495,6 +495,8 @@ final class ProbeUITests: XCTestCase {
         send.tap()
         XCTAssertTrue(web.staticTexts["Echo: " + fixture.message].waitForExistence(timeout: 105), app.debugDescription)
         verifyOwnContactQR(app)
+        XCTAssertTrue(web.staticTexts["Echo: " + fixture.message].waitForExistence(timeout: 15), app.debugDescription)
+        retainCleanListingCapture(app, named: "Signed private conversation light")
         verifyAttachmentExport(app)
         verifyProfilePreferences(app, reply: "Echo: " + fixture.message)
     }
@@ -1064,6 +1066,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertEqual(ownLXMFAddress(in: app).label, ownAddress)
         XCTAssertTrue(web.staticTexts[reply].waitForExistence(timeout: 60), app.debugDescription)
         waitForNativeTheme("dark", in: app)
+        retainCleanListingCapture(app, named: "Signed private conversation dark after restart")
         tapSettledWebButton(settings, in: web, app: app)
         XCTAssertTrue(name.waitForExistence(timeout: 15))
         let restoredName = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Simulator profile"), object: name)
@@ -1137,6 +1140,21 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(button.waitForExistence(timeout: 10) && button.isHittable, XCUIApplication().debugDescription)
     }
 
+    private func retainCleanListingCapture(_ app: XCUIApplication, named name: String) {
+        // Retain the actual full display only after the existing signed-message,
+        // restart/theme or QR assertions passed. Never synthesize or crop UI.
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 15), app.debugDescription)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCTAssertFalse(springboard.alerts.firstMatch.exists, "A system permission alert must not cover a listing capture")
+        let banner = springboard.descendants(matching: .any)
+            .matching(identifier: "NotificationShortLookView").firstMatch
+        XCTAssertTrue(banner.waitForNonExistence(timeout: 45), "A system notification must not cover a listing capture")
+        let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        capture.name = name
+        capture.lifetime = .keepAlways
+        add(capture)
+    }
+
     private func verifyOwnContactQR(_ app: XCUIApplication) {
         let address = ownLXMFAddress(in: app)
         XCTAssertTrue(address.waitForExistence(timeout: 10))
@@ -1154,6 +1172,7 @@ final class ProbeUITests: XCTestCase {
         }
         let payloads = detector.features(in: captured).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
         XCTAssertEqual(payloads, [expected], "The displayed QR must contain this device's actual messaging address")
+        retainCleanListingCapture(app, named: "Verified own contact QR")
         app.buttons["Family contact"].tap()
         let familyImage = app.images["my-family-qr-image"]
         XCTAssertTrue(familyImage.waitForExistence(timeout: 20), app.debugDescription)
