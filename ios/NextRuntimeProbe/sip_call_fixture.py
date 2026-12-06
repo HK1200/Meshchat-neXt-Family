@@ -12,6 +12,7 @@ import secrets
 import signal
 import socket
 import threading
+import time
 
 spec = importlib.util.spec_from_file_location('next_private_sip_signaling', Path(__file__).resolve().parents[1] / 'test-sip-signaling.py')
 signaling = importlib.util.module_from_spec(spec)
@@ -28,6 +29,10 @@ class RecordedCallPeer(signaling.CallPeer):
         self.unregistrations = set()
         self.completed_calls = set()
         self.outgoing_invites = set()
+        self.record_lock = threading.RLock()
+        self.started = time.monotonic()
+        self.trace = []
+        self.invite_queued = False
         # Incoming signaling can use loopback with a real SDP interface.
         # For outgoing INVITEs, Baresip chooses its media interface from the SIP
         # destination itself. Bind that peer to this runner's own local address.
@@ -36,8 +41,18 @@ class RecordedCallPeer(signaling.CallPeer):
         self.media_host = media_host
         self.bound_local_interface = self.socket.getsockname()[0] == self.host
 
+    def observe(self, action, **details):
+        with self.record_lock:
+            self.trace = (self.trace + [dict(action=action, elapsed=round(time.monotonic() - self.started, 3), **details)])[-24:]
+
     def record(self):
+        with self.record_lock:
+            self._record()
+
+    def _record(self):
         value = dict(host=self.host, mode=self.mode, authenticated=self.authenticated,
+                     invite_requested=self.invited, invite_queued=self.invite_queued,
+                     trace=list(self.trace),
                      registrations=len(self.registrations), unregistrations=len(self.unregistrations),
                      completed_calls=len(self.completed_calls),
                      scope='loopback' if self.host == '127.0.0.1' else 'local-interface',
@@ -64,13 +79,33 @@ class RecordedCallPeer(signaling.CallPeer):
                 self.branch = 'z9hG4bK' + secrets.token_hex(8)
         if first.startswith('INVITE ') and self.mode == 'outgoing' and identifier:
             self.outgoing_invites.add(identifier)
-        super().handle(raw, address)
+        authorized = first.startswith('REGISTER ') and self.authorized(headers.get('authorization', ''))
+        try:
+            super().handle(raw, address)
+        except Exception as error:
+            self.observe('peer_error', error_type=type(error).__name__, error_number=getattr(error, 'errno', None))
+            self.record()
+            raise
+        if first.startswith('REGISTER '):
+            self.observe('REGISTER response queued', status=200 if authorized else 401)
         if self.call_complete:
             if self.mode == 'incoming' and identifier == self.call_id:
                 self.completed_calls.add(identifier)
             elif self.mode == 'outgoing' and first.startswith('ACK ') and identifier in self.outgoing_invites:
                 self.completed_calls.add(identifier)
         self.record()
+
+
+    def invite(self, address):
+        try:
+            super().invite(address)
+            self.invite_queued = True
+            self.observe('INVITE queued')
+        except Exception as error:
+            self.observe('invite_error', error_type=type(error).__name__, error_number=getattr(error, 'errno', None))
+            raise
+        finally:
+            self.record()
 
 
 def main():

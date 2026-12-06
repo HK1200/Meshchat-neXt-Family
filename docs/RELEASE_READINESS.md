@@ -111,18 +111,40 @@ preferences. The complete support folder and Documents were backed up first.
 Regular Family **47.6** and neXt **600.1** retained their original state,
 identity and preferences. The upgraded test process stayed running and every saved state field remained
 unchanged. Apple's accessibility inspector read the actual home controls;
-RNode subsequently reconnected and reported 100% battery. MeshCore reconnect
-and current-source LoRa delivery are still under investigation. The new radio
-message has not been qualified, and no historical radio result is substituted.
-Whole-device capture timed out; native picker, visual and locked-screen tests
-remain separate.
+RNode subsequently reconnected and reported 100% battery. Current-build real
+LoRa delivery passed both directions. A deliberate physical-lock trial waited
+forty seconds with no iPad query, saved the signed private message exactly once
+and added its native notification ID. The owner confirmed the actual generic
+new-message alert before opening Family. All saved profiles, approvals, identity
+and original history were preserved; regular Family and neXt remained unchanged.
+MeshCore recovered on the unchanged saved profile and reported 4.20 V after a
+competing Android client released the companion. A fresh approved incoming
+MeshCore message was saved exactly once and added its notification record.
+The separate physically locked MeshCore trial also passed with an actual alert
+confirmed before opening Family; the actual iPad chat reply reached the Android
+receiver once with a matching Delivered receipt. Both radio trials preserved all
+original data and restored the Android receiver's original disconnected selection.
+
+The guardian-started fifteen-minute location session delivered two fresh updates
+while physically locked, at five-minute intervals at rest. No fresh fix arrived
+for over two minutes after expiry. A subsequent saved-state read, still before
+unlock, confirmed the backend had cleared the sharing deadline to zero. No
+original message, contact, radio profile, approval or identity changed, and
+telemetry created no chat message. The locked receiver observation made no iPad
+queries. Native GPS capture stopping was not independently measured. These are
+current 588.1 observations, rather than substituted historical results.
+Whole-device capture timed out; native picker, remaining visual checks and
+suspended internet delivery retain their separate gates.
 
 ### Distribution gates
 
 Both Play dashboards last showed twelve testers opted in continuously for twelve
 days. Production applications remain disabled until Google's requirement is met;
-closed testing is active. The new code-49/code-48 bundles are prepared drafts,
-not yet submitted updates. Do not equate eligible email lists with actual opt-ins.
+closed testing is active. Both new bundles have been submitted: the actual
+Play publishing overviews show **49 (0.1.44)** and **48 (0.6.34)** under
+**Changes in review**, after automated pre-review checks. Neither is claimed
+approved until Google confirms it. Do not equate eligible email lists with
+actual opt-ins.
 
 Apple enrollment remains on hold. Reliable suspended APNs/PushKit alerts require
 Apple-enabled signing, an explicitly configured provider and real device tests.

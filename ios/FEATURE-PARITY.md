@@ -2,7 +2,7 @@
 
 The current version-specific release gates are tracked in [Public-launch readiness](../docs/RELEASE_READINESS.md). The dated results below retain their original scope and do not qualify a replacement build automatically.
 
-## Current 0.6.34 qualification — December 5, 2026 (UTC)
+## Current 0.6.34 qualification — December 6, 2026 (UTC)
 
 Family **0.6.34 / Android code 48**, source
 `f153f987ba41d8875095b63c13935a4f0d6f6ea2`, is now the public GitHub release.
@@ -35,10 +35,40 @@ The complete support folder and Documents were backed up first; regular Family
 **47.6** and neXt **600.1** retained their state, identity and preferences.
 The new test process stayed running with every saved state field unchanged.
 The actual home controls were read through Apple's accessibility inspector, and
-RNode reconnected and reported 100% battery. Current-source LoRa delivery and
-MeshCore reconnect remain under investigation; no successful radio exchange is
-claimed for this build. Whole-device screenshots timed out.
-Historical real-radio, locked-screen and location results below keep their
+RNode reconnected and reported 100% battery. Fresh current-build LoRa messages
+then passed in both directions through the actual USB/LoRa receiver, including
+an outgoing Delivered receipt. A separate owner-confirmed physical-lock trial
+waited forty seconds without any iPad query, delivered one signed private LoRa
+message exactly once and added its native notification record. The owner
+confirmed the actual generic new-message alert before opening Family. All
+original contacts, messages, identity, radio profiles, TCP peers and location
+policy were preserved; regular Family and neXt retained byte-identical state,
+identity and preferences.
+
+The unchanged MeshCore profile also recovered and reported 4.20 V after the
+competing Android app released its connection. With the approved second radio
+available, a new private MeshCore message entered the iPad inbox exactly once
+and added its native notification record. The sender's original disconnected
+selection and our localhost mapping were restored afterward. The initial
+unavailable-radio attempt is retained and transmitted nothing. A separate
+owner-confirmed locked-screen MeshCore trial then delivered exactly once, added
+its notification ID and showed the actual generic alert. No iPad query ran
+during its forty-second settle or locked delivery. The owner's real chat reply
+also reached the Android receiver once with exact matching bytes, and the iPad
+saved its Delivered receipt. This completes current-build two-way checks over
+both radios and their deliberately locked incoming-alert checks.
+
+Current-build location sharing was also tested through the approved receiver.
+The guardian started fifteen minutes with the previously selected sole contact.
+Two fresh updates arrived after the physical lock and quiet settle; the observed
+fix intervals were 308 and 300 seconds at rest. After expiry, the receiver saw no
+fresh update for over two minutes. A saved-state read while the iPad was still
+locked confirmed the backend had already reset the sharing deadline to zero.
+Contacts, radio profiles, location approvals, original messages and identity were
+preserved; no chat row was created by telemetry. The receiver-only observation
+made no iPad query. This does not independently measure the GPS hardware stopping
+or substitute for suspended internet/APNs delivery.
+Whole-device screenshots timed out. Historical results below keep their
 original source/build scope. Current-source hardware verification, a physical
 iPhone, real APNs/PushKit delivery and Apple distribution signing remain
 outstanding. Apple enrollment stays on hold.

@@ -486,6 +486,11 @@ PYTHON
                 cp "$scratch/sip-$direction/observed.json" "$result_set/$device-sip-$direction-observed.json"
             fi
         done
+        for direction in incoming outgoing; do
+            if [[ -f "$scratch/sip-$direction.log" ]]; then
+                cp "$scratch/sip-$direction.log" "$result_set/$device-sip-$direction-fixture.log"
+            fi
+        done
         cp "$scratch/echo.log" "$result_set/echo.log"
         cat "$scratch/echo.log"
         exit "$next_probe_exit"

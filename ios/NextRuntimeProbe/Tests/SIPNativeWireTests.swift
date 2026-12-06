@@ -77,7 +77,13 @@ final class SIPNativeWireTests: XCTestCase {
             if observed.contains(where: { $0["state"] as? String == "registered" }) { break }
             try await Task.sleep(for: .milliseconds(100))
         }
-        XCTAssertTrue(observed.contains(where: { $0["state"] as? String == "registered" }))
+        let registrationSummary = observed.suffix(20).map {
+            let state = $0["state"] as? String ?? "unknown"
+            let code = ($0["code"] as? NSNumber)?.intValue ?? -1
+            return "\(state):\(code)"
+        }.joined(separator: ", ")
+        XCTAssertTrue(observed.contains(where: { $0["state"] as? String == "registered" }),
+                      "Private native SIP did not register; states/codes: " + registrationSummary)
         let callID: String
         if direction == "outgoing" {
             callID = "private-outgoing-" + UUID().uuidString
