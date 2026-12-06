@@ -245,8 +245,14 @@ class ConversationHistory:
         return bool(isinstance(address, str) and re.fullmatch(r"[a-f0-9]{32}", address)
                     and self.db.execute("SELECT 1 FROM messages WHERE peer = ? AND " + self.VISIBLE + " LIMIT 1", (address,)).fetchone())
 
-    def save(self, peer, row, *, pending=None):
+    def save(self, peer, row, *, pending=None, replace_failed=None):
         with self.db:
+            if replace_failed is not None:
+                prior = self.message_record(replace_failed)
+                if (replace_failed == row["hash"] or prior is None or
+                        not prior.get("is_outbound") or prior["state"] not in ("failed", "cancelled") or
+                        prior.get("destination_hash") != peer or prior.get("source_hash") != row.get("source_hash")):
+                    raise ValueError("The previous message is no longer available for Retry")
             if self.db.execute("SELECT 1 FROM deleted_message_hashes WHERE hash = ?", (row["hash"],)).fetchone():
                 return None
             previous = self.db.execute("SELECT id, state FROM messages WHERE hash = ?", (row["hash"],)).fetchone()
@@ -282,6 +288,13 @@ class ConversationHistory:
                         and not str(row.get("content", "")).startswith("!NFLOC1:"))
             self.db.execute("""INSERT INTO notification_metadata VALUES (?, ?)
                 ON CONFLICT(hash) DO UPDATE SET eligible=excluded.eligible""", (row["hash"], int(eligible)))
+            if replace_failed is not None:
+                # Replace the old UI bubble only after the new signed restart
+                # packet and history row are durable in this same transaction.
+                self.db.execute("INSERT OR IGNORE INTO deleted_message_hashes VALUES (?)", (replace_failed,))
+                durable_outbox.remove(self.db, replace_failed)
+                self.db.execute("DELETE FROM messages WHERE hash = ?", (replace_failed,))
+                self.db.execute("DELETE FROM notification_metadata WHERE hash = ?", (replace_failed,))
         return {**row, "id": message_id}
 
     def cancel_message(self, key):
@@ -434,6 +447,7 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
     closing = False
     pending_active = set()
     pending_retry_at = {}
+    outbound_stops = {}
 
     def persist(row):
         address = row["destination_hash"] if row["is_outbound"] else row["source_hash"]
@@ -969,6 +983,7 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
                     # Commit the stop and remove its restart journal before
                     # asking the live router to cancel an in-flight send.
                     pending_active.discard(key)
+                    outbound_stops[key] = object()
                     pending_retry_at.pop(row["destination_hash"], None)
                     try:
                         probe.router.cancel_outbound(bytes.fromhex(key))
@@ -1059,17 +1074,21 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
                     raise web.HTTPBadRequest(text="Invalid retry options") from None
                 if not isinstance(options, dict) or set(options) - {"delivery_method"}:
                     raise web.HTTPBadRequest(text="Choose only a delivery method for Retry")
+                stop_token = outbound_stops.get(key)
                 try:
                     probe.router.cancel_outbound(bytes.fromhex(key))
                 except Exception:
                     return web.json_response({"message": "The previous attempt could not be stopped. Try Cancel before Retry."}, status=503)
                 draft = {name: row.get(name, {} if name == "fields" else None) for name in ("destination_hash", "content", "fields")}
+                if not isinstance(draft["fields"], dict):
+                    return web.json_response({"message": "Stored message attachments are invalid"}, status=400)
+                draft["fields"] = {name: value for name, value in draft["fields"].items() if name != "reply_quoted_content"}
                 if row.get("reply_to_hash"):
                     draft["reply_to_hash"] = row["reply_to_hash"]
-                return await queue_message({"lxmf_message": draft, **options})
+                return await queue_message({"lxmf_message": draft, **options}, retry_record=row, stop_token=stop_token)
         raise web.HTTPNotFound()
 
-    async def queue_message(body):
+    async def queue_message(body, *, retry_record=None, stop_token=None):
         draft = body.get("lxmf_message") if isinstance(body, dict) else None
         if not isinstance(draft, dict):
             raise web.HTTPBadRequest(text="Expected an LXMF message object")
@@ -1098,10 +1117,13 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
         if reply is not None:
             if not isinstance(reply, str) or not re.fullmatch(r"[a-fA-F0-9]{64}", reply):
                 return web.json_response({"message": "Invalid reply message ID"}, status=400)
-            previous = history.message_for_reply(address, reply.lower())
-            if previous is None:
-                return web.json_response({"message": "The quoted message is unavailable in this conversation"}, status=404)
-            fields.update(reply_fields_for(reply, previous["content"]))
+            quote = (retry_record.get("fields") or {}).get("reply_quoted_content") if retry_record else None
+            if not isinstance(quote, str):
+                previous = history.message_for_reply(address, reply.lower())
+                if previous is None:
+                    return web.json_response({"message": "The quoted message is unavailable in this conversation"}, status=404)
+                quote = previous["content"]
+            fields.update(reply_fields_for(reply, quote))
         delivery_method = body.get("delivery_method")
         selected_node = None if telemetry_fields or content.startswith("!NFLOC1:") else mailbox.outbound_node()
         try:
@@ -1134,15 +1156,21 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
         if not outgoing["is_private_telemetry"] and not telemetry_fields:
             choices = durable_outbox.policy(message.desired_method, delivery_method is None, selected_node, expected_alert_route, recipient=message.destination.identity.get_public_key())
             pending = (message.packed, choices)
+        if retry_record is not None and outbound_stops.get(retry_record["hash"]) is not stop_token:
+            return web.json_response({"message": "Retry was stopped by a newer Cancel request"}, status=409)
         try:
-            row = history.save(address, outgoing, pending=pending)
+            row = history.save(address, outgoing, pending=pending,
+                               replace_failed=retry_record["hash"] if retry_record else None)
         except ValueError as error:
-            return web.json_response({"message": str(error)}, status=400)
+            return web.json_response({"message": str(error)}, status=409 if retry_record else 400)
         except sqlite3.Error:
             return web.json_response({"message": "The message could not be saved. Free some storage before trying again."}, status=503)
         if row is None:
             return web.json_response({"message": "This exact packet was previously deleted. Please try sending again."}, status=409)
         if pending is not None: pending_active.add(message.hash.hex())
+        if retry_record is not None:
+            outbound_stops.pop(retry_record["hash"], None)
+            await meshcore_broadcast({"type": "lxmf_message_deleted", "hash": retry_record["hash"]})
         try:
             if nomad: nomad.crawler.pause()
             probe.send(message)
@@ -1150,6 +1178,8 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
             message.state = LXMF.LXMessage.FAILED
             if not failed(message):
                 await publish("lxmf_message_state_updated", {**row, "state": "failed"})
+                if retry_record is not None:
+                    return web.json_response({"message": "Could not queue the message", "lxmf_message": attachment_fields.slim(history.message_record(row["hash"]))})
                 return web.json_response({"message": "Could not queue the message"}, status=502)
         return web.json_response({"lxmf_message": attachment_fields.slim(row)})
 

@@ -53,6 +53,14 @@ def controlled_callback_server(folder, ready, settings, pipe):
         callbacks = {}
 
         def controlled_compose(*args, **kwargs):
+            if (folder / 'pause-compose').exists():
+                import time
+                (folder / 'compose-entered').touch()
+                deadline = time.monotonic() + 15
+                while not (folder / 'release-compose').exists():
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError('Fixture composition was not released')
+                    time.sleep(.01)
             message = compose(*args, **kwargs)
             registers = (message.register_delivery_callback, message.register_failed_callback)
             item = {'message': message}
@@ -186,7 +194,7 @@ def test_finished_sends_are_unchanged_and_incoming_messages_cannot_be_cancelled(
         history.close()
 
 
-def test_resend_creates_new_signed_send_and_retains_cancelled_original(tmp_path):
+def test_resend_atomically_replaces_the_cancelled_bubble_and_preserves_attachments(tmp_path):
     app = tmp_path / 'app'; app.mkdir()
     settings = app / 'peers.json'; settings.write_text(json.dumps({'peers': []}))
     remote = RNS.Identity(); address = RNS.Destination.hash_from_name_and_identity('lxmf.delivery', remote).hex()
@@ -206,9 +214,9 @@ def test_resend_creates_new_signed_send_and_retains_cancelled_original(tmp_path)
         assert code == 200, retried
         retry = retried['lxmf_message']; assert retry['hash'] != key and retry['state'] == 'sending'
         rows = api(base, 'lxmf-messages/conversation/' + address)[1]['lxmf_messages']
-        assert len(rows) == 2 and rows[0]['state'] == 'cancelled'
+        assert len(rows) == 1 and rows[0]['hash'] == retry['hash']
         assert retry['content'] == draft['content'] and retry['destination_hash'] == address
-        assert rows[1]['fields'] == rows[0]['fields']
+        assert retry['fields'] == sent['lxmf_message']['fields']
         assert api(base, 'lxmf-messages/' + retry['hash'] + '/resend', body={}, token=token)[0] == 409
 
 
@@ -244,3 +252,67 @@ def test_retry_rejects_injected_options_incoming_finished_and_old_location(tmp_p
             assert db.execute('SELECT COUNT(*) FROM messages').fetchone()[0] == 5
             assert db.execute('SELECT COUNT(*) FROM next_pending_messages').fetchone()[0] == 0
         assert (app / 'attempts.jsonl').read_text().splitlines() == [key]
+
+
+def test_retry_preserves_a_saved_quote_even_after_quoted_message_was_deleted(tmp_path):
+    app=tmp_path/'app';app.mkdir();settings=app/'peers.json';settings.write_text(json.dumps({'peers':[]}))
+    remote=RNS.Identity();address=RNS.Destination.hash_from_name_and_identity('lxmf.delivery',remote).hex();ready=app/'backend.url'
+    with ExitStack() as lifetime:
+        start(lifetime,run_server,app,ready,settings);wait(ready.exists);base=backend(ready);token=api(base,'auth/csrf')[1]['csrf_token']
+        assert api(base,'preview/contact-import/save',body={'code':export_contact('Offline',remote),'name':'Offline'},token=token)[0]==200
+        _,first=api(base,'lxmf-messages/send',body={'lxmf_message':{'destination_hash':address,'content':'The original quote','fields':{}}},token=token)
+        first_key=first['lxmf_message']['hash'];assert api(base,'lxmf-messages/'+first_key+'/cancel',body={},token=token)[0]==200
+        _,second=api(base,'lxmf-messages/send',body={'lxmf_message':{'destination_hash':address,'content':'Quoted reply','fields':{},'reply_to_hash':first_key}},token=token)
+        original=second['lxmf_message'];assert api(base,'lxmf-messages/'+original['hash']+'/cancel',body={},token=token)[0]==200
+        assert api(base,'lxmf-messages/'+first_key,body={},method='DELETE',token=token)[0]==200
+        code,result=api(base,'lxmf-messages/'+original['hash']+'/resend',body={},token=token)
+        assert code==200,result
+        assert result['lxmf_message']['reply_to_hash']==first_key
+        assert result['lxmf_message']['fields']==original['fields']
+        rows=api(base,'lxmf-messages/conversation/'+address)[1]['lxmf_messages']
+        assert len(rows)==1 and rows[0]['hash']==result['lxmf_message']['hash']
+
+
+def test_retry_replacement_failure_rolls_back_original_and_new_journal(tmp_path):
+    import runpy
+    import pytest
+    from loopback_probe import ConversationHistory
+    sample=runpy.run_path(str(ROOT/'ios/test-next-durable-outbox.py'))['sample']
+    original,builder,row,policy=sample('Preserve failed draft')
+    row['source_hash']=builder.source.hash.hex()
+    history=ConversationHistory(tmp_path/'history.sqlite3')
+    try:
+        history.save(row['destination_hash'],row,pending=(original.packed,policy));saved=history.cancel_message(row['hash'])
+        retry=builder._message(original.destination.identity,row['content'],{},original.desired_method);retry.pack()
+        retry_row={**row,'hash':retry.hash.hex()}
+        history.db.execute("CREATE TRIGGER deny_retry BEFORE INSERT ON messages WHEN NEW.hash!='"+row['hash']+"' BEGIN SELECT RAISE(ABORT,'fixture storage error'); END")
+        with pytest.raises(sqlite3.IntegrityError):
+            history.save(row['destination_hash'],retry_row,pending=(retry.packed,policy),replace_failed=row['hash'])
+        assert history.message_record(row['hash'])==saved
+        assert history.db.execute('SELECT COUNT(*) FROM next_pending_messages').fetchone()[0]==0
+        assert history.db.execute('SELECT COUNT(*) FROM deleted_message_hashes').fetchone()[0]==0
+    finally:history.close()
+
+
+def test_newer_cancel_stops_retry_while_composition_is_pending(tmp_path):
+    import threading
+    app=tmp_path/'app';app.mkdir();settings=app/'peers.json';settings.write_text(json.dumps({'peers':[]}))
+    remote=RNS.Identity();address=RNS.Destination.hash_from_name_and_identity('lxmf.delivery',remote).hex();ready=app/'backend.url'
+    with ExitStack() as lifetime:
+        start(lifetime,controlled_callback_server,app,ready,settings);wait(ready.exists);base=backend(ready);token=api(base,'auth/csrf')[1]['csrf_token']
+        assert api(base,'preview/contact-import/save',body={'code':export_contact('Offline',remote),'name':'Offline'},token=token)[0]==200
+        _,result=api(base,'lxmf-messages/send',body={'lxmf_message':{'destination_hash':address,'content':'Stop the newer Retry','fields':{}}},token=token)
+        key=result['lxmf_message']['hash'];path='lxmf-messages/'+key+'/cancel'
+        assert api(base,path,body={},token=token)[0]==200
+        (app/'pause-compose').touch();reply=[]
+        worker=threading.Thread(target=lambda:reply.append(api(base,'lxmf-messages/'+key+'/resend',body={},token=token)))
+        worker.start()
+        try:
+            wait((app/'compose-entered').exists,5)
+            assert api(base,path,body={},token=token)[0]==200
+        finally:
+            (app/'release-compose').touch();worker.join(7)
+        assert not worker.is_alive() and reply[0][0]==409
+        rows=api(base,'lxmf-messages/conversation/'+address)[1]['lxmf_messages']
+        assert len(rows)==1 and rows[0]['hash']==key and rows[0]['state']=='cancelled'
+        assert (app/'attempts.jsonl').read_text().splitlines()==[key]
