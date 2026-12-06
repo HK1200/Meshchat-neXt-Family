@@ -27,7 +27,7 @@ enum NextProfileBackupOperations {
         }
         try identity(profile)
         trace?.update(.manifest)
-        let manifest = try NextProfilePackage.describe(profile, preferences: preferences, appVersion: appVersion)
+        let manifest = try NextProfilePackage.describe(profile, preferences: preferences, appVersion: appVersion, trace: trace)
         trace?.update(.packing)
         try NextProfilePackage.pack(manifest, from: profile, to: payload)
         let archive = folder.appendingPathComponent("Meshchat-neXt-private.nxtbackup")

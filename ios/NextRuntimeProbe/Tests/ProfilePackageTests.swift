@@ -29,6 +29,25 @@ final class ProfilePackageTests: XCTestCase {
         let file = root.appendingPathComponent("crafted-" + UUID().uuidString)
         try encoded.write(to: file); return file
     }
+    func testParentDirectoryAliasKeepsRelativeNamesAndExactContents() throws {
+        let (root, profile) = try fixture()
+        let alias = root.appendingPathComponent("parent-alias")
+        try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: root)
+        let supplied = alias.appendingPathComponent(profile.lastPathComponent)
+        let original = try describe(profile)
+        let traced = NextProfileBackupTrace()
+        let result = try NextProfilePackage.describe(supplied, preferences: original.preferences,
+            appVersion: original.appVersion, trace: traced)
+        XCTAssertEqual(result.files, original.files)
+        XCTAssertEqual(result.directories, original.directories)
+        XCTAssertTrue(result.files.allSatisfy { !$0.path.hasPrefix("/") && !$0.path.contains("parent-alias") })
+        let archive = root.appendingPathComponent("alias-backup")
+        try NextProfilePackage.pack(result, from: supplied, to: archive)
+        let restored = root.appendingPathComponent("restored-alias-backup")
+        XCTAssertEqual(try NextProfilePackage.unpack(archive, to: restored), result)
+        XCTAssertEqual(try Data(contentsOf: restored.appendingPathComponent("nested/settings.json")),
+                       try Data(contentsOf: profile.appendingPathComponent("nested/settings.json")))
+    }
     func testRoundTripPreservesNestedFilesEmptyDirectoriesAndPreferences() throws {
         let (root, profile) = try fixture(), archive = root.appendingPathComponent("packed"), restored = root.appendingPathComponent("restored")
         let manifest = try describe(profile)

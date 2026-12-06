@@ -6,7 +6,7 @@ import Foundation
 final class NextProfileBackupTrace: @unchecked Sendable {
     enum Step: String, Codable, Sendable {
         case staging, scanning, inspecting, creatingDirectories, copyingDatabase, copyingFile
-        case syncingSnapshot, identity, manifest, packing, encrypting, removingPlaintext, ready
+        case syncingSnapshot, identity, manifest, manifestEntry, manifestValidation, packing, encrypting, removingPlaintext, ready
         var description: String {
             switch self {
             case .staging: "preparing private working space"
@@ -14,7 +14,7 @@ final class NextProfileBackupTrace: @unchecked Sendable {
             case .creatingDirectories, .copyingFile, .syncingSnapshot: "copying app files"
             case .copyingDatabase: "copying a live database"
             case .identity: "checking the Reticulum identity"
-            case .manifest, .packing: "assembling the backup"
+            case .manifest, .manifestEntry, .manifestValidation, .packing: "assembling the backup"
             case .encrypting: "encrypting the backup"
             case .removingPlaintext: "removing temporary working files"
             case .ready: "preparing the saved backup"
@@ -27,16 +27,22 @@ final class NextProfileBackupTrace: @unchecked Sendable {
         let success: Bool
         let reason: String?
         let systemCode: Int?
+        let enumeratorRootAlias: Bool
     }
     private let lock = NSLock()
     private var step: Step = .staging
     private var item: Int?
+    private var enumeratorRootAlias = false
     func update(_ step: Step, item: Int? = nil) {
         lock.lock(); defer { lock.unlock() }
         self.step = step; self.item = item
     }
+    func noteEnumeratorRootAlias() {
+        lock.lock(); defer { lock.unlock() }
+        enumeratorRootAlias = true
+    }
     func report(_ error: Error? = nil) -> Report {
-        lock.lock(); let stage = step, index = item; lock.unlock()
+        lock.lock(); let stage = step, index = item, alias = enumeratorRootAlias; lock.unlock()
         let code: String?, systemCode: Int?
         if let error {
             systemCode = Self.systemCode(error)
@@ -50,7 +56,7 @@ final class NextProfileBackupTrace: @unchecked Sendable {
             default: code = systemCode == nil ? "unavailable" : "system"
             }
         } else { code = nil; systemCode = nil }
-        return Report(step: stage, item: index, success: error == nil, reason: code, systemCode: systemCode)
+        return Report(step: stage, item: index, success: error == nil, reason: code, systemCode: systemCode, enumeratorRootAlias: alias)
     }
     private static func systemCode(_ error: Error) -> Int? {
         let value = error as NSError

@@ -37,37 +37,54 @@ enum NextProfilePackage {
             || name.range(of: "^next-[0-9a-f-]{36}\\.(url|json|address|error)$", options: .regularExpression) != nil
     }
 
-    static func describe(_ directory: URL, preferences: [String: String], appVersion: String) throws -> Manifest {
+    static func describe(_ directory: URL, preferences: [String: String], appVersion: String,
+                         trace: NextProfileBackupTrace? = nil) throws -> Manifest {
         let root = try Directory(directory)
-        var enumerationError: Error?
-        guard let iterator = FileManager.default.enumerator(at: directory,
-            includingPropertiesForKeys: [.isRegularFileKey, .isDirectoryKey, .isSymbolicLinkKey],
-            options: [], errorHandler: { _, error in enumerationError = error; return false }) else { throw Failure.unavailable }
+        #if DEBUG
+        // Retain only whether the legacy URL-prefix assumption holds on this
+        // device. Never retain either absolute path or an owner filename.
+        if let trace, let iterator = FileManager.default.enumerator(at: directory,
+            includingPropertiesForKeys: nil), let first = iterator.nextObject() as? URL {
+            let prefix = directory.path.hasSuffix("/") ? directory.path : directory.path + "/"
+            if !first.path.hasPrefix(prefix) { trace.noteEnumeratorRootAlias() }
+        }
+        #endif
         var directories: [String] = [], entries: [Entry] = []
         var totalBytes: Int64 = 0
-        let prefix = directory.path.hasSuffix("/") ? directory.path : directory.path + "/"
-        for case let url as URL in iterator {
-            try Task<Never, Never>.checkCancellation()
-            guard url.path.hasPrefix(prefix) else { throw Failure.invalid }
-            let path = String(url.path.dropFirst(prefix.count))
-            try validate(path)
-            let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isDirectoryKey, .isSymbolicLinkKey])
-            guard values.isSymbolicLink != true else { throw Failure.invalid }
-            if values.isDirectory == true { directories.append(path) }
-            else if values.isRegularFile == true {
-                let file = try root.file(path, create: false); defer { Darwin.close(file) }
-                let size = try length(file)
-                guard size <= maximumBytes - totalBytes else { throw Failure.tooLarge }
-                totalBytes += size
-                let digest = try consume(file, bytes: size) { _ in }
-                entries.append(Entry(path: path, bytes: size, sha256: digest))
-            } else { throw Failure.invalid }
-            guard directories.count + entries.count <= 20_000 else { throw Failure.tooLarge }
+        func collect(_ parent: URL, path: String, depth: Int) throws {
+            guard depth <= 32 else { throw Failure.tooLarge }
+            for url in try FileManager.default.contentsOfDirectory(at: parent,
+                includingPropertiesForKeys: [.isRegularFileKey, .isDirectoryKey, .isSymbolicLinkKey]) {
+                try Task<Never, Never>.checkCancellation()
+                let relative = path.isEmpty ? url.lastPathComponent : path + "/" + url.lastPathComponent
+                trace?.update(.manifestEntry, item: directories.count + entries.count)
+                try validate(relative)
+                let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isDirectoryKey, .isSymbolicLinkKey])
+                guard values.isSymbolicLink != true else { throw Failure.invalid }
+                if values.isDirectory == true {
+                    directories.append(relative)
+                    guard directories.count + entries.count <= 20_000 else { throw Failure.tooLarge }
+                    try collect(url, path: relative, depth: depth + 1)
+                } else if values.isRegularFile == true {
+                    // Every content read still uses the original open root and
+                    // O_NOFOLLOW for each component. Foundation may normalize a
+                    // parent alias such as /var to /private/var in its URLs;
+                    // deriving names from absolute string prefixes is not safe.
+                    let file = try root.file(relative, create: false); defer { Darwin.close(file) }
+                    let size = try length(file)
+                    guard size <= maximumBytes - totalBytes else { throw Failure.tooLarge }
+                    totalBytes += size
+                    let digest = try consume(file, bytes: size) { _ in }
+                    entries.append(Entry(path: relative, bytes: size, sha256: digest))
+                } else { throw Failure.invalid }
+                guard directories.count + entries.count <= 20_000 else { throw Failure.tooLarge }
+            }
         }
-        if let enumerationError { throw enumerationError }
+        try collect(directory, path: "", depth: 0)
         let result = Manifest(format: 1, application: "org.meshchat.next.profile", appVersion: appVersion,
                               created: Date(), preferences: preferences,
                               directories: directories.sorted(), files: entries.sorted { $0.path < $1.path })
+        trace?.update(.manifestValidation)
         try validate(result)
         return result
     }
