@@ -1,0 +1,35 @@
+name: Export verified neXt conversation captures
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  retained-conversation:
+    name: Export original ${{ matrix.device }} conversation captures
+    runs-on: macos-26
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone]
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the original named-attachment parser
+        run: python3 ios/test-conversation-capture-parser.py
+      - name: Export unchanged captures from the exact passed device job
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python3 ios/export-qualified-next-conversations.py
+          --device '${{ matrix.device }}'
+          --output 'ios/RuntimeBuild/qualified-conversations/${{ matrix.device }}'
+      - name: Retain actual captures and their exact source provenance
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: next-qualified-conversations-${{ matrix.device }}
+          path: ios/RuntimeBuild/qualified-conversations/${{ matrix.device }}
+          if-no-files-found: error
+          retention-days: 14
