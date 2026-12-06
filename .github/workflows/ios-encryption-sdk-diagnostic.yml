@@ -16,7 +16,7 @@ jobs:
           xcodebuild -version
           sdk_path="$(xcrun --sdk macosx --show-sdk-path)"
           if [[ -f "$sdk_path/usr/include/AppleArchive/AEAContext.h" ]]; then
-            rg -n -C 8 'AEAContextSetPassword|PASSWORD|password' "$sdk_path/usr/include/AppleArchive/AEAContext.h"
+            grep -n -i -C 8 'password' "$sdk_path/usr/include/AppleArchive/AEAContext.h"
           fi
       - name: Encrypt and decrypt synthetic files at the native password boundaries
         run: swift ios/ProfileBackupChecks/diagnose-password-limits.swift
