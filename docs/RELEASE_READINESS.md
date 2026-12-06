@@ -99,6 +99,17 @@ was healthy. The owner-data capture remains private and is not a store image.
 The earlier **607.1 → 610.1** upgrade's 4,574-file proof remains retained as
 historical evidence. No owner profile has been restored as a test.
 
+A separate same-build actual-iPad transport test interrupted a **2 MiB signed
+attachment in both directions**, closing only its private TCP connection after
+64 KiB. Each transfer recovered automatically and delivered the complete file
+once with matching bytes, without another Send. The incomplete outgoing file
+was never marked delivered; the incomplete incoming file did not enter the
+inbox. Existing public peers remained enabled. The temporary contact,
+conversation and peer were removed; original contacts, message content,
+attachments and peer settings were preserved. Both Family apps and all checked
+identities, preferences and maps remained byte-identical. This tests the app's
+transport APIs, not physical Files gestures, a Wi-Fi handover or radio delivery.
+
 The current backup keyboard repair, source
 `cf6bd6e40b4e003967c6040e49ed000dfeb0aab7`, passed all **425 cases on each
 of three displays**: compact iPhone, large iPhone and iPad. The complete
