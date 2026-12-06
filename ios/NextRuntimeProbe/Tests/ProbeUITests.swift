@@ -116,24 +116,32 @@ final class ProbeUITests: XCTestCase {
         let form = app.collectionViews["next-profile-backup-form"]
         XCTAssertTrue(form.waitForExistence(timeout: 15), app.debugDescription)
         let create = form.buttons["next-profile-export"], choose = form.buttons["next-profile-import"]
+        // Form cells are lazy on a compact phone. Bring each actual control
+        // on screen before checking its disabled state, then return to typing.
+        reveal(create, in: form)
         XCTAssertTrue(create.exists); XCTAssertFalse(create.isEnabled)
+        reveal(choose, in: form)
         XCTAssertTrue(choose.exists); XCTAssertFalse(choose.isEnabled)
         XCTAssertFalse(app.staticTexts["next-profile-pending"].exists)
         let password = form.secureTextFields["next-profile-password"]
+        reveal(password, in: form, up: false)
         XCTAssertTrue(password.exists, app.debugDescription)
         password.tap(); password.typeText("abcdefghijkl")
         let keyboardDone = app.buttons["Done typing"].firstMatch
         XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10), app.debugDescription)
         keyboardDone.tap()
         XCTAssertTrue(form.staticTexts["next-profile-password-guidance"].exists)
-        XCTAssertFalse(create.isEnabled); XCTAssertFalse(choose.isEnabled)
+        reveal(create, in: form); XCTAssertFalse(create.isEnabled)
+        reveal(choose, in: form); XCTAssertFalse(choose.isEnabled)
+        reveal(password, in: form, up: false)
         password.tap(); password.typeText("mnopqrst")
         XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10)); keyboardDone.tap()
         XCTAssertFalse(form.staticTexts["next-profile-password-guidance"].exists)
+        reveal(choose, in: form)
         XCTAssertTrue(choose.isEnabled)
         let confirmation = form.secureTextFields["next-profile-confirm-password"]
+        reveal(confirmation, in: form, up: false)
         XCTAssertTrue(confirmation.exists, app.debugDescription)
-        reveal(confirmation, in: form)
         confirmation.tap(); confirmation.typeText("abcdefghijklmnopqrst")
         XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10), app.debugDescription)
         keyboardDone.tap()
