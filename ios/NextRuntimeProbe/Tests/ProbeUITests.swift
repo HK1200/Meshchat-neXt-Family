@@ -103,6 +103,9 @@ final class ProbeUITests: XCTestCase {
     }
 
     func testPrivateBackupControlsRequireAPasswordAndLeaveIdentityUnchanged() throws {
+        // This journey includes explicit compact-form checks, real Files
+        // export/import and a complete cold restore, all with bounded waits.
+        executionTimeAllowance = 600
         continueAfterFailure = false
         let app = XCUIApplication(); app.launch()
         let address = ownLXMFAddress(in: app)
@@ -133,10 +136,21 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(form.staticTexts["next-profile-password-guidance"].exists)
         reveal(create, in: form); XCTAssertFalse(create.isEnabled)
         reveal(choose, in: form); XCTAssertFalse(choose.isEnabled)
-        reveal(password, in: form, up: false)
-        password.tap(); password.typeText("mnopqrst")
-        XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10)); keyboardDone.tap()
+        // A secure field can clear on refocus. Use the real visibility toggle
+        // to replace, and verify, this synthetic password without assuming an
+        // append operation. Return it to hidden before exporting the backup.
+        let showPassword = form.switches["Show password"]
+        reveal(showPassword, in: form, up: false)
+        showPassword.tap()
+        let editingPassword = form.textFields["next-profile-password"]
+        reveal(editingPassword, in: form, up: false)
+        XCTAssertEqual(editingPassword.value as? String, "abcdefghijkl")
+        replace(editingPassword, with: "abcdefghijklmnopqrst", in: app)
         XCTAssertFalse(form.staticTexts["next-profile-password-guidance"].exists)
+        reveal(showPassword, in: form)
+        showPassword.tap()
+        reveal(password, in: form, up: false)
+        XCTAssertTrue(password.exists, "The replacement must return to a hidden password field")
         reveal(choose, in: form)
         XCTAssertTrue(choose.isEnabled)
         let confirmation = form.secureTextFields["next-profile-confirm-password"]
