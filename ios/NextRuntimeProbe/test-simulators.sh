@@ -189,6 +189,7 @@ import sys
 binary = Path(sys.argv[1]).read_bytes()
 assert (b"--inspect-web-interface" in binary) == (sys.argv[2] == "inspection-device"), "Web inspection must be confined to the separate development artifact"
 assert (b"--check-private-backup" in binary) == (sys.argv[2] == "inspection-device"), "Backup diagnosis must be confined to the separate development artifact"
+assert (b"--check-backup-passwords" in binary) == (sys.argv[2] == "inspection-device"), "Synthetic password diagnostics must be excluded from Release and Store packages"
 PYTHON
     lipo "$app/NextRuntimeProbe" -verify_arch arm64
     test -f "$app/Frameworks/Python.framework/Python"

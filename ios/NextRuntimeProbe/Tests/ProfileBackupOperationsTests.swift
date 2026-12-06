@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: 0BSD
 import Foundation
+import System
 import SQLite3
 import XCTest
 @testable import NextRuntimeProbe
@@ -168,6 +169,9 @@ final class ProfileBackupOperationsTests: XCTestCase {
         XCTAssertEqual(report.systemCode, NSFileReadNoPermissionError)
         XCTAssertEqual(report.item, 12)
         XCTAssertEqual(report.reason, "system")
+        let platform = trace.report(Errno.permissionDenied)
+        XCTAssertEqual(platform.platformError, "system")
+        XCTAssertEqual(platform.systemCode, Int(Errno.permissionDenied.rawValue))
         XCTAssertTrue(trace.message(for: NextProfileSnapshot.Failure.changed).contains("A file changed"))
     }
     func testPreviousIdentityRestoreIntentIsNotIncludedInPortableBackup() throws {

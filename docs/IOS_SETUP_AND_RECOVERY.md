@@ -74,6 +74,21 @@ encrypted backup** remains a separate option for another destination. Keep both 
 password somewhere private; neXt cannot recover a forgotten backup password.
 The encrypted snapshot supports up to 2 GB, including downloaded maps.
 
+Development build **607.1** fixes a real iPad backup-preparation error caused by
+alternate directory paths. It completed encrypted export on the physical iPad
+without replacing its setup. If backup preparation stops, the screen now names
+the failing step and a short diagnostic code. Keep that code for troubleshooting;
+do not uninstall the app or delete its data. A busy or changing file may need a
+retry. Physical Files-picker interaction remains a separate verification step.
+
+**Manual-flow follow-up:** After the manifest repair, the owner still reproduced
+an encryption error before Files opened (`encrypting:unavailable`). The direct
+startup export passed; that does not qualify the manual screen. Encryption
+substep diagnostics and synthetic password-boundary checks are being added.
+No owner password is requested, recorded or uploaded. The complete physical
+backup flow remains blocked until this second failure is resolved.
+
+
 To restore, enter the backup's password and choose **Choose encrypted backup**.
 Browse to the file in Files; a newly saved file may not appear in Recents.
 After import, review the backup date, app version and messaging address. Choose

@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: 0BSD
 import Foundation
+import System
 
 /// Only fixed stage names, item numbers and classified errors leave the worker.
 /// Do not include NSError.userInfo, localized descriptions, paths or contents.
 final class NextProfileBackupTrace: @unchecked Sendable {
     enum Step: String, Codable, Sendable {
         case staging, scanning, inspecting, creatingDirectories, copyingDatabase, copyingFile
-        case syncingSnapshot, identity, manifest, manifestEntry, manifestValidation, packing, encrypting, removingPlaintext, ready
+        case syncingSnapshot, identity, manifest, manifestEntry, manifestValidation, packing, encrypting, encryptionPassword, encryptionOpen, encryptionBytes, encryptionClose, encryptionFilesClose, encryptionSync, removingPlaintext, ready
         var description: String {
             switch self {
             case .staging: "preparing private working space"
@@ -15,7 +16,7 @@ final class NextProfileBackupTrace: @unchecked Sendable {
             case .copyingDatabase: "copying a live database"
             case .identity: "checking the Reticulum identity"
             case .manifest, .manifestEntry, .manifestValidation, .packing: "assembling the backup"
-            case .encrypting: "encrypting the backup"
+            case .encrypting, .encryptionPassword, .encryptionOpen, .encryptionBytes, .encryptionClose, .encryptionFilesClose, .encryptionSync: "encrypting the backup"
             case .removingPlaintext: "removing temporary working files"
             case .ready: "preparing the saved backup"
             }
@@ -28,6 +29,7 @@ final class NextProfileBackupTrace: @unchecked Sendable {
         let reason: String?
         let systemCode: Int?
         let enumeratorRootAlias: Bool
+        let platformError: String?
     }
     private let lock = NSLock()
     private var step: Step = .staging
@@ -56,11 +58,24 @@ final class NextProfileBackupTrace: @unchecked Sendable {
             default: code = systemCode == nil ? "unavailable" : "system"
             }
         } else { code = nil; systemCode = nil }
-        return Report(step: stage, item: index, success: error == nil, reason: code, systemCode: systemCode, enumeratorRootAlias: alias)
+        return Report(step: stage, item: index, success: error == nil, reason: code, systemCode: systemCode, enumeratorRootAlias: alias, platformError: error.flatMap(Self.platformFamily))
     }
     private static func systemCode(_ error: Error) -> Int? {
         let value = error as NSError
-        return [NSCocoaErrorDomain, NSPOSIXErrorDomain].contains(value.domain) ? value.code : nil
+        if let value = error as? Errno { return Int(value.rawValue) }
+        return platformFamily(error) == nil ? nil : value.code
+    }
+    private static func platformFamily(_ error: Error) -> String? {
+        if error is Errno { return "system" }
+        let value = error as NSError
+        if value.domain == NSCocoaErrorDomain { return "cocoa" }
+        if value.domain == NSPOSIXErrorDomain { return "posix" }
+        // Match compiled platform type names, never an arbitrary error domain,
+        // localized description or userInfo containing paths or credentials.
+        let name = String(reflecting: type(of: error))
+        if name.hasPrefix("AppleArchive.") { return "appleArchive" }
+        if name.hasPrefix("SystemPackage.") || name.hasPrefix("System.") { return "system" }
+        return nil
     }
     func message(for error: Error) -> String {
         let value = report(error)

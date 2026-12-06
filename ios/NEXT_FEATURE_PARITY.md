@@ -1,6 +1,6 @@
 # neXt iOS completion status
 
-## Current 0.1.44 candidate — December 5, 2026
+## Current 0.1.44 candidate — December 6, 2026 (UTC)
 
 The authoritative [release readiness record](../docs/RELEASE_READINESS.md) tracks
 current gates. Public neXt is now **0.1.44**. The published
@@ -18,7 +18,31 @@ run is private screen-off ADB-reverse scope,
 not eight-hour radio or physical handover qualification. Earlier eight-hour
 reports do not qualify a replacement package.
 
-The current iOS integration is **600.1 / 0.1.44**, source
+The installed iPad development build is **607.1 / 0.1.44**, source
+`a2c4f1ff7c9f1ac00e9c2d327ee2b66b77cb856f`. Its native encrypted profile export
+now passes on the actual iPad. The previous manifest rejected an alternate
+Foundation path spelling for the same folder; descriptor-rooted relative
+traversal fixes that condition without following symlinks. All 80 backup checks
+passed on each simulator, including an alias round trip and content-free error
+reporting. The same-key upgrade preserved all 2,523 saved files before launch;
+the subsequent export preserved every original user database row, identity,
+native/web preferences, map and both Family apps. No restore was performed.
+
+The repaired-source device and unsigned App Store archive jobs passed in
+[47619145321](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47619145321).
+Both expanded full simulator suites are still running; physical Files-picker
+interaction remains separately pending. The developer-only backup diagnostic
+launch hook is excluded from normal Release and App Store executables.
+
+
+**Manual-flow follow-up:** After the manifest repair, the owner still reproduced
+an encryption error before Files opened (`encrypting:unavailable`). The direct
+startup export passed; that does not qualify the manual screen. Encryption
+substep diagnostics and synthetic password-boundary checks are being added.
+No owner password is requested, recorded or uploaded. The complete physical
+backup flow remains blocked until this second failure is resolved.
+
+The previous fully qualified baseline was **600.1 / 0.1.44**, source
 `816e51366a33ddb1fe85fbfb9de5a800e6ecbf82`. All **1,168 host tests** passed,
 with seven platform skips and six subtests. The
 [fresh Xcode qualification](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47579040133)
@@ -36,7 +60,7 @@ screenshot capture remains separately unqualified. The compiled map passed
 104 successful tile requests and exact selected-map preservation. The actual
 Add Hub/Join/Send interface completed twelve private room round trips across
 eleven socket outages, including 30 seconds offline, without manual rejoining,
-duplicates or lost owner data. The current build also passed a full two-hour
+duplicates or lost owner data. That baseline also passed a full two-hour
 background return, with three visually reviewed fresh conversation/composer
 captures and preserved original data. Actual composer/Send controls completed a
 signed text/file/PNG round trip with exact reply bytes and readable reopening.

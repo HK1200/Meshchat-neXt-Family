@@ -10,7 +10,8 @@ import Foundation
     static func runIfRequested() async {
         guard !checked else { return }
         checked = true
-        guard ProcessInfo.processInfo.arguments.contains("--check-private-backup"),
+        let passwordCheck = ProcessInfo.processInfo.arguments.contains("--check-backup-passwords")
+        guard (ProcessInfo.processInfo.arguments.contains("--check-private-backup") || passwordCheck),
               Bundle.main.bundleIdentifier?.hasPrefix("org.meshchat.next.ios.runtimeprobe.") == true else { return }
         let preferences = ["tcpHost", "tcpPort", "testAddress", "tcpPeers"].reduce(into: [String: String]()) { values, key in
             if let value = UserDefaults.standard.string(forKey: key) { values[key] = value }
@@ -20,6 +21,10 @@ import Foundation
             let trace = NextProfileBackupTrace()
             do {
                 let cache = try FileManager.default.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+                if passwordCheck {
+                    try passwordChecks(cache)
+                    return
+                }
                 let result: NextProfileBackupTrace.Report
                 do {
                     let value = try NextProfileBackupOperations.export(support: NextIdentityRecovery.support(), cache: cache,
@@ -30,25 +35,51 @@ import Foundation
                 } catch { result = trace.report(error) }
                 // The report has fixed stages/codes and counts only; no paths,
                 // owner content, password, identity bytes or NSError.userInfo.
-                let root = try NextProfilePackage.Directory(cache)
-                let name = "next-backup-diagnostic-" + UUID().uuidString + ".json"
-                let fd = try root.file(name, create: true)
-                defer { Darwin.close(fd) }
-                let bytes = try JSONEncoder().encode(result)
-                try bytes.withUnsafeBytes { raw in
-                    var offset = 0
-                    while offset < raw.count {
-                        let count = Darwin.write(fd, raw.baseAddress!.advanced(by: offset), raw.count - offset)
-                        if count < 0 && errno == EINTR { continue }
-                        guard count > 0 else { throw NextProfileBackupOperations.Failure.unavailable }
-                        offset += count
-                    }
-                }
-                guard fsync(fd) == 0 else { throw NextProfileBackupOperations.Failure.unavailable }
+                try write(result, in: cache, prefix: "next-backup-diagnostic-")
             } catch {
                 NSLog("NEXT_BACKUP_DIAGNOSTIC report unavailable")
             }
         }.value
+    }
+    private struct PasswordResult: Encodable {
+        let label: String
+        let status: NextProfileBackupTrace.Report
+    }
+    nonisolated private static func passwordChecks(_ cache: URL) throws {
+        let folder = cache.appendingPathComponent("next-encryption-check-" + UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false,
+            attributes: [.posixPermissions: 0o700, .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication])
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let input = folder.appendingPathComponent("synthetic-input")
+        try Data((0..<65_537).map { UInt8(truncatingIfNeeded: $0 * 37) }).write(to: input, options: .withoutOverwriting)
+        let cases = [("minimumNumeric", "123456789012"), ("minimumASCII", "abcdefghijkl"),
+                     ("sixteenASCII", "abcdefghijklmnop"), ("spaces", "a private test password 542"),
+                     ("unicode", "twelve-safe-🔐-家族"), ("maximumASCII", String(repeating: "x", count: 1024))]
+        var results: [PasswordResult] = []
+        for (label, secret) in cases {
+            let trace = NextProfileBackupTrace()
+            do {
+                try NextEncryptedArchive.encrypt(input, to: folder.appendingPathComponent(label), password: secret, trace: trace)
+                trace.update(.ready); results.append(PasswordResult(label: label, status: trace.report()))
+            } catch { results.append(PasswordResult(label: label, status: trace.report(error))) }
+        }
+        try write(results, in: cache, prefix: "next-password-diagnostic-")
+    }
+    nonisolated private static func write<T: Encodable>(_ value: T, in cache: URL, prefix: String) throws {
+        let root = try NextProfilePackage.Directory(cache)
+        let fd = try root.file(prefix + UUID().uuidString + ".json", create: true)
+        defer { Darwin.close(fd) }
+        let bytes = try JSONEncoder().encode(value)
+        try bytes.withUnsafeBytes { raw in
+            var offset = 0
+            while offset < raw.count {
+                let count = Darwin.write(fd, raw.baseAddress!.advanced(by: offset), raw.count - offset)
+                if count < 0 && errno == EINTR { continue }
+                guard count > 0 else { throw NextProfileBackupOperations.Failure.unavailable }
+                offset += count
+            }
+        }
+        guard fsync(fd) == 0 else { throw NextProfileBackupOperations.Failure.unavailable }
     }
 }
 #endif

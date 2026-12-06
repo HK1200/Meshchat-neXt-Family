@@ -11,7 +11,7 @@ iPhone/iPad builds remain development installs.
 | --- | --- | --- |
 | neXt Android, Windows, macOS and Linux | 0.1.44; Android code 49 | Published; all public updater selections verified |
 | Family Android | 0.6.34; code 48 | Published; regular and legacy feeds verified |
-| neXt iPhone/iPad development app | 600.1 / 0.1.44 | Separately installed preview; not an App Store release |
+| neXt iPhone/iPad development app | 607.1 / 0.1.44 | Separately installed preview; not an App Store release |
 | Family iPhone/iPad development app | 588.1 / 0.6.34 | Installed over the separate test app; saved data preserved |
 
 ### Android and desktop evidence
@@ -63,7 +63,47 @@ regular stable feed, production metadata, frozen preview feed and exact
 
 ### iPhone and iPad evidence
 
-Current neXt source is `816e51366a33ddb1fe85fbfb9de5a800e6ecbf82`.
+The separately installed iPad preview is now **607.1 / 0.1.44**, source
+`a2c4f1ff7c9f1ac00e9c2d327ee2b66b77cb856f`. The real-device backup failure
+was traced to the manifest: file/database snapshots and identity checks succeeded,
+but Foundation's enumerator returned an alternate absolute spelling of the
+same directory. The previous string-prefix guard rejected it. Manifest traversal
+now derives validated relative names and still opens every file through the
+original root descriptor with no-follow checks. The actual iPad confirmed the
+alias condition and completed the encrypted export; its private working files
+were removed. Nothing was restored or uploaded. All thirteen messages, two
+contacts, identity, native/web preferences and the offline map were preserved;
+both Family apps' checked state, identity and preferences remained byte-identical.
+
+All **80 native backup checks** passed on each simulator in
+[47618499680](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47618499680),
+including the parent-alias archive round trip and error-redaction checks.
+All 92 personal native signatures and 5,662 sealed ordinary resources verified.
+The repaired-source normal device and unsigned App Store archive jobs passed in
+[47619145321](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47619145321);
+the full expanded simulator suites in that run remain under qualification.
+Do not treat the archive jobs as completed simulator or distribution checks.
+Physical Files-picker interaction is being checked separately from the successful
+on-device encrypted export.
+
+
+**Manual-flow follow-up:** After the manifest repair, the owner still reproduced
+an encryption error before Files opened (`encrypting:unavailable`). The direct
+startup export passed; that does not qualify the manual screen. Encryption
+substep diagnostics and synthetic password-boundary checks are being added.
+No owner password is requested, recorded or uploaded. The complete physical
+backup flow remains blocked until this second failure is resolved.
+
+The retained iPhone, large-iPhone and iPad full-suite runs on earlier follow-up
+sources each passed all 414 checks, including real Files save/import/cold restore,
+signed messaging, SIP wire signaling and location Stop controls. Original
+three-scene captures were exported without edits for both iPhone display sizes.
+Their QR screens are clear; the synthetic chat-photo scene still needs refinement
+before final marketing selection. Earlier failed picker/SIP attempts remain
+retained and are not retroactively counted as successes.
+
+The earlier fully qualified 600.1 baseline is source
+`816e51366a33ddb1fe85fbfb9de5a800e6ecbf82`.
 [Fresh Xcode qualification](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47579040133)
 passed **414 actual cases on each simulator**: 399 native checks and all fifteen
 interface journeys, with no skips, omissions, failures or reused results.
@@ -80,7 +120,7 @@ selected-map preservation after container relocation. Actual Add Hub, Join and
 Send controls completed twelve private room round trips across eleven socket
 outages, including thirty seconds offline, without manual rejoining or duplicates.
 
-The current build passed a **two-hour actual background return**. All three
+The 600.1 baseline passed a **two-hour actual background return**. All three
 fresh WebKit captures showed the saved conversation and readable composer; all
 original settings, identity, contacts and messages were preserved. This does
 not qualify incoming traffic while fully suspended.

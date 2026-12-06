@@ -25,6 +25,26 @@ final class EncryptedArchiveTests: XCTestCase {
         let permissions = try FileManager.default.attributesOfItem(atPath: encrypted.path)[.posixPermissions] as? NSNumber
         XCTAssertEqual((permissions?.intValue ?? 0) & 0o777, 0o600)
     }
+    func testMinimumAcceptedTwelveCharacterPasswordRoundTrips() throws {
+        let root = try directory(), source = try sample(root)
+        for (index, value) in ["abcdefghijkl", "123456789012"].enumerated() {
+            XCTAssertEqual(value.count, 12)
+            let encrypted = root.appendingPathComponent("minimum-" + String(index))
+            let restored = root.appendingPathComponent("minimum-restored-" + String(index))
+            try NextEncryptedArchive.encrypt(source, to: encrypted, password: value)
+            try NextEncryptedArchive.decrypt(encrypted, to: restored, password: value)
+            XCTAssertEqual(try Data(contentsOf: source), try Data(contentsOf: restored))
+        }
+    }
+    func testUnicodePasswordRoundTripsWithoutNormalizingOrLosingCharacters() throws {
+        let root = try directory(), source = try sample(root)
+        let encrypted = root.appendingPathComponent("unicode"), restored = root.appendingPathComponent("unicode-restored")
+        let value = "twelve-safe-🔐-家族"
+        XCTAssertGreaterThanOrEqual(value.count, 12)
+        try NextEncryptedArchive.encrypt(source, to: encrypted, password: value)
+        try NextEncryptedArchive.decrypt(encrypted, to: restored, password: value)
+        XCTAssertEqual(try Data(contentsOf: source), try Data(contentsOf: restored))
+    }
     func testRepeatedExportsUseDifferentRandomSalt() throws {
         let root = try directory(), source = try sample(root), first = root.appendingPathComponent("first"), second = root.appendingPathComponent("second")
         try NextEncryptedArchive.encrypt(source, to: first, password: password)

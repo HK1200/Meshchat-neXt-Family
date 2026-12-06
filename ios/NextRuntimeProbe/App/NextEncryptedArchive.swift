@@ -16,18 +16,23 @@ enum NextEncryptedArchive {
     private static let block = 1 << 20
 
     static func encrypt(_ source: URL, to destination: URL, password: String,
-                        maximumBytes: Int64 = maximumPayloadBytes) throws {
+                        maximumBytes: Int64 = maximumPayloadBytes, trace: NextProfileBackupTrace? = nil) throws {
+        trace?.update(.encrypting)
         try validate(password, maximum: maximumBytes)
-        try files(source, destination, sourceLimit: maximumBytes, outputLimit: maximumBytes + overhead) { input, output in
+        try files(source, destination, sourceLimit: maximumBytes, outputLimit: maximumBytes + overhead, trace: trace) { input, output in
             let context = ArchiveEncryptionContext(profile: .hkdf_sha256_aesctr_hmac__scrypt__none,
                                                    compressionAlgorithm: .lzfse, compressionBlockSize: block)
+            trace?.update(.encryptionPassword)
             try context.setPassword(password)
+            trace?.update(.encryptionOpen)
             guard let encryption = ArchiveByteStream.encryptionStream(writingTo: output, encryptionContext: context) else {
                 throw Failure.unavailable
             }
             var closed = false
             defer { if !closed { encryption.cancel(); try? encryption.close() } }
+            trace?.update(.encryptionBytes)
             _ = try transfer(input, to: encryption, maximum: maximumBytes)
+            trace?.update(.encryptionClose)
             try encryption.close(updatingContext: context)
             closed = true
         }
@@ -92,7 +97,7 @@ enum NextEncryptedArchive {
     }
 
     private static func files(_ source: URL, _ destination: URL,
-                              sourceLimit: Int64, outputLimit: Int64,
+                              sourceLimit: Int64, outputLimit: Int64, trace: NextProfileBackupTrace? = nil,
                               operation: (ArchiveByteStream, ArchiveByteStream) throws -> Void) throws {
         let inputFD = Darwin.open(source.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
         guard inputFD >= 0 else { throw Failure.unavailable }
@@ -120,9 +125,11 @@ enum NextEncryptedArchive {
         var streamsClosed = false
         defer { if !streamsClosed { input.cancel(); output.cancel(); try? output.close(); try? input.close() } }
         try operation(input, output)
+        trace?.update(.encryptionFilesClose)
         try output.close()
         try input.close()
         streamsClosed = true
+        trace?.update(.encryptionSync)
         var final = stat()
         guard fstat(outputFD, &final) == 0, final.st_size >= 0,
               Int64(final.st_size) <= outputLimit, fsync(outputFD) == 0 else { throw Failure.tooLarge }

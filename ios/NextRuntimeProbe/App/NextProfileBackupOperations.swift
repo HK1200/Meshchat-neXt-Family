@@ -32,7 +32,7 @@ enum NextProfileBackupOperations {
         try NextProfilePackage.pack(manifest, from: profile, to: payload)
         let archive = folder.appendingPathComponent("Meshchat-neXt-private.nxtbackup")
         trace?.update(.encrypting)
-        try NextEncryptedArchive.encrypt(payload, to: archive, password: password)
+        try NextEncryptedArchive.encrypt(payload, to: archive, password: password, trace: trace)
         // Plain staging is no longer needed once authenticated encryption ends.
         trace?.update(.removingPlaintext)
         try FileManager.default.removeItem(at: profile)
