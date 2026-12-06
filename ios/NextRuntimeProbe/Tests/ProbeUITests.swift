@@ -130,9 +130,10 @@ final class ProbeUITests: XCTestCase {
         reveal(password, in: form, up: false)
         XCTAssertTrue(password.exists, app.debugDescription)
         password.tap(); password.typeText("abcdefghijkl")
-        let keyboardDone = app.buttons["Done typing"].firstMatch
+        let keyboardDone = app.buttons["next-profile-done-typing"]
         XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10), app.debugDescription)
         keyboardDone.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(form.staticTexts["next-profile-password-guidance"].exists)
         reveal(create, in: form); XCTAssertFalse(create.isEnabled)
         reveal(choose, in: form); XCTAssertFalse(choose.isEnabled)
@@ -170,9 +171,10 @@ final class ProbeUITests: XCTestCase {
         confirmation.tap(); confirmation.typeText("abcdefghijklmnopqrst")
         XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10), app.debugDescription)
         keyboardDone.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
         reveal(create, in: form)
         XCTAssertTrue(create.isHittable && create.isEnabled, app.debugDescription)
-        create.tap()
+        tapSettledButton(create, in: form, app: app, native: true)
         // This creates a real encrypted snapshot of the running disposable
         // simulator profile, including its open Python/SQLite databases.
         XCTAssertTrue(app.staticTexts["next-profile-backup-ready"].waitForExistence(timeout: 60), app.debugDescription)
@@ -202,6 +204,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(importPassword.isHittable)
         importPassword.tap(); importPassword.typeText("abcdefghijklmnopqrst")
         XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10)); keyboardDone.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
         reveal(choose, in: form)
         XCTAssertTrue(choose.isHittable && choose.isEnabled); choose.tap()
         openLocalFilesRoot(in: app)
@@ -1343,7 +1346,8 @@ final class ProbeUITests: XCTestCase {
         // navigation bar, independent of the OS keyboard accessory's lifetime.
         let routeDone = app.buttons["next-recipient-alert-done-typing"]
         let mailboxDone = app.buttons["next-mailbox-done-typing"]
-        let done = routeDone.exists ? routeDone : (mailboxDone.exists ? mailboxDone : app.buttons["Done typing"])
+        let profileDone = app.buttons["next-profile-done-typing"]
+        let done = profileDone.exists ? profileDone : (routeDone.exists ? routeDone : (mailboxDone.exists ? mailboxDone : app.buttons["Done typing"]))
         XCTAssertTrue(done.waitForExistence(timeout: 5), app.debugDescription)
         done.tap()
         dismissSimulatorSystemNotice()

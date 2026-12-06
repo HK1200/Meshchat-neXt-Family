@@ -9,6 +9,8 @@ struct NextProfileBackupSettings: View {
     @State private var error = ""
     @State private var notice = ""
     @State private var visible = false
+    private enum Field: Hashable { case password, confirmation }
+    @FocusState private var focused: Field?
     @State private var busy = false
     @State private var confirmRestore = false
     @State private var work: Task<Void, Never>?
@@ -34,8 +36,8 @@ struct NextProfileBackupSettings: View {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     Section("Backup password") {
-                        if visible { TextField("Long backup passphrase", text: $password).accessibilityIdentifier("next-profile-password") }
-                        else { SecureField("Long backup passphrase", text: $password).accessibilityIdentifier("next-profile-password") }
+                        if visible { TextField("Long backup passphrase", text: $password).focused($focused, equals: .password).accessibilityIdentifier("next-profile-password") }
+                        else { SecureField("Long backup passphrase", text: $password).focused($focused, equals: .password).accessibilityIdentifier("next-profile-password") }
                         Text(NextEncryptedArchive.passwordGuidance).font(.footnote).foregroundStyle(.secondary)
                         if !password.isEmpty && !validPassword {
                             Text(password.utf8.count < NextEncryptedArchive.minimumPasswordBytes
@@ -47,13 +49,13 @@ struct NextProfileBackupSettings: View {
                         Text("Keep this password. neXt cannot recover a forgotten backup password.").font(.footnote).foregroundStyle(.secondary)
                     }.textInputAutocapitalization(.never).autocorrectionDisabled()
                     Section("Save a backup") {
-                        SecureField("Confirm backup password", text: $confirmation).textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityIdentifier("next-profile-confirm-password")
+                        SecureField("Confirm backup password", text: $confirmation).focused($focused, equals: .confirmation).textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityIdentifier("next-profile-confirm-password")
                         Button("Create encrypted backup", action: export)
                             .disabled(busy || !validPassword || confirmation != password)
                             .accessibilityIdentifier("next-profile-export")
                     }
                     Section("Restore a backup") {
-                        Button("Choose encrypted backup") { presentation = .importArchive }
+                        Button("Choose encrypted backup") { finishTyping(); presentation = .importArchive }
                             .disabled(busy || !validPassword || pending != nil)
                             .accessibilityIdentifier("next-profile-import")
                         if let candidate {
@@ -88,9 +90,21 @@ struct NextProfileBackupSettings: View {
                 .navigationTitle("Private app backup")
                 .accessibilityIdentifier("next-profile-backup-form")
                 .toolbar {
-                    ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.disabled(busy) }
-                    ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done typing") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) } }
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { finishTyping(); dismiss() }.disabled(busy) }
+                    ToolbarItem(placement: .cancellationAction) {
+                        if focused != nil {
+                            Button("Done typing", action: finishTyping)
+                                .accessibilityIdentifier("next-profile-done-typing")
+                        }
+                    }
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("Done typing", action: finishTyping)
+                            .accessibilityIdentifier("next-profile-keyboard-done-typing")
+                    }
                 }
+                .submitLabel(.done)
+                .onSubmit { finishTyping() }
                 .task { do { let value = try store(); pending = try value.pending(); retained = try value.retained() } catch { report(error) } }
                 .sheet(item: $presentation, onDismiss: { cleanup(exportFolder); exportFolder = nil }) { current in
                     switch current {
@@ -132,7 +146,12 @@ struct NextProfileBackupSettings: View {
     private func cache() throws -> URL {
         try FileManager.default.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
     }
+    private func finishTyping() {
+        focused = nil
+        FamilyKeyboard.dismiss()
+    }
     private func export() {
+        finishTyping()
         guard validPassword, confirmation == password, !busy else { return }
         do {
             let supportURL = try NextIdentityRecovery.support(), cacheURL = try cache(), secret = password, appVersion = version
