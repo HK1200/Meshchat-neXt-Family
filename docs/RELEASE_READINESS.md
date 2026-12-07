@@ -1,18 +1,19 @@
 # Public-launch readiness
 
-## Current status — December 6, 2026 (UTC)
+## Current status — December 7, 2026 (UTC)
 
 Public GitHub releases are now **neXt 0.1.44** and **Family 0.6.34**. The
 unchanged signed candidates and updater feeds are published and their real
 public downloads verified. Google Play has approved both updates for the active
-closed Alpha tests; the iPhone/iPad builds remain development installs.
+closed Alpha tests. Both production-access applications are now under Google
+review; the iPhone/iPad builds remain development installs.
 
 | Product | Prepared version | Publication status |
 | --- | --- | --- |
 | neXt Android, Windows, macOS and Linux | 0.1.44; Android code 49 | Published; all public updater selections verified |
 | Family Android | 0.6.34; code 48 | Published; regular and legacy feeds verified |
-| neXt iPhone/iPad development app | 628.1 / 0.1.44 | Separately installed preview; not an App Store release |
-| Family iPhone/iPad development app | 588.1 / 0.6.34 | Installed over the separate test app; saved data preserved |
+| neXt iPhone/iPad development app | Installed 634.1 / 0.1.44; candidate 639.1 | Separate preview; candidate native/UI qualification pending |
+| Family iPhone/iPad development app | 637.1 / 0.6.34 | Separate test app; saved data preserved; regular Family 47.6 untouched |
 
 ### Android and desktop evidence
 
@@ -67,9 +68,41 @@ regular stable feed, production metadata, frozen preview feed and exact
 
 ### iPhone and iPad evidence
 
-### Current iOS messaging qualification
+### Current iOS notification qualification
 
-The separately installed neXt preview is now **628.1 / 0.1.44**, source
+The separately installed neXt app is **634.1 / 0.1.44**, source `3adf29d`.
+Its notification-tap completion repair passed all **429 actual native/UI cases**
+on each of three simulator displays. The same-key 628.1 → 634.1 upgrade preserved
+all **5,284 saved files** before first launch; normal visible startup retained
+all thirteen original messages, two contacts, identity, preferences and map.
+Family Mailbox Test upgraded 588.1 → **637.1**, preserving all 41 saved test files.
+Its matching notification repair passed 102 live cases on each simulator and
+two preview checks, with both original archives verified. Regular Family 47.6
+remains unchanged and closed.
+
+Earlier actual-device LoRa and MeshCore messages and alerts passed on 628.1,
+as scoped in the [neXt parity audit](../ios/NEXT_FEATURE_PARITY.md). The new
+634.1 locked MeshCore message reached the actual inbox, and its exact hash is
+in the native OS-acceptance ledger. The owner saw no alert or Notification Center
+entry despite all four basic notification switches being on. Post-failure
+read-only inspection retained the same process and did not launch or HTTP-wake
+neXt. Preference-file modification time is not a delivery timestamp. The
+repaired physical tap and visible-alert test remain unqualified.
+
+Candidate **639.1**, source `5f3c2d15d8360fa0917e11cda776719c194d5753`,
+adds missing Notification Center retention for foreground presentation and a
+bounded private OS-policy/submission-timing report. It does not claim actual
+system display time. Its full host suite passed **1,209 tests**, with eight
+platform skips and six subtests. CI, Security and Scorecard passed. Normal,
+inspection and unsigned App Store archives were independently verified,
+including 91 native framework seals, 10,269 code pages, five negative controls
+and four privacy manifests each. The Python runtime is unchanged from 634.1.
+All **420 native and fifteen UI cases per display** still need independent
+original-result qualification before signing or installing the candidate.
+
+### Earlier 628.1 messaging qualification
+
+The preceding separately installed neXt preview was **628.1 / 0.1.44**, source
 `5de1cb9226d9ee7f837f53c4e3e05a0a0ad39029`. It includes three additional
 messaging repairs:
 
@@ -108,18 +141,18 @@ Fairside J passed a fresh battery read and both explicit and enabled-profile
 software reconnects on 628.1. Private MeshCore messages also reached both saved
 inboxes between the iPad and the 9 with delivery receipts. The two labeled RF
 messages were retained without altering existing history. These are awake-device
-checks, not physical power-cycle or locked-screen qualification. RNode 2250
-currently does not advertise or accept the existing iPad pairing, and has not
-returned to the 9 either; current-build LoRa qualification remains blocked on
-restoring radio availability. No pairing or radio parameters were changed.
+checks, not physical power-cycle qualification. RNode 2250 had not recovered
+at that point; the subsequent LoRa round trips, locked-screen receipt and
+owner-confirmed alert are recorded in the newer parity audit. No pairing or
+radio parameters were changed.
 
 Family's stricter [iPhone/iPad messaging run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47723544795)
 passed all **99 cases on each simulator**. Both original result packages were
 independently checked against the exact test source and the embedded mandatory
 cost-8/reply-ticket receiver policy; no cases failed or were skipped.
 
-On the iPad, regular Family 47.6 and Family Mailbox Test 588.1 retain byte-identical saved
-state, identity and preferences. Only the unused test process was closed to
+That earlier qualification preserved regular Family 47.6 and the then-installed
+Family Mailbox Test 588.1 with byte-identical saved state, identity and preferences. Only the unused test process was closed to
 avoid competing radio sessions; regular Family was not started or stopped.
 Apple enrollment remains on hold.
 
@@ -332,10 +365,21 @@ current-source iPhone and iPad qualification remains tracked separately.
 Freshly reloaded Play Console pages on December 6 show both Alpha tracks
 active and **Available to selected testers**: neXt **49 (0.1.44)**, released
 December 5 at 7:47 PM as displayed by the console, and Family **48 (0.6.34)**,
-released at 7:45 PM. Both publishing pages have no unpublished changes. Each
-dashboard reports **12 testers opted in continuously for 13 days**; both
-production applications are still disabled. Closed-test approval does not grant
-production access. The existing approved bundles were also reused for the internal
+released at 7:45 PM. Both publishing pages had no unpublished changes. The
+earlier check recorded 12 continuous opt-ins at 13 days. A later authenticated
+check showed both minimum-12-tester and 14-day tasks completed and enabled both
+production applications.
+
+Both production-access applications were submitted and visibly acknowledged
+by Google on **December 6 at 10:14 PM Pacific (neXt)** and **10:17 PM (Family)**,
+December 7 UTC. Each dashboard states that Google has the application and is
+reviewing it, usually within seven days, occasionally longer. The answers use
+observed household feedback and verified Android evidence; they do not claim
+per-tester analytics or that every tester exercised every feature. Neither
+production track has been published yet. Production-access approval is still
+required before preparing those rollouts.
+
+The existing approved bundles were also reused for the internal
 test tracks on December 6; both now show the same versions as available to
 internal testers, with no additional device exclusions. These are actual
 continuous opt-ins, not email-list sizes.
