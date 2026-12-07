@@ -189,17 +189,21 @@ final class FamilyLiveUITests: XCTestCase {
         // navigation bar. Use the same unobscured viewport check as other rows.
         reveal(addContact, in: peerForm, up: false, app: app)
         XCTAssertTrue(addContact.waitForExistence(timeout: 10))
-        addContact.tap()
+        tapSettledNativeButton(addContact, in: peerForm, app: app)
+        let approvalForm = app.collectionViews["contact-approval-form"]
+        XCTAssertTrue(approvalForm.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.navigationBars["Approve contact"].waitForExistence(timeout: 10), app.debugDescription)
         #if FAMILY_STORE_SCREENSHOTS
         let contactName = "Mom"
         #else
         let contactName = localTest ? "Simulator echo peer" : "Echo peer"
         #endif
         if localTest && journey == .messages {
-            let discovery = app.buttons["Find messaging client"]
+            let discovery = approvalForm.buttons["Find messaging client"]
+            reveal(discovery, in: approvalForm, app: app)
             XCTAssertTrue(discovery.waitForExistence(timeout: 10))
-            if !discovery.isHittable { app.swipeUp() }
-            discovery.tap()
+            XCTAssertTrue(discovery.isHittable, app.debugDescription)
+            tapSettledNativeButton(discovery, in: approvalForm, app: app)
             let query = app.textFields["Name or LXMF address"]
             fill(query, peer.address, in: app)
             XCTAssertEqual(query.value as? String, peer.address)
@@ -221,7 +225,6 @@ final class FamilyLiveUITests: XCTestCase {
             result.tap()
             XCTAssertEqual(app.textFields["contact-address"].value as? String, peer.address)
         } else {
-            let approvalForm = app.collectionViews["contact-approval-form"]
             reveal(app.textFields["contact-name"], in: approvalForm, up: false, app: app)
             fill(app.textFields["contact-name"], contactName, in: app)
             finishTyping("finish-contact-entry", in: app)
@@ -533,6 +536,30 @@ final class FamilyLiveUITests: XCTestCase {
             if frame.intersects(area) { bottom = min(bottom, frame.minY) }
         }
         return CGRect(x: area.minX, y: top + 8, width: area.width, height: max(0, bottom - top - 16))
+    }
+
+    private func tapSettledNativeButton(_ button: XCUIElement, in form: XCUIElement, app: XCUIApplication) {
+        // The retained iPad recording stayed on Guardian settings after an
+        // Add-contact tap after returning from the QR. Require settled geometry.
+        // Activate once, only after four matching visible frames. The following
+        // destination and discovery assertions still have to pass normally.
+        let viewport = formViewport(form, in: app, appFrame: app.frame)
+        let deadline = Date().addingTimeInterval(30)
+        var previous = CGRect.zero
+        var matching = 0
+        while Date() < deadline {
+            let frame = button.frame.integral
+            if !frame.isEmpty && viewport.contains(frame) {
+                matching = frame == previous ? matching + 1 : 0
+                previous = frame
+                if matching >= 3 && button.isHittable {
+                    button.tap()
+                    return
+                }
+            } else { matching = 0 }
+            Thread.sleep(forTimeInterval: 0.15)
+        }
+        XCTFail("The native navigation button did not settle: \(app.debugDescription)")
     }
 
     private func reveal(_ element: XCUIElement, in form: XCUIElement, up: Bool = true, app: XCUIApplication) {
