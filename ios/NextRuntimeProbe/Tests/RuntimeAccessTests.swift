@@ -1,5 +1,6 @@
 import XCTest
 import Darwin
+import Dispatch
 
 private final class RefusedRequestCapture: @unchecked Sendable {
     private let lock = NSLock()
@@ -11,13 +12,25 @@ private final class RefusedRequestCapture: @unchecked Sendable {
 
 private final class RefusedLocalRequest: URLProtocol, @unchecked Sendable {
     static let captured = RefusedRequestCapture()
+    private let delivery = DispatchQueue(label: "next-refused-request-fixture")
+    private let lock = NSLock()
+    private var stopped = false
     override class func canInit(with request: URLRequest) -> Bool { request.url?.host == "127.0.0.1" }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
         Self.captured.append(request)
-        client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
+        // Model an asynchronous transport failure. Delivering it inline races
+        // URLSession's first request startup on the Intel hosted simulator.
+        delivery.async { [weak self] in
+            guard let self else { return }
+            self.lock.lock(); let permitted = !self.stopped; self.lock.unlock()
+            guard permitted else { return }
+            self.client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
+        }
     }
-    override func stopLoading() {}
+    override func stopLoading() {
+        lock.lock(); stopped = true; lock.unlock()
+    }
 }
 
 final class RuntimeAccessTests: XCTestCase {
