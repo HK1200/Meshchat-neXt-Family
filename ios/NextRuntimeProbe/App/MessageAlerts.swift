@@ -183,18 +183,33 @@ final class NextMessageAlerts: NSObject, ObservableObject, UIApplicationDelegate
     func consumedRoute() { requestedAddress = nil; requestedMeshCoreKey = nil }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
-                                           didReceive response: UNNotificationResponse) async {
-        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
-        if response.notification.request.trigger is UNPushNotificationTrigger {
-            await requestMailboxSync(openInbox: true)
-            return
-        }
-        guard let hash = response.notification.request.content.userInfo["message"] as? String,
-              let peer = response.notification.request.content.userInfo["peer"] as? String else { return }
-        let rawKey = response.notification.request.content.userInfo["meshcore"]
-        if rawKey != nil && !(rawKey is String) { return }
-        await routeMessage(hash: hash, peer: peer, meshcoreKey: rawKey as? String)
+                                           didReceive response: UNNotificationResponse,
+                                           withCompletionHandler completion: @escaping () -> Void) {
+        let info = response.notification.request.content.userInfo
+        completeNotificationResponse(action: response.actionIdentifier,
+            isPush: response.notification.request.trigger is UNPushNotificationTrigger,
+            hash: info["message"] as? String, peer: info["peer"] as? String,
+            meshcoreKey: info["meshcore"] as? String,
+            malformedMeshCoreKey: info["meshcore"] != nil && !(info["meshcore"] is String),
+            completion: completion)
     }
+
+    // UIKit can update its restoration snapshot inside this completion. The
+    // async Objective-C bridge finishes on a cooperative worker, which aborts
+    // on iPadOS when a locked-screen notification opens the app. Complete the
+    // actual delegate callback on MainActor, including ignored/invalid actions.
+    nonisolated func completeNotificationResponse(action: String, isPush: Bool,
+            hash: String?, peer: String?, meshcoreKey: String?,
+            malformedMeshCoreKey: Bool = false, completion: @escaping () -> Void) {
+        Task { @MainActor in
+            defer { completion() }
+            guard action == UNNotificationDefaultActionIdentifier else { return }
+            if isPush { _ = requestMailboxSync(openInbox: true); return }
+            guard !malformedMeshCoreKey, let hash, let peer else { return }
+            routeMessage(hash: hash, peer: peer, meshcoreKey: meshcoreKey)
+        }
+    }
+
 }
 
 struct NextMessageAlertSettings: View {

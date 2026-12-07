@@ -19,12 +19,24 @@ final class FamilyNotifications: NSObject, UIApplicationDelegate, UNUserNotifica
     }
 
     nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
-    ) async {
-        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
-              let contactID = response.notification.request.content.userInfo["contactId"] as? Int else { return }
-        let messageID = response.notification.request.identifier
-        await routeMessage(contactID, messageID)
+        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+        withCompletionHandler completion: @escaping () -> Void
+    ) {
+        completeNotificationResponse(action: response.actionIdentifier,
+            contactID: response.notification.request.content.userInfo["contactId"] as? Int,
+            messageID: response.notification.request.identifier, completion: completion)
+    }
+
+    // iPadOS performs UI restoration inside this callback. Finish it on the
+    // main thread even if the notification arrives on a background queue.
+    nonisolated func completeNotificationResponse(action: String, contactID: Int?,
+                                                  messageID: String, completion: @escaping () -> Void) {
+        Task { @MainActor in
+            defer { completion() }
+            guard action == UNNotificationDefaultActionIdentifier,
+                  let contactID, contactID > 0 else { return }
+            routeMessage(contactID, messageID)
+        }
     }
 
     private func routeMessage(_ contactID: Int, _ messageID: String) {

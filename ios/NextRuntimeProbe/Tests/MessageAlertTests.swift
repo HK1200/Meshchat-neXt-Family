@@ -252,4 +252,81 @@ final class MessageAlertTests: XCTestCase {
         XCTAssertNil(NextMeshCoreAlertTarget(owner: owner, target: peer, kind: "unknown", radio_id: nil).fragment)
     }
 
+    @MainActor
+    func testNotificationTapCompletesOnMainThreadAfterOpeningMeshCoreRoute() async throws {
+        let suite = "next-alert-completion." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let alerts = NextMessageAlerts(center: FakeNextAlerts(), defaults: defaults)
+        let hash = String(repeating: "a", count: 64), peer = String(repeating: "b", count: 32)
+        let key = "meshcore-" + String(repeating: "c", count: 64)
+        let done = expectation(description: "Original delegate completion on main thread")
+        done.assertForOverFulfill = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            XCTAssertFalse(Thread.isMainThread)
+            alerts.completeNotificationResponse(action: UNNotificationDefaultActionIdentifier,
+                isPush: false, hash: hash, peer: peer, meshcoreKey: key) {
+                XCTAssertTrue(Thread.isMainThread)
+                MainActor.assumeIsolated {
+                    XCTAssertEqual(alerts.requestedMeshCoreKey, key)
+                    XCTAssertNil(alerts.requestedAddress)
+                }
+                done.fulfill()
+            }
+        }
+        await fulfillment(of: [done], timeout: 3)
+    }
+
+    @MainActor
+    func testIgnoredAndMalformedNotificationTapsStillCompleteOnceOnMainThread() async throws {
+        let suite = "next-alert-ignored-completion." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let alerts = NextMessageAlerts(center: FakeNextAlerts(), defaults: defaults)
+        let actions = [UNNotificationDismissActionIdentifier, UNNotificationDefaultActionIdentifier,
+                       UNNotificationDefaultActionIdentifier, UNNotificationDefaultActionIdentifier]
+        let completed = actions.enumerated().map { index, _ in
+            let item = expectation(description: "Notification completion \(index)")
+            item.assertForOverFulfill = true
+            return item
+        }
+        for (index, action) in actions.enumerated() {
+            DispatchQueue.global().async {
+                alerts.completeNotificationResponse(action: action, isPush: index == 3,
+                    hash: nil, peer: nil, meshcoreKey: nil, malformedMeshCoreKey: index == 2) {
+                    XCTAssertTrue(Thread.isMainThread)
+                    MainActor.assumeIsolated {
+                        XCTAssertNil(alerts.requestedAddress)
+                        XCTAssertNil(alerts.requestedMeshCoreKey)
+                    }
+                    completed[index].fulfill()
+                }
+            }
+        }
+        await fulfillment(of: completed, timeout: 3)
+    }
+
+    func testMeshCoreAlertLookupKeepsTransientAndMalformedResponsesPending() {
+        let absent = Data(#"{"result":null}"#.utf8)
+        XCTAssertEqual(NextMeshCoreAlertLookup.response(status: 200, data: absent), .unavailable)
+        XCTAssertEqual(NextMeshCoreAlertLookup.response(status: 404, data: Data()), .unavailable)
+        for status in [0, 401, 403, 408, 429, 500, 502, 503] {
+            XCTAssertEqual(NextMeshCoreAlertLookup.response(status: status, data: absent), .retry)
+        }
+        for raw in ["", "{}", "[]", #"{"result":{"owner":"invalid"}}"#] {
+            XCTAssertEqual(NextMeshCoreAlertLookup.response(status: 200, data: Data(raw.utf8)), .retry)
+        }
+    }
+
+    func testMeshCoreAlertLookupResolvesOnlyValidatedSavedRadioDestinations() throws {
+        let owner = String(repeating: "a", count: 64), target = String(repeating: "b", count: 64)
+        let data = try JSONSerialization.data(withJSONObject: ["result": ["owner": owner,
+            "target": target, "kind": "direct", "radio_id": "default"]])
+        XCTAssertEqual(NextMeshCoreAlertLookup.response(status: 200, data: data),
+                       .destination("/messages?meshcore=" + target + "&meshcoreRadio=default"))
+        let invalid = try JSONSerialization.data(withJSONObject: ["result": ["owner": owner,
+            "target": target, "kind": "direct", "radio_id": "default&other=1"]])
+        XCTAssertEqual(NextMeshCoreAlertLookup.response(status: 200, data: invalid), .retry)
+    }
+
 }

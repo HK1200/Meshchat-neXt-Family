@@ -24,3 +24,23 @@ struct NextMeshCoreAlertTarget: Decodable {
         }
     }
 }
+
+/// Only a confirmed absent conversation consumes an alert. A resumed local
+/// listener can temporarily refuse a request without losing the saved chat.
+enum NextMeshCoreAlertLookup: Equatable {
+    case destination(String)
+    case unavailable
+    case retry
+
+    static func response(status: Int, data: Data) -> Self {
+        if status == 404 { return .unavailable }
+        guard status == 200 else { return .retry }
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              object.keys.contains("result") else { return .retry }
+        struct Body: Decodable { let result: NextMeshCoreAlertTarget? }
+        guard let body = try? JSONDecoder().decode(Body.self, from: data) else { return .retry }
+        guard let target = body.result else { return .unavailable }
+        guard let fragment = target.fragment else { return .retry }
+        return .destination(fragment)
+    }
+}

@@ -280,6 +280,7 @@ private struct ProbeScreen: View {
             if appActive {
                 next_probe_request_listener_recovery()
                 Task { await alerts.refreshAuthorization() }
+                openRequestedConversation()
                 NextCallWakeOwner.shared.refreshPermissions()
             }
         }
@@ -409,6 +410,7 @@ private struct ProbeScreen: View {
                 tcpConnected = status.connected
                 tcpEnabledCount = status.enabledCount
                 theme = status.theme ?? "system"
+                if appActive { openRequestedConversation() }
             } catch {
                 tcpConnected = nil
                 if appActive, !Task.isCancelled, lastRecovery.duration(to: ContinuousClock.now) >= .seconds(15) {
@@ -519,19 +521,26 @@ private struct ProbeScreen: View {
                     var request = URLRequest(url: requestURL)
                     request.timeoutInterval = 5
                     let (data, response) = try await NextHTTP.shared.data(for: request)
-                    guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-                    struct Result: Decodable { let result: NextMeshCoreAlertTarget? }
-                    let target = try JSONDecoder().decode(Result.self, from: data).result
-                    guard let fragment = target?.fragment,
-                          var destination = URLComponents(url: current, resolvingAgainstBaseURL: true) else { throw URLError(.badServerResponse) }
                     guard alerts.requestedMeshCoreKey == key else { return }
-                    destination.fragment = fragment
-                    if let routed = destination.url { panel = nil; url = routed }
-                    alerts.consumedRoute()
-                } catch {
-                    if alerts.requestedMeshCoreKey == key {
+                    switch NextMeshCoreAlertLookup.response(
+                        status: (response as? HTTPURLResponse)?.statusCode ?? 0, data: data) {
+                    case .destination(let fragment):
+                        guard var destination = URLComponents(url: current, resolvingAgainstBaseURL: true) else { return }
+                        destination.fragment = fragment
+                        guard let routed = destination.url else { return }
+                        panel = nil; meshcoreReturnURL = nil; url = routed
+                        alerts.consumedRoute()
+                    case .unavailable:
                         notificationRouteError = "This MeshCore conversation is no longer available for the saved radio."
                         alerts.consumedRoute()
+                    case .retry:
+                        break // Keep the destination pending for the ready-runtime poll.
+                    }
+                } catch {
+                    // A resumed backend may not yet accept connections. The
+                    // next successful status poll retries this exact pending key.
+                    if alerts.requestedMeshCoreKey == key {
+                        next_probe_request_listener_recovery()
                     }
                 }
             }

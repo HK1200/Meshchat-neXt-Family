@@ -271,3 +271,49 @@ def test_retiring_a_peer_removes_only_routes_received_on_that_interface(controll
     manager.transport.path_table.update({b'retired-browser': route(one), b'other-peer': keep})
     manager.apply(dict(peers=[row(enabled=False), row('two', port=45002)]))
     assert manager.transport.path_table == {b'other-peer': keep}
+
+
+def test_slow_announce_never_blocks_connection_status_or_peer_disable(controller):
+    manager, _, _ = controller
+    manager.apply(dict(peers=[row()]))
+    wait_for(lambda: len(manager.interfaces) == 1)
+    entered, release, observed = threading.Event(), threading.Event(), threading.Event()
+    errors = []
+    def announce(**kwargs):
+        entered.set()
+        if not release.wait(3):
+            errors.append("Test announce was not released")
+    manager.source.announce = announce
+    sending = threading.Thread(target=manager.announce_due, daemon=True)
+    def observe():
+        assert manager.snapshot()[0]["online"]
+        manager.apply(dict(peers=[row(enabled=False)]))
+        assert not manager.online
+        observed.set()
+    reading = threading.Thread(target=observe, daemon=True)
+    sending.start()
+    try:
+        assert entered.wait(2)
+        reading.start()
+        assert observed.wait(.5), "A blocked network write froze connection status and controls"
+    finally:
+        release.set()
+        sending.join(3)
+        if reading.ident is not None:
+            reading.join(3)
+    assert not errors and not sending.is_alive() and not reading.is_alive()
+    assert not manager.announced, "A retired peer must not acquire a successful announce record"
+
+
+def test_manual_request_during_slow_announce_is_not_lost(controller):
+    manager, _, _ = controller
+    manager.apply(dict(peers=[row()]))
+    wait_for(lambda: len(manager.interfaces) == 1)
+    requested = threading.Event()
+    def announce(**kwargs):
+        manager.request_announce()
+        requested.set()
+    manager.source.announce = announce
+    assert manager.announce_due() == 1
+    assert requested.is_set()
+    assert not manager.announced, "A new manual request must remain due after an older send finishes"

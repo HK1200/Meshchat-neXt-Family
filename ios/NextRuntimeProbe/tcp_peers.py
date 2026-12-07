@@ -62,6 +62,8 @@ class TCPPeers:
         self.last_announced_at = None
         self.transport, self.link_type = RNS.Transport, RNS.Link
         self.lock = threading.RLock()
+        self.announce_lock = threading.Lock()
+        self.announce_generation = 0
         self.rows, self.interfaces, self.pending, self.errors, self.announced = [], {}, {}, {}, {}
         self.closed = False
 
@@ -183,27 +185,46 @@ class TCPPeers:
 
     def request_announce(self):
         with self.lock:
+            self.announce_generation += 1
             self.announced.clear()
 
     def announce_due(self, interval=3600):
+        # Network writes may stall across suspension. Never hold the settings
+        # mutex that HTTP status and peer controls need while transmitting.
+        if not self.announce_lock.acquire(blocking=False):
+            return 0
         sent = 0
-        with self.lock:
-            for identifier, interface in self.interfaces.items():
-                if not interface.online or interface.detached:
-                    continue
-                epoch = getattr(interface, "family_connection_epoch", 0)
-                previous = self.announced.get(identifier)
-                now = self.clock()
-                if previous and previous[0] == epoch and (interval == 0 or now - previous[1] < interval):
-                    continue
+        try:
+            with self.lock:
+                candidates = tuple(self.interfaces.items())
+            for identifier, interface in candidates:
+                with self.lock:
+                    if (self.closed or self.interfaces.get(identifier) is not interface
+                            or not interface.online or interface.detached):
+                        continue
+                    epoch = getattr(interface, "family_connection_epoch", 0)
+                    generation = self.announce_generation
+                    previous = self.announced.get(identifier)
+                    now = self.clock()
+                    if previous and previous[0] == epoch and (interval == 0 or now - previous[1] < interval):
+                        continue
                 try:
                     self.source.announce(attached_interface=interface)
                 except Exception:
                     continue  # A failed announce is due again at the next poll.
-                self.announced[identifier] = (epoch, now)
-                self.last_announced_at = int(self.wall_clock())
                 sent += 1
-        return sent
+                with self.lock:
+                    # Do not satisfy a newer manual request, or record success
+                    # for a route replaced/reconnected during the network call.
+                    if (not self.closed and self.interfaces.get(identifier) is interface
+                            and interface.online and not interface.detached
+                            and getattr(interface, "family_connection_epoch", 0) == epoch
+                            and self.announce_generation == generation):
+                        self.announced[identifier] = (epoch, now)
+                        self.last_announced_at = int(self.wall_clock())
+            return sent
+        finally:
+            self.announce_lock.release()
 
     def close(self):
         with self.lock:
