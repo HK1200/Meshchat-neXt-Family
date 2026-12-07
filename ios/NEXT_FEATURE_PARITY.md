@@ -1,8 +1,51 @@
 # neXt iOS completion status
 
-## Current iOS messaging follow-up — December 6, 2026 (UTC)
+## Notification-opening repair — December 7, 2026 (UTC)
 
-The separately installed neXt preview is now **628.1 / 0.1.44**, source
+The separate iPad neXt preview is now **634.1 / 0.1.44**, source
+`3adf29dcb5c6331c81edc7352a8a91458fd3c249`. Tapping a MeshCore alert on
+628.1 aborted the process during UIKit restoration. The actual crash stack
+identified completion of the async Objective-C notification callback on a
+worker thread. Both iOS apps now complete that callback on MainActor.
+
+neXt also retains its pending MeshCore destination through a transient backend
+failure and retries it when the connection is ready. A separate reproduced TCP
+issue held the peer-settings mutex during an announce; the repair lets status
+and individual-peer controls respond while a transmission is stalled, without
+recording retired connections or losing a concurrent manual announce request.
+
+The [compact iPhone, iPad and archive run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47736169765)
+and [large iPhone run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47736172547)
+passed. All **414 native and fifteen UI cases on each display** were independently
+verified from the original artifact digests, exact compiled test source and all
+fifteen UI plan entries: **1,287 actual passing records**, with no skipped or
+failed cases. The standard cost-8/reply-ticket receiver policy remains mandatory.
+The ordinary, inspection and unsigned App Store archives passed independent
+runtime, code/resource integrity and privacy-manifest checks. CI, Security and
+Scorecard passed; the full host suite recorded 1,209 passes, eight platform skips
+and six passing subtests.
+
+The same-key **628.1 → 634.1** upgrade preserved all **5,284 saved files** before
+first launch. The actual WebKit conversation and composer rendered readably;
+a normal restart with inspection disabled produced fresh completed render
+records. All thirteen original messages, two contacts, identity, settings and
+map remained intact. The only database preference that advanced was the normal
+automatic-announce timestamp. Fresh private MeshCore messages reached both
+saved inboxes with delivery receipts. The physical locked-screen notification-
+opening trial is still in progress; this section does not yet qualify that
+repaired tap or suspended internet delivery.
+
+Family's corresponding live tests passed **102 cases on each simulator**, and
+both separate preview checks passed: **206 independently verified cases**.
+Its ordinary and unsigned App Store archives passed. Family Mailbox Test
+upgraded **588.1 → 637.1** using the existing key, with all 41 saved test files
+byte-identical before first launch. The updated test runtime has not yet been
+qualified on hardware. Regular Family **47.6** remains unchanged and closed.
+Apple enrollment remains on hold.
+
+## 628.1 messaging qualification — December 6, 2026 (UTC)
+
+The preceding separately installed neXt preview was **628.1 / 0.1.44**, source
 `5de1cb9226d9ee7f837f53c4e3e05a0a0ad39029`. It includes three additional
 messaging repairs:
 
@@ -37,22 +80,46 @@ inbox as well as the sender receipt; the 9 retained its inbound stamp cost 8.
 Only the labeled test messages were removed, and the original contacts,
 conversations and peer settings were preserved.
 
-Fairside J passed a fresh battery read and both explicit and enabled-profile
-software reconnects on 628.1. Private MeshCore messages also reached both saved
-inboxes between the iPad and the 9 with delivery receipts. The two labeled RF
-messages were retained without altering existing history. These are awake-device
-checks, not physical power-cycle or locked-screen qualification. RNode 2250
-currently does not advertise or accept the existing iPad pairing, and has not
-returned to the 9 either; current-build LoRa qualification remains blocked on
-restoring radio availability. No pairing or radio parameters were changed.
+RNode 2250 subsequently recovered using its existing pairing and confirmed radio
+settings. Build 628.1 passed fresh battery reporting, a software reconnect and
+private LoRa messages in both directions through Mint's separate Heltec receiver;
+the receiver had no TCP interface. A physical locked-screen LoRa message returned
+a delivery receipt before any iPad queries. Its exact saved inbox record, native
+notification ledger/timing and the owner's observed alert were independently
+verified. The earlier operator timeout remains retained separately from the
+successful owner-confirmed follow-up.
+
+Fairside J passed fresh battery reporting and both explicit and enabled-profile
+software reconnects. Private MeshCore messages reached both saved inboxes between
+the iPad and the 9 with delivery receipts. A second physical locked-screen trial
+returned a MeshCore receipt and the owner observed an alert. Tapping that alert
+opened a blank/backend-error screen: the iPad crash report identified an
+Objective-C notification completion on a worker thread during UIKit restoration.
+Source `3adf29dcb5c6331c81edc7352a8a91458fd3c249` moves completion onto MainActor
+in both iOS apps, retains MeshCore destinations during temporary local connection
+failures, and fixes independently reproduced TCP announce/status lock contention.
+Its 52 focused host checks and full host suite passed (1,209 passes, eight skips,
+six subtests). The completed 634.1 simulator and archive qualification is recorded
+above. The repaired physical notification-opening trial remains pending; neither
+source qualification nor the earlier trial qualifies suspended internet alerts
+or physical radio power cycling.
+
+Actual iPad API checks also verified durable cancellation through two restarts,
+retry replacement without duplication, and preservation of exact attachment and
+quoted-reply fields. They do not replace physical button/file-picker checks.
+Only labeled Reticulum fixtures and their temporary contacts were removed.
+Existing MeshCore history was retained, only owned temporary connection profiles
+were removed, both Family installs' checked saved data remained byte-identical,
+and the 9's regular Family recovered its original RNode connection. No pairings
+or radio parameters were changed.
 
 Family's stricter [iPhone/iPad messaging run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47723544795)
 passed all **99 cases on each simulator**. Both original result packages were
 independently checked against the exact test source and the embedded mandatory
 cost-8/reply-ticket receiver policy; no cases failed or were skipped.
 
-On the iPad, regular Family 47.6 and Family Mailbox Test 588.1 retain byte-identical saved
-state, identity and preferences. Only the unused test process was closed to
+That qualification preserved regular Family 47.6 and the then-installed Family
+Mailbox Test 588.1 with byte-identical saved state, identity and preferences. Only the unused test process was closed to
 avoid competing radio sessions; regular Family was not started or stopped.
 Apple enrollment remains on hold.
 
@@ -77,10 +144,10 @@ Family's separate radio/location results do not qualify neXt.
 | Client discovery | Signed client discovery and filtering are wired and privately tested. | Physical discovery selection and additional service identities. |
 | Nomad browser and hosting | Signed page/file loading, cache recovery and optional bounded local indexing passed private tests. | Physical hosting/editor/export controls, interruptions and long radio transfers. |
 | Individual TCP peers | Separate saved peers, editing and recovery passed; all four rows were reviewed on the iPad. | Actual Wi-Fi handover, extended outages and provider failover. |
-| RNode | 619.1 connected, read the battery and reconnected without new pairing. | New-build private LoRa messages, locked delivery and physical power cycling. |
-| MeshCore | 628.1 passed a fresh Fairside J battery read, explicit and enabled-profile reconnects, and private messages both ways with the 9; both inboxes and receipts were verified. | Physical power cycling, locked-screen alerts and a physical iPhone. |
+| RNode | 628.1 connected, reported battery, reconnected and exchanged real LoRa messages both ways. A physically locked LoRa message and its observed alert were verified independently. | Physical power cycling, alert opening after the callback repair and a physical iPhone. |
+| MeshCore | 628.1 passed fresh battery reads, software reconnects and private messages both ways. A locked-screen receipt and observed alert exposed the notification-opening crash now under repair. | Repaired physical notification opening, power cycling and a physical iPhone. |
 | Profile and appearance | Profile/theme persistence passed simulator checks; the actual conversation and composer were readable. | Physical editing and saved appearance controls on phone and tablet. |
-| Message notifications | Native posting/routing and private backend signals passed. Family radio alerts have separate device evidence. | neXt physical notification opening and suspended internet alerts. |
+| Message notifications | Physical LoRa and MeshCore alerts were observed; LoRa has exact pre-query notification/inbox proof. The actual iPad notification-opening crash is traced to the delegate completion thread. | Qualify the MainActor completion repair on devices, correct chat opening and suspended internet alerts. |
 | Permission checkup | Native first-run and settings entry points are wired; optional permission safeguards passed. | Phone/tablet OS prompts for the remaining physical features. |
 | SIP calls | Actual iPad registration, received tones and microphone measurements passed while open. | Suspended incoming alerts previously failed; real VoIP push, speech and interruption tests remain. |
 | Reticulum voice | Actual private calls passed native capture/playback, remote quality changes and hangup. | Subjective speech/echo, headsets, interruptions, locked incoming calls and a physical iPhone. |
