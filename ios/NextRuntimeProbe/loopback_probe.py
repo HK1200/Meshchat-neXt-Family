@@ -641,6 +641,14 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
             response.headers["Cache-Control"] = "no-store"
         return response
 
+    def managed_update_status():
+        import meshchatnext
+        # The packaged app exposes the pinned backend version. A minimal host
+        # fixture may omit it; update policy must still remain available.
+        version = getattr(meshchatnext, "__version__", None)
+        return {"enabled": False, "managed_by": "ios", "current_version": version,
+                "channel": "ios-managed", "installation_supported": False}
+
     async def api(request):
         path = request.match_info["path"]
         responses["status"]["inbox_error"] = inbox.error
@@ -744,6 +752,9 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
             except OSError:
                 return web.json_response({"message": "Recipient alert settings could not be saved. Previous settings are preserved."}, status=503)
         if request.method == "GET":
+            if path in ("update/status", "update/pending"):
+                return web.json_response(managed_update_status() if path.endswith("status") else {"pending": None},
+                    headers={"Cache-Control": "no-store"})
             if maps and path == "config": config.update(maps.settings())
             if telemetry and path == "config": config.update(telemetry.settings())
             if relay and path == "config": config.update(relay.settings())
@@ -856,6 +867,15 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
                     raise web.HTTPBadRequest(text="Invalid history pagination")
         if request.method in ("POST", "PUT", "DELETE", "PATCH") and request.headers.get("X-CSRF-Token") != token:
             raise web.HTTPForbidden()
+        if request.method == "POST" and path == "update/check":
+            # iOS uses its distribution's installer, never another platform's
+            # GitHub payload. This reports policy, not an App Store version check.
+            return web.json_response({**managed_update_status(), "update_available": False},
+                headers={"Cache-Control": "no-store"})
+        if request.method in ("POST", "PUT", "DELETE", "PATCH") and path in (
+                "update/download", "update/apply-file", "update/discard"):
+            return web.json_response({"message": "iOS app updates use the App Store or your test app installer."},
+                status=409, headers={"Cache-Control": "no-store"})
         if request.method == "POST" and path in ("preview/mailbox", "preview/mailbox/sync"):
             try:
                 if path.endswith("/sync"):

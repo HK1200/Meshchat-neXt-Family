@@ -12,10 +12,11 @@ import pytest
 ROOT=Path(__file__).resolve().parents[1]
 PROBE=ROOT/'ios/NextRuntimeProbe'
 ADAPTERS=('sip_frontend.py','voice_frontend.py','audio_frontend.py','location_frontend.py',
-          'rncp_frontend.py','terminal_frontend.py','network_frontend.py','nomad_frontend.py','nomad_accessibility.py')
+          'rncp_frontend.py','terminal_frontend.py','network_frontend.py','nomad_frontend.py','nomad_accessibility.py','updates_frontend.py')
 
 
-def test_actual_released_frontend_stages_all_native_adapters(tmp_path):
+@pytest.mark.parametrize("app_store", [False, True])
+def test_actual_released_frontend_stages_all_native_adapters(tmp_path, app_store):
     configured=os.environ.get('NEXT_IOS_FRONTEND_ZIP')
     if not configured:
         pytest.skip('Release artifact supplied by the encrypted-media CI job')
@@ -32,10 +33,18 @@ def test_actual_released_frontend_stages_all_native_adapters(tmp_path):
         bundle.extractall(frontend)
     for name in ADAPTERS:
         module=runpy.run_path(str(PROBE/name))
-        module['stage'](frontend)
+        if name == 'updates_frontend.py':
+            module['stage'](frontend, app_store=app_store)
+        else:
+            module['stage'](frontend)
     shared=list((frontend/'assets').glob('shared-async-*.js'))
     assert len(shared)==1
-    assert '__nextCreateNativeLocationClient' in shared[0].read_text()
+    source = shared[0].read_text()
+    assert '__nextCreateNativeLocationClient' in source
+    assert 'iosManagedUpdates:!0' in source and 'googlePlayBuild' not in source
+    assert ('The App Store manages app updates.' in source) is app_store
+    assert ('For this test install, use iLoader' in source) is not app_store
+    assert 'Google Play manages app updates.' not in source
     app=list((frontend/'assets').glob('app-*.js'))
     calls=list((frontend/'assets').glob('CallPage-*.js'))
     assert len(app)==len(calls)==1

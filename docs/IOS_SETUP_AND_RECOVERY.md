@@ -32,6 +32,14 @@ Before updating, check the contact list, a recent conversation and **My contact
 QR**; check the same items afterward. The public Reticulum addresses should
 remain the same. Keep a private backup before a development upgrade.
 
+### neXt iOS updates
+
+In the neXt iOS preview, **Settings → Maintenance** explains how to update this
+installation. Personal-signed builds direct you to install the new build over
+the existing app with iLoader. App Store builds use Apple’s update system.
+Keep the same app identifier and signing team to preserve the setup. The iOS
+screen reports this installation method; it does not check App Store availability.
+
 ### neXt preview identity backup and restore
 
 The neXt preview includes **Identity backup** under the native bell screen,

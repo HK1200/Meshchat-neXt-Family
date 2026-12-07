@@ -107,6 +107,7 @@ python3 "$probe/network_frontend.py" staged/frontend
 node --test "$probe/test-native-archive-export.mjs"
 python3 "$probe/nomad_frontend.py" staged/frontend
 python3 "$probe/nomad_accessibility.py" staged/frontend
+python3 "$probe/updates_frontend.py" staged/frontend "$mode"
 if [[ -n "${NEXT_IOS_CANDIDATE_INPUTS_DIR:-}" ]]; then
     cp "$NEXT_IOS_CANDIDATE_INPUTS_DIR/meshchat_next-0.1.44-py3-none-any.whl" next-backend.whl
 else
