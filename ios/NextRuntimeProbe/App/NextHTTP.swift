@@ -83,6 +83,17 @@ final class NextHTTP {
     }
     func data(from url: URL) async throws -> (Data, URLResponse) { try await data(for: URLRequest(url: url)) }
     func data(for request: URLRequest) async throws -> (Data, URLResponse) {
-        try await session.data(for: access.authorize(request))
+        let authorized = try access.authorize(request)
+        do { return try await session.data(for: authorized) }
+        catch {
+            let failure = error as NSError
+            if failure.domain == NSURLErrorDomain && failure.code == URLError.cannotConnectToHost.rawValue {
+                // A Bluetooth wake can run after iOS reclaimed the suspended
+                // local listener. Recover it without bringing the app forward.
+                // Keep this request's error: never replay a settings write.
+                next_probe_request_listener_recovery()
+            }
+            throw error
+        }
     }
 }

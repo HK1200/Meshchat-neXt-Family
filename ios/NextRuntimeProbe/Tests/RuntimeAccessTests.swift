@@ -1,4 +1,5 @@
 import XCTest
+import Darwin
 
 final class RuntimeAccessTests: XCTestCase {
     private let capability = String(repeating: "a", count: 43)
@@ -44,6 +45,61 @@ final class RuntimeAccessTests: XCTestCase {
         XCTAssertFalse(script.contains("__NEXT_MAP_TILE_ORIGIN__"))
         for value in ["https://127.0.0.1:12345/", "http://localhost:12345/", "http://user@127.0.0.1:12345/", "http://127.0.0.1/", "https://example.invalid/"] {
             XCTAssertNil(NextMapTileAccess.script(for: try XCTUnwrap(URL(string: value))))
+        }
+    }
+
+    func testRefusedLocalReadsAndWritesRequestRecoveryAndPreserveTheirError() async throws {
+        // Hold an unlistened loopback port so another process cannot claim
+        // the fixture between reservation and the real URLSession request.
+        let descriptor = Darwin.socket(AF_INET, SOCK_STREAM, 0)
+        XCTAssertGreaterThanOrEqual(descriptor, 0)
+        guard descriptor >= 0 else { throw URLError(.cannotConnectToHost) }
+        defer { Darwin.close(descriptor) }
+        var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_addr.s_addr = inet_addr("127.0.0.1")
+        let bound = withUnsafePointer(to: &address) { pointer in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                Darwin.bind(descriptor, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+            }
+        }
+        XCTAssertEqual(bound, 0)
+        guard bound == 0 else { throw URLError(.cannotConnectToHost) }
+        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let named = withUnsafeMutablePointer(to: &address) { pointer in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                getsockname(descriptor, $0, &length)
+            }
+        }
+        XCTAssertEqual(named, 0)
+        let origin = "http://127.0.0.1:\(UInt16(bigEndian: address.sin_port))"
+        let base = try XCTUnwrap(URL(string: origin))
+        let client = NextHTTP(); try client.configure(info(origin: origin), for: base)
+        for method in ["GET", "PATCH"] {
+            var request = URLRequest(url: base.appendingPathComponent("api/v1/config"))
+            request.httpMethod = method; request.timeoutInterval = 2
+            if method == "PATCH" { request.httpBody = Data("{}".utf8) }
+            let previous = next_probe_listener_generation()
+            do { _ = try await client.data(for: request); XCTFail("The closed listener must preserve its failure") }
+            catch let error as URLError { XCTAssertEqual(error.code, .cannotConnectToHost) }
+            XCTAssertEqual(next_probe_listener_generation(), previous + 1,
+                           "The next owned runtime tick must recover the reclaimed listener")
+        }
+    }
+
+    func testUnconfiguredOrForeignRequestsCannotTriggerListenerRecovery() async throws {
+        let client = NextHTTP()
+        let base = try XCTUnwrap(URL(string: "http://127.0.0.1:12345"))
+        let previous = next_probe_listener_generation()
+        for configured in [false, true] {
+            if configured { try client.configure(info(), for: base) }
+            let url: URL
+            if configured { url = try XCTUnwrap(URL(string: "http://127.0.0.1:12346")) }
+            else { url = base }
+            do { _ = try await client.data(from: url); XCTFail("Reject a request without matching process authorization") }
+            catch let error as URLError { XCTAssertEqual(error.code, .userAuthenticationRequired) }
+            XCTAssertEqual(next_probe_listener_generation(), previous)
         }
     }
 
