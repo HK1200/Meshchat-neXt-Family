@@ -111,7 +111,13 @@ persistence, following repeated local-listener connection refusals. Captured
 render/input and read-marker checks also remained incomplete. **Timely alerts and
 fully responsive notification opening remain unqualified.** Source
 `750d1422de63be5a6719b3e4bf50346330ee22dd` adds bounded listener recovery without
-request replay; its native qualification is running and it is not yet installed.
+request replay. Both phone displays passed all 438 cases. The iPad's native
+423 cases passed, but a UI journey completed after its four-minute budget and
+failed the overall qualification. Test-only follow-up
+`327e76adc4f1276f81701c017b1622fdc3b43430` preserves every assertion and gives that
+journey the bounded ten-minute harness allowance. Full three-display and archive
+checks are running again; no candidate after 639.1 has been installed. See the
+[current audit](../ios/NEXT_FEATURE_PARITY.md) for the retained failure and scope.
 
 The same actual **639.1** iPad completed a private real-GPS trial: one awake and
 two fresh physically locked signed Reticulum updates, no iPad queries during the

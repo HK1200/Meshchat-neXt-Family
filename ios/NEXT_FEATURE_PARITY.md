@@ -51,8 +51,20 @@ Source `750d1422de63be5a6719b3e4bf50346330ee22dd` requests the existing atomic
 listener recovery after an authorized local request receives connection refusal.
 It preserves the original error and does not replay the request. The regression
 suite retains a real socket case and separately tests exact refusal through
-URLSession. Its native qualification is still running; it is not installed on
-the iPad. The inert-root observation remains a separate unresolved check.
+URLSession. Both phone displays passed all **438 native/UI cases**. The iPad
+passed all **423 native checks**, but its recipient call-alert UI case completed
+in 261 seconds after its four-minute execution budget had expired. The original
+failed job and incomplete eleven-of-fifteen verified UI plan are retained; the
+late assertion completion is not counted as a successful qualification.
+
+Test-only follow-up `327e76adc4f1276f81701c017b1622fdc3b43430` gives that complete
+UI journey the harness's bounded ten-minute allowance and allows the full job
+two hours for all fifteen cases and diagnostic upload. Every behavior assertion
+is unchanged, and app/runtime sources are byte-identical to the preceding
+candidate. New [compact iPhone, iPad and archive checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47936871154)
+and [large iPhone checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47936889335)
+are running. No candidate after **639.1** has been signed or installed. The
+inert-root observation remains a separate unresolved device check.
 
 Build **639.1** also completed a private real-GPS location trial. One signed
 Reticulum update arrived while awake and **two fresh updates arrived after the
