@@ -12,7 +12,7 @@ review; the iPhone/iPad builds remain development installs.
 | --- | --- | --- |
 | neXt Android, Windows, macOS and Linux | 0.1.44; Android code 49 | Published; all public updater selections verified |
 | Family Android | 0.6.34; code 48 | Published; regular and legacy feeds verified |
-| neXt iPhone/iPad development app | Installed 634.1 / 0.1.44; candidate 639.1 | Separate preview; candidate native/UI qualification pending |
+| neXt iPhone/iPad development app | 639.1 / 0.1.44 | Separate preview; native/UI and upgrade checks passed; physical alert retry pending |
 | Family iPhone/iPad development app | 637.1 / 0.6.34 | Separate test app; saved data preserved; regular Family 47.6 untouched |
 
 ### Android and desktop evidence
@@ -70,35 +70,47 @@ regular stable feed, production metadata, frozen preview feed and exact
 
 ### Current iOS notification qualification
 
-The separately installed neXt app is **634.1 / 0.1.44**, source `3adf29d`.
-Its notification-tap completion repair passed all **429 actual native/UI cases**
-on each of three simulator displays. The same-key 628.1 → 634.1 upgrade preserved
-all **5,284 saved files** before first launch; normal visible startup retained
-all thirteen original messages, two contacts, identity, preferences and map.
-Family Mailbox Test upgraded 588.1 → **637.1**, preserving all 41 saved test files.
-Its matching notification repair passed 102 live cases on each simulator and
-two preview checks, with both original archives verified. Regular Family 47.6
-remains unchanged and closed.
+The separately installed neXt app is **639.1 / 0.1.44**, source
+`5f3c2d15d8360fa0917e11cda776719c194d5753`. Its **420 native and fifteen UI
+cases on each of three displays** passed. All **1,305 actual records**, exact
+compiled sources, original artifact digests and all UI plan entries were
+independently verified with no failures or skips. The standard cost-8 and
+reply-ticket policy remains mandatory. CI, Security and Scorecard passed; the
+full host suite recorded 1,209 passes, eight platform skips and six subtests.
+Normal, inspection and unsigned App Store archives passed their separate
+integrity checks, including 91 framework seals, 10,269 native code pages, five
+negative controls and four privacy manifests each. The Python runtime is
+unchanged from 634.1.
 
-Earlier actual-device LoRa and MeshCore messages and alerts passed on 628.1,
-as scoped in the [neXt parity audit](../ios/NEXT_FEATURE_PARITY.md). The new
-634.1 locked MeshCore message reached the actual inbox, and its exact hash is
-in the native OS-acceptance ledger. The owner saw no alert or Notification Center
-entry despite all four basic notification switches being on. Post-failure
-read-only inspection retained the same process and did not launch or HTTP-wake
-neXt. Preference-file modification time is not a delivery timestamp. The
-repaired physical tap and visible-alert test remain unqualified.
+The existing-key **634.1 → 639.1** upgrade preserved all **10,677 saved files**
+before first launch. The actual conversation/composer and a fresh normal restart
+passed. All thirteen original Reticulum messages, two contacts, identity,
+native/web preferences and map remained intact; only the expected automatic
+announce timestamp advanced. Both Family installs' checked state, identities and
+preferences remained byte-identical. Regular Family **47.6** and Family Mailbox
+Test **637.1** were not launched or updated during this qualification.
 
-Candidate **639.1**, source `5f3c2d15d8360fa0917e11cda776719c194d5753`,
-adds missing Notification Center retention for foreground presentation and a
-bounded private OS-policy/submission-timing report. It does not claim actual
-system display time. Its full host suite passed **1,209 tests**, with eight
-platform skips and six subtests. CI, Security and Scorecard passed. Normal,
-inspection and unsigned App Store archives were independently verified,
-including 91 native framework seals, 10,269 code pages, five negative controls
-and four privacy manifests each. The Python runtime is unchanged from 634.1.
-All **420 native and fifteen UI cases per display** still need independent
-original-result qualification before signing or installing the candidate.
+The previous 634.1 locked MeshCore trial remains a failure: its exact message
+reached the actual inbox and OS-acceptance ledger, but the owner saw no alert or
+Notification Center entry. Read-only inspection retained the same process and
+did not launch or HTTP-wake neXt. A preference-file modification time is not a
+delivery timestamp. The separate 628.1 tap crash was repaired by completing the
+actual notification delegate callback on MainActor in both iOS apps.
+
+Build 639.1 adds missing Notification Center retention for foreground alerts and
+a bounded private report of OS policy, submission/completion timing, default
+taps and inbox-refresh failures. It does not claim actual system display time.
+Direct iPad readings confirm all basic notification switches enabled and
+Scheduled Summary disabled. Fairside J initially failed to reconnect; a bounded
+same-radio Android comparison succeeded, followed by recovery on the iPad.
+Original settings were restored and no pairing changed. The reconnect cause is
+not yet established. The **new locked-screen alert and actual tap-to-chat test
+remain pending**; native qualification does not replace those checks.
+
+Family's matching notification callback repair passed 102 live cases per
+simulator plus two preview checks. Its same-key 588.1 → 637.1 upgrade preserved
+all 41 saved test files. Its new hardware runtime remains separately unqualified.
+Apple enrollment stays on hold.
 
 ### Earlier 628.1 messaging qualification
 

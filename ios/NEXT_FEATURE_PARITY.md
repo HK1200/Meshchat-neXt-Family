@@ -1,8 +1,48 @@
 # neXt iOS completion status
 
+## Current separate iPad build — December 7, 2026 (UTC)
+
+The separate neXt preview is now **639.1 / 0.1.44**, source
+`5f3c2d15d8360fa0917e11cda776719c194d5753`. It adds Notification Center
+retention for foreground alerts and a bounded private report of notification
+settings, submission times and default notification responses. OS acceptance is
+not a claim that an alert was displayed. The missing alert on 634.1 remains a
+failed physical trial, not a passing result or a proven consequence of the
+foreground-retention omission.
+
+The [compact iPhone, iPad and archive run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47757900290)
+and [large iPhone run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47757903843)
+passed. All **420 native and fifteen UI cases on each display** were independently
+verified from the original artifacts and exact compiled sources: **1,305 actual
+passing records**, with no failures or skips. Every UI plan and the mandatory
+standard cost-8/reply-ticket receiver policy were verified. Normal, inspection
+and unsigned App Store archives passed their separate integrity checks.
+
+The existing-key **634.1 → 639.1** upgrade preserved all **10,677 saved files**
+byte-identically before launch. The actual WebKit conversation and composer
+rendered correctly, followed by a fresh normal restart with inspection disabled.
+All thirteen original Reticulum messages, two contacts, identity, native/web
+preferences and map remained intact; only the normal automatic-announce database
+timestamp advanced. Both Family installs' checked state, identities and
+preferences remained byte-identical. Regular Family **47.6** and Family Mailbox
+Test **637.1** were not launched or updated.
+
+The actual iPad notification policy confirms authorization, Lock Screen,
+Notification Center, banners and sounds enabled, with Scheduled Summary disabled.
+Fairside J initially failed to reconnect after restart. A controlled comparison
+connected the same expected radio identity on the Android 9; after releasing it,
+the iPad also reconnected with reception enabled. Only a temporary Android radio
+profile was removed, the 9's Family app was resumed and the original iPad
+reconnect option was restored. No pairing was changed. This recovery does not
+yet establish the cause or qualify physical power-cycle reliability.
+
+The **639.1 locked-screen alert, actual notification tap and destination-opening
+trial remain pending**. No message receipt, simulator result or settings switch
+substitutes for those physical checks. Apple enrollment remains on hold.
+
 ## Notification-opening repair — December 7, 2026 (UTC)
 
-The separate iPad neXt preview is now **634.1 / 0.1.44**, source
+The preceding separate iPad neXt preview was **634.1 / 0.1.44**, source
 `3adf29dcb5c6331c81edc7352a8a91458fd3c249`. Tapping a MeshCore alert on
 628.1 aborted the process during UIKit restoration. The actual crash stack
 identified completion of the async Objective-C notification callback on a
@@ -48,7 +88,8 @@ completion times, foreground presentation and failed inbox refreshes. It contain
 no names, addresses, text, coordinates, credentials or notification payloads;
 only the existing notice hash can bind a timing record to its unread ledger.
 It is private, excluded from system backups and coalesces repeated failures.
-These changes are awaiting native qualification and are not yet installed.
+Their completed 639.1 qualification and installation are recorded above; the
+physical alert retry remains pending.
 
 Family's corresponding live tests passed **102 cases on each simulator**, and
 both separate preview checks passed: **206 independently verified cases**.
