@@ -43,10 +43,10 @@ final class NextHTTP {
     }
     private let access: Access
     private let session: URLSession
-    init() {
+    convenience init() { self.init(configuration: .ephemeral) }
+    init(configuration: URLSessionConfiguration) {
         let access = Access()
         self.access = access
-        let configuration = URLSessionConfiguration.ephemeral
         configuration.httpShouldSetCookies = false
         configuration.httpCookieStorage = nil
         configuration.urlCache = nil
