@@ -22,14 +22,24 @@ protocol NextAlertPosting {
     func requestAuthorization() async throws -> Bool
     func lockScreen() async -> UNNotificationSetting
     func post(_ notice: NextUnreadNotice) async throws
+    func devicePolicy() async -> NextMessageAlertPolicy
 }
 
 extension NextAlertPosting {
     func lockScreen() async -> UNNotificationSetting { .notSupported }
+    func devicePolicy() async -> NextMessageAlertPolicy {
+        let status = await authorization()
+        let setting = await lockScreen()
+        return NextMessageAlertPolicy(authorization: status, lockScreen: setting)
+    }
 }
 
 @MainActor
 private struct NextSystemAlerts: NextAlertPosting {
+    func devicePolicy() async -> NextMessageAlertPolicy {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        return NextMessageAlertPolicy(settings)
+    }
     func authorization() async -> UNAuthorizationStatus {
         let settings = await UNUserNotificationCenter.current().notificationSettings()
         return settings.authorizationStatus
@@ -70,6 +80,8 @@ final class NextMessageAlerts: NSObject, ObservableObject, UIApplicationDelegate
     var mailboxSyncRequested: Bool { mailboxSyncGeneration > mailboxAcknowledgedGeneration }
     private let center: any NextAlertPosting
     private let defaults: UserDefaults
+    private let trace: NextMessageAlertTrace?
+    private var lastPolicy: NextMessageAlertPolicy?
     private let ledgerKey = "next.notifiedMessageIDs.v1"
     private let baselineKey = "next.notificationBaselineID.v1"
     private let meshcoreBaselineKey = "next.meshcoreNotificationBaselineID.v1"
@@ -80,11 +92,13 @@ final class NextMessageAlerts: NSObject, ObservableObject, UIApplicationDelegate
         push = NextPushRegistration()
         center = NextSystemAlerts()
         defaults = .standard
+        trace = NextMessageAlertTrace.application()
         super.init()
     }
-    init(center: any NextAlertPosting, defaults: UserDefaults, push: NextPushRegistration? = nil) {
+    init(center: any NextAlertPosting, defaults: UserDefaults, push: NextPushRegistration? = nil,
+         trace: NextMessageAlertTrace? = nil) {
         self.push = push ?? NextPushRegistration()
-        self.center = center; self.defaults = defaults
+        self.center = center; self.defaults = defaults; self.trace = trace
         super.init()
     }
     func application(_ application: UIApplication,
@@ -113,10 +127,13 @@ final class NextMessageAlerts: NSObject, ObservableObject, UIApplicationDelegate
     }
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
                                            willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        if notification.request.trigger is UNPushNotificationTrigger {
-            return await requestMailboxSync() ? [.banner, .sound] : []
-        }
-        return [.banner, .sound]
+        await presentationOptions(isPush: notification.request.trigger is UNPushNotificationTrigger)
+    }
+    func presentationOptions(isPush: Bool) -> UNNotificationPresentationOptions {
+        let allowed = !isPush || requestMailboxSync()
+        trace?.record(allowed ? .presented : .suppressedPush,
+                      applicationState: UIApplication.shared.applicationState.rawValue)
+        return allowed ? [.banner, .list, .sound] : []
     }
     var enabled: Bool { [.authorized, .provisional, .ephemeral].contains(authorization) }
     var reticulumBaselineID: Int {
@@ -125,8 +142,13 @@ final class NextMessageAlerts: NSObject, ObservableObject, UIApplicationDelegate
         max(0, min(defaults.integer(forKey: baselineKey), 9_000_000_000_000_000))
     }
     func refreshAuthorization() async {
-        authorization = await center.authorization()
-        lockScreenSetting = await center.lockScreen()
+        let policy = await center.devicePolicy()
+        authorization = UNAuthorizationStatus(rawValue: policy.authorization) ?? .notDetermined
+        lockScreenSetting = UNNotificationSetting(rawValue: policy.lockScreen) ?? .notSupported
+        if lastPolicy != policy {
+            lastPolicy = policy
+            trace?.record(.settings, policy: policy, applicationState: UIApplication.shared.applicationState.rawValue)
+        }
     }
 
     func authorize(existing: [NextUnreadNotice]) async throws {
@@ -164,10 +186,17 @@ final class NextMessageAlerts: NSObject, ObservableObject, UIApplicationDelegate
         var known = Set(defaults.stringArray(forKey: ledgerKey) ?? [])
         for notice in notices where notice.isValid && notice.id > defaults.integer(forKey: notice.meshcoreKey == nil ? baselineKey : meshcoreBaselineKey) && !known.contains(notice.hash) {
             do {
+                trace?.record(.attempt, hash: notice.hash, policy: lastPolicy,
+                              applicationState: UIApplication.shared.applicationState.rawValue)
                 try await center.post(notice)
+                trace?.record(.accepted, hash: notice.hash, policy: lastPolicy,
+                              applicationState: UIApplication.shared.applicationState.rawValue)
                 known.insert(notice.hash)
                 remember([notice.hash])
             } catch {
+                trace?.record(.rejected, hash: notice.hash, policy: lastPolicy,
+                              applicationState: UIApplication.shared.applicationState.rawValue,
+                              errorCode: (error as NSError).code)
                 // Retry on the next refresh; never mark an OS-rejected alert delivered.
             }
         }
@@ -181,6 +210,12 @@ final class NextMessageAlerts: NSObject, ObservableObject, UIApplicationDelegate
         }
     }
     func consumedRoute() { requestedAddress = nil; requestedMeshCoreKey = nil }
+
+    func recordInboxFailure(_ event: NextMessageAlertTrace.Event, error: Error) {
+        guard !(error is CancellationError) else { return }
+        trace?.record(event, applicationState: UIApplication.shared.applicationState.rawValue,
+                      errorCode: (error as NSError).code)
+    }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
                                            didReceive response: UNNotificationResponse,
@@ -204,6 +239,7 @@ final class NextMessageAlerts: NSObject, ObservableObject, UIApplicationDelegate
         Task { @MainActor in
             defer { completion() }
             guard action == UNNotificationDefaultActionIdentifier else { return }
+            trace?.record(.response, hash: hash, applicationState: UIApplication.shared.applicationState.rawValue)
             if isPush { _ = requestMailboxSync(openInbox: true); return }
             guard !malformedMeshCoreKey, let hash, let peer else { return }
             routeMessage(hash: hash, peer: peer, meshcoreKey: meshcoreKey)

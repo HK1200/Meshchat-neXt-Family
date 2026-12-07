@@ -31,9 +31,24 @@ a normal restart with inspection disabled produced fresh completed render
 records. All thirteen original messages, two contacts, identity, settings and
 map remained intact. The only database preference that advanced was the normal
 automatic-announce timestamp. Fresh private MeshCore messages reached both
-saved inboxes with delivery receipts. The physical locked-screen notification-
-opening trial is still in progress; this section does not yet qualify that
-repaired tap or suspended internet delivery.
+saved inboxes with delivery receipts. A subsequent physically locked message is
+present in the actual inbox and its exact hash is in the native OS-acceptance
+ledger. The owner did not see the alert. Read-only saved-state inspection after
+that report retained the same process ID and did not launch or HTTP-wake the
+app. Preference-file modification time is not a delivery timestamp. Alert
+visibility, exact delivery timing and repaired physical tapping remain
+unqualified; the callback repair has not yet been disproved or confirmed by a
+new physical tap.
+
+A separate source audit found that neXt requested banner and sound presentation
+without Notification Center retention for foreground notifications. The follow-up
+adds the missing list option while retaining guardian push opt-in checks. A
+bounded local report records OS notification settings, actual submission and
+completion times, foreground presentation and failed inbox refreshes. It contains
+no names, addresses, text, coordinates, credentials or notification payloads;
+only the existing notice hash can bind a timing record to its unread ledger.
+It is private, excluded from system backups and coalesces repeated failures.
+These changes are awaiting native qualification and are not yet installed.
 
 Family's corresponding live tests passed **102 cases on each simulator**, and
 both separate preview checks passed: **206 independently verified cases**.

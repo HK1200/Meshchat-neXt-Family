@@ -22,12 +22,15 @@ final class NextRadioInboxOwner {
                     await alerts?.refreshAuthorization()
                     // A slow cold start must not hold the wake indefinitely or
                     // cancel the process-wide runtime needed by the next screen.
-                    _ = try? await NextRuntimeLauncher.shared.callWakeSession()
+                    do { _ = try await NextRuntimeLauncher.shared.callWakeSession() }
+                    catch { alerts?.recordInboxFailure(.runtimeUnavailable, error: error) }
                 }, refresh: { [weak alerts] in
-                    guard let alerts,
-                          let session = try? await NextRuntimeLauncher.shared.callWakeSession(),
-                          let notices = try? await Self.unreadMessages(at: session.url) else { return }
-                    await alerts.publish(notices, appActive: UIApplication.shared.applicationState == .active)
+                    guard let alerts else { return }
+                    do {
+                        let session = try await NextRuntimeLauncher.shared.callWakeSession()
+                        let notices = try await Self.unreadMessages(at: session.url)
+                        await alerts.publish(notices, appActive: UIApplication.shared.applicationState == .active)
+                    } catch { alerts.recordInboxFailure(.refreshFailed, error: error) }
                 }, pause: { try await Task.sleep(for: .seconds(1)) })
             inbox = FamilyRadioInbox(wake: wake)
         }

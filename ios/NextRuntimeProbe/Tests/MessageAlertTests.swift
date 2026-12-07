@@ -329,4 +329,30 @@ final class MessageAlertTests: XCTestCase {
         XCTAssertEqual(NextMeshCoreAlertLookup.response(status: 200, data: invalid), .retry)
     }
 
+    @MainActor
+    func testForegroundMessagePresentationKeepsBannerSoundAndNotificationCenterEntry() async throws {
+        let suite = "next-alert-presentation." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let center = FakeNextAlerts()
+        let alerts = NextMessageAlerts(center: center, defaults: defaults)
+        let result = alerts.presentationOptions(isPush: false)
+        XCTAssertEqual(result, [.banner, .list, .sound])
+        XCTAssertEqual(center.requests, 0)
+        XCTAssertTrue(center.posted.isEmpty)
+    }
+
+    @MainActor
+    func testForegroundUnconfiguredPushStillHasNoPresentationOrMailboxRequest() throws {
+        let suite = "next-alert-no-push-presentation." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let center = FakeNextAlerts(), alerts = NextMessageAlerts(center: center, defaults: defaults)
+        XCTAssertTrue(alerts.presentationOptions(isPush: true).isEmpty)
+        XCTAssertFalse(alerts.mailboxSyncRequested)
+        XCTAssertFalse(alerts.mailboxInboxRequested)
+        XCTAssertEqual(center.requests, 0)
+        XCTAssertTrue(center.posted.isEmpty)
+    }
+
 }

@@ -97,6 +97,7 @@ targets:
       - path: App/NextFamilyCard.swift
       - path: App/AttachmentExport.swift
       - path: App/MessageAlerts.swift
+      - path: App/NextMessageAlertTrace.swift
       - path: App/NextMeshCoreAlertTarget.swift
       - path: App/NextMeshCoreSecrets.swift
       - path: App/NextSIPPasswords.swift
