@@ -963,7 +963,11 @@ final class ProbeUITests: XCTestCase {
     }
 
     func testRecipientCallAlertsRequireExplicitSaveAndCanBeRemoved() {
-        executionTimeAllowance = 240
+        // The retained iPad result completed every assertion in 261 seconds,
+        // but XCTest had already expired the four-minute case budget. Keep
+        // the full save/remove/identity journey and the bounded default used
+        // by the harness, including cold system-notice/accessibility delays.
+        executionTimeAllowance = 600
         continueAfterFailure = false
         let app = XCUIApplication()
         app.terminate(); app.launchArguments = []; app.launch()
