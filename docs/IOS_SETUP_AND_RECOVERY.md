@@ -96,7 +96,9 @@ contact card.
 
 The iOS backup feature is still under verification. Encrypted creation and
 **Save backup to Files** completed on the actual iPad preview, build 619.1; the
-owner confirmed the file was saved and closed the backup screens. Other sharing
+owner confirmed the file was saved and closed the backup screens. Build 628.1
+subsequently passed native password-boundary and full-profile encryption checks
+on the same iPad after an upgrade that preserved all 9,991 saved files. Other sharing
 destinations and physical import/restore still need verification. Recovery tests
 use disposable profiles; see the
 [current verification record](RELEASE_READINESS.md#iphone-and-ipad-evidence).

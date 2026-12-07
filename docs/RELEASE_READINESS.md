@@ -11,7 +11,7 @@ closed Alpha tests; the iPhone/iPad builds remain development installs.
 | --- | --- | --- |
 | neXt Android, Windows, macOS and Linux | 0.1.44; Android code 49 | Published; all public updater selections verified |
 | Family Android | 0.6.34; code 48 | Published; regular and legacy feeds verified |
-| neXt iPhone/iPad development app | 619.1 / 0.1.44 | Separately installed preview; not an App Store release |
+| neXt iPhone/iPad development app | 628.1 / 0.1.44 | Separately installed preview; not an App Store release |
 | Family iPhone/iPad development app | 588.1 / 0.6.34 | Installed over the separate test app; saved data preserved |
 
 ### Android and desktop evidence
@@ -67,10 +67,11 @@ regular stable feed, production metadata, frozen preview feed and exact
 
 ### iPhone and iPad evidence
 
-### iOS messaging follow-up under qualification
+### Current iOS messaging qualification
 
-Development source `5de1cb9226d9ee7f837f53c4e3e05a0a0ad39029` includes three
-additional neXt repairs that are not in the installed 619.1 preview yet:
+The separately installed neXt preview is now **628.1 / 0.1.44**, source
+`5de1cb9226d9ee7f837f53c4e3e05a0a0ad39029`. It includes three additional
+messaging repairs:
 
 - A queued message can be canceled durably, including across restart. Retrying
   a failed or canceled outgoing message preserves its text, attachments and
@@ -81,21 +82,48 @@ additional neXt repairs that are not in the installed 619.1 preview yet:
   a standard receiver enforcing stamp cost 8, including exact signed file,
   photo and quote preservation. This finding does not establish the cause of
   earlier public-peer connectivity problems.
-- The neXt simulator peer now enforces standard cost-8 stamps and offers reply
-  tickets. Each display must still pass all 410 native and fifteen UI cases.
-  The first two iPhone attempts exposed a missed password-switch test tap and
-  a slow first launch of the system Files picker; their original failures and
-  recordings are retained. The test repair keeps every behavior assertion.
+- The neXt simulator peer enforces standard cost-8 stamps and offers reply
+  tickets. Each of the compact iPhone, large iPhone and iPad passed all 410
+  native and fifteen UI cases: **1,275 independently verified original test
+  records**, with no skipped or failed cases. Earlier failed test taps and
+  the cold system Files launch remain retained; the repairs kept every
+  behavior assertion.
 
 The [full phone/iPad and archive run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47715149761)
 and [large-phone run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47715153367)
-are pending. Signing and installation stay gated on independently verified
-original results. Actual iPad/Android receiver-inbox acceptance and the new
-neXt radio checks remain pending; the earlier Family hardware evidence below
-has its own build scope. Regular Family 47.6 and Family Mailbox Test 588.1 have
-not been changed. Apple enrollment remains on hold.
+both passed, along with the ordinary, inspection and unsigned App Store
+archives. The same-key 619.1 → 628.1 iPad upgrade preserved all **9,991 saved
+files** before first launch. Native password-boundary and full-profile
+backup checks passed on the new iPad build. Its visible messaging interface
+and fresh normal restart passed; all thirteen messages, two contacts,
+identity, preferences and the map remain intact afterward.
 
-The separately installed iPad preview is **619.1 / 0.1.44**, source
+Actual iPad ↔ Android 9 messaging passed over the existing public peers,
+including a second iPad reply. Acceptance was verified in each saved recipient
+inbox as well as the sender receipt; the 9 retained its inbound stamp cost 8.
+Only the labeled test messages were removed, and the original contacts,
+conversations and peer settings were preserved.
+
+Fairside J passed a fresh battery read and both explicit and enabled-profile
+software reconnects on 628.1. Private MeshCore messages also reached both saved
+inboxes between the iPad and the 9 with delivery receipts. The two labeled RF
+messages were retained without altering existing history. These are awake-device
+checks, not physical power-cycle or locked-screen qualification. RNode 2250
+currently does not advertise or accept the existing iPad pairing, and has not
+returned to the 9 either; current-build LoRa qualification remains blocked on
+restoring radio availability. No pairing or radio parameters were changed.
+
+Family's stricter [iPhone/iPad messaging run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47723544795)
+passed all **99 cases on each simulator**. Both original result packages were
+independently checked against the exact test source and the embedded mandatory
+cost-8/reply-ticket receiver policy; no cases failed or were skipped.
+
+On the iPad, regular Family 47.6 and Family Mailbox Test 588.1 retain byte-identical saved
+state, identity and preferences. Only the unused test process was closed to
+avoid competing radio sessions; regular Family was not started or stopped.
+Apple enrollment remains on hold.
+
+The earlier iPad preview was **619.1 / 0.1.44**, source
 `cf6bd6e40b4e003967c6040e49ed000dfeb0aab7`. The backup fixes handle an alternate
 Foundation directory spelling, reject passwords outside AppleArchive's supported
 encoded length before copying the profile, and end keyboard editing before file
