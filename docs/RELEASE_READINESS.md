@@ -12,7 +12,7 @@ review; the iPhone/iPad builds remain development installs.
 | --- | --- | --- |
 | neXt Android, Windows, macOS and Linux | 0.1.44; Android code 49 | Published; all public updater selections verified |
 | Family Android | 0.6.34; code 48 | Published; regular and legacy feeds verified |
-| neXt iPhone/iPad development app | 639.1 / 0.1.44 | Separate preview; native/UI and upgrade checks passed; physical alert retry pending |
+| neXt iPhone/iPad development app | 639.1 / 0.1.44 | Separate preview; native/UI and upgrade checks passed; physical location expiry/Stop verified; alert timing/input repair pending |
 | Family iPhone/iPad development app | 637.1 / 0.6.34 | Separate test app; saved data preserved; regular Family 47.6 untouched |
 
 ### Android and desktop evidence
@@ -104,8 +104,26 @@ Direct iPad readings confirm all basic notification switches enabled and
 Scheduled Summary disabled. Fairside J initially failed to reconnect; a bounded
 same-radio Android comparison succeeded, followed by recovery on the iPad.
 Original settings were restored and no pairing changed. The reconnect cause is
-not yet established. The **new locked-screen alert and actual tap-to-chat test
-remain pending**; native qualification does not replace those checks.
+not yet established. In the new physical trial, the owner observed the alert
+and its correct Myelbowhertz chat, and exact inbox/response records were retained.
+The native submission nevertheless occurred about twenty-six minutes after inbox
+persistence, following repeated local-listener connection refusals. Captured
+render/input and read-marker checks also remained incomplete. **Timely alerts and
+fully responsive notification opening remain unqualified.** Source
+`750d1422de63be5a6719b3e4bf50346330ee22dd` adds bounded listener recovery without
+request replay; its native qualification is running and it is not yet installed.
+
+The same actual **639.1** iPad completed a private real-GPS trial: one awake and
+two fresh physically locked signed Reticulum updates, no iPad queries during the
+locked observation, the original fifteen-minute expiry, a ninety-second quiet
+post-expiry window, and explicit Stop followed by forty-five seconds of silence.
+The host receiver stopped after its initial owner-confirmation timeout and
+resumed later; this retained coverage gap prevents a claim of uninterrupted
+fifteen-minute reception. The final native state, original contacts/four peers,
+disabled source and background-sharing choice were verified restored. Both
+Family installs' checked state, identities and preferences remained unchanged;
+no radio settings or pairings changed. MeshCore GPS, real network handover and a
+physical iPhone remain separate gates.
 
 Family's matching notification callback repair passed 102 live cases per
 simulator plus two preview checks. Its same-key 588.1 → 637.1 upgrade preserved

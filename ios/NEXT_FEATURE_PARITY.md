@@ -36,9 +36,42 @@ profile was removed, the 9's Family app was resumed and the original iPad
 reconnect option was restored. No pairing was changed. This recovery does not
 yet establish the cause or qualify physical power-cycle reliability.
 
-The **639.1 locked-screen alert, actual notification tap and destination-opening
-trial remain pending**. No message receipt, simulator result or settings switch
-substitutes for those physical checks. Apple enrollment remains on hold.
+### Physical follow-up: alerts and location
+
+The owner observed a new locked-screen MeshCore alert and reported that tapping
+it opened Myelbowhertz's chat with the exact test message. The independent inbox
+and notification-response records agree on the message and destination. However,
+the native alert was submitted about **26 minutes after inbox persistence**;
+background inbox refreshes had repeatedly failed to connect to the local
+listener. The captured render also retained an inert root and the old read
+marker. The owner's successful observation is retained, but **timely locked-screen
+alerts and fully responsive notification opening are not yet qualified**.
+
+Source `750d1422de63be5a6719b3e4bf50346330ee22dd` requests the existing atomic
+listener recovery after an authorized local request receives connection refusal.
+It preserves the original error and does not replay the request. The regression
+suite retains a real socket case and separately tests exact refusal through
+URLSession. Its native qualification is still running; it is not installed on
+the iPad. The inert-root observation remains a separate unresolved check.
+
+Build **639.1** also completed a private real-GPS location trial. One signed
+Reticulum update arrived while awake and **two fresh updates arrived after the
+owner physically locked the iPad**, without any iPad queries during that locked
+observation. The original fifteen-minute deadline expired; a ninety-second
+post-expiry window received no further updates, and the native state was inactive
+when checked after the owner unlocked. A separate explicit Start/Stop check was
+followed by forty-five seconds without another update. The receiver enforced
+standard cost-8 stamps and signature verification; telemetry used an empty text
+body and no mailbox or public recipient.
+
+The first host controller timed out waiting for the owner's lock confirmation,
+then the same private receiver resumed. That **receiver-coverage gap is retained**;
+this is not an uninterrupted fifteen-minute receive test. The original contacts,
+four peers, disabled location source and background-sharing choice were restored.
+Identity, preferences and map remained intact; both Family installs' checked
+saved state, identities and preferences matched their pre-test hashes. No radio
+settings or pairings changed. MeshCore location, network handover and a physical
+iPhone remain separate verification work. Apple enrollment remains on hold.
 
 ## Notification-opening repair — December 7, 2026 (UTC)
 
@@ -201,14 +234,14 @@ Family's separate radio/location results do not qualify neXt.
 | Nomad browser and hosting | Signed page/file loading, cache recovery and optional bounded local indexing passed private tests. | Physical hosting/editor/export controls, interruptions and long radio transfers. |
 | Individual TCP peers | Separate saved peers, editing and recovery passed; all four rows were reviewed on the iPad. | Actual Wi-Fi handover, extended outages and provider failover. |
 | RNode | 628.1 connected, reported battery, reconnected and exchanged real LoRa messages both ways. A physically locked LoRa message and its observed alert were verified independently. | Physical power cycling, alert opening after the callback repair and a physical iPhone. |
-| MeshCore | 628.1 passed fresh battery reads, software reconnects and private messages both ways. A locked-screen receipt and observed alert exposed the notification-opening crash now under repair. | Repaired physical notification opening, power cycling and a physical iPhone. |
+| MeshCore | 628.1 passed fresh battery reads, software reconnects and private messages both ways. On 639.1 the owner observed an alert opening the correct chat, but native submission was delayed and render/input checks remain unresolved. | Timely alerts and responsive opening after listener recovery, physical power cycling and a physical iPhone. |
 | Profile and appearance | Profile/theme persistence passed simulator checks; the actual conversation and composer were readable. | Physical editing and saved appearance controls on phone and tablet. |
-| Message notifications | Physical LoRa and MeshCore alerts were observed; LoRa has exact pre-query notification/inbox proof. The actual iPad notification-opening crash is traced to the delegate completion thread. | Qualify the MainActor completion repair on devices, correct chat opening and suspended internet alerts. |
+| Message notifications | Physical LoRa and MeshCore alerts were observed. The 639.1 owner-confirmed MeshCore opening matched the exact message, while instrumented records exposed delayed submission and an inert-root/read-marker gap. | Qualify listener recovery, timely delivery, responsive destination opening and suspended internet alerts. |
 | Permission checkup | Native first-run and settings entry points are wired; optional permission safeguards passed. | Phone/tablet OS prompts for the remaining physical features. |
 | SIP calls | Actual iPad registration, received tones and microphone measurements passed while open. | Suspended incoming alerts previously failed; real VoIP push, speech and interruption tests remain. |
 | Reticulum voice | Actual private calls passed native capture/playback, remote quality changes and hangup. | Subjective speech/echo, headsets, interruptions, locked incoming calls and a physical iPhone. |
 | Maps | Actual starter-map rendering passed 104 tile requests and preserved the selected map. | Regional download/import/export controls, overlays and detailed-map visuals. |
-| Location sharing | Native GPS-to-signed-message and Stop journeys passed on simulators. | neXt physical lock/expiry and MeshCore sharing; Family results do not qualify neXt. |
+| Location sharing | On actual neXt iPad 639.1, real GPS produced two fresh signed Reticulum updates after physical lock; expiry, ninety-second silence, explicit Stop and restoration passed. A host receiver-coverage gap is retained. | Uninterrupted extended observation, MeshCore sharing, network handover and a physical iPhone. |
 | Relay Chat | Actual Add Hub/Join/Send completed twelve private round trips through eleven socket outages. | Mentions, public hubs, prolonged physical network changes and suspended alerts. |
 | RNCP file transfers | Actual iPad send/fetch/reverse receive passed with exact 2 MiB files after segmented-transfer repairs. | Native export/progress controls, interruptions and slower radio links. |
 | RNSh remote terminals | Standard-server protocol and authenticated private execution were verified. Received exit status is preserved. | Physical terminal controls and fully suspended sessions. |

@@ -257,9 +257,12 @@ Use **Stop sharing** in the conversation, **Stop all sharing**, or the native
 panel to end a session. Expiry keeps the original deadline even if sending is
 waiting for a route. Updates are limited to once a minute while moving and every
 five minutes when stationary. Both simulators have proved the actual native GPS
-update, signed Reticulum receipt and chat Stop path. Actual neXt iPad locked
-sharing still needs qualification; Family's separate device result does not
-establish neXt's result. Existing Manual and MeshCore foreground controls remain available.
+update, signed Reticulum receipt and chat Stop path. On the actual neXt iPad
+639.1, fresh signed Reticulum updates arrived while physically locked, the
+fifteen-minute session expired, and the explicit Stop control ended a separate
+session. A gap in the host receiver's observation is retained; uninterrupted
+extended coverage, MeshCore location and phone behavior still need verification.
+Existing Manual and MeshCore foreground controls remain available.
 Development builds also list saved MeshCore users whose private location sharing
 permission is already enabled in the MeshCore contact controls. Starting a native
 session does not enable that underlying permission. Each target uses its full
