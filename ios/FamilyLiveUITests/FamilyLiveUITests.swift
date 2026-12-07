@@ -504,6 +504,13 @@ final class FamilyLiveUITests: XCTestCase {
         show.tap()
         let field = app.textFields["unlock-password"]
         fill(field, password, in: app)
+        // The original iPhone recording shows the complete password while
+        // XCTest's first snapshot still reports only its first character.
+        // Wait for the exact remote value; never retype or accept a prefix.
+        let entered = app.textFields.matching(NSPredicate(
+            format: "identifier == %@ AND value == %@", "unlock-password", password
+        )).firstMatch
+        XCTAssertTrue(entered.waitForExistence(timeout: 30), app.debugDescription)
         XCTAssertEqual(field.value as? String, password, app.debugDescription)
         app.buttons["Hide password"].tap()
         XCTAssertTrue(app.secureTextFields["unlock-password"].exists)
