@@ -1,6 +1,27 @@
 // SPDX-License-Identifier: 0BSD
+import CoreTransferable
 import Foundation
 import UniformTypeIdentifiers
+
+/// Let the system Paste button authorize and transfer the selected item's
+/// text or URL before invoking the UI. Proxy conversions do no I/O and retain
+/// only a bounded value; oversized data becomes a visible validation result.
+struct NextContactPastePayload: Transferable, Sendable {
+    enum Content: Sendable { case text(String), unreadable, tooLarge }
+    let content: Content
+
+    init(text: String) {
+        if text.isEmpty { content = .unreadable }
+        else if text.utf8.count > 16_384 { content = .tooLarge }
+        else { content = .text(text) }
+    }
+    init(url: URL) { self.init(text: url.absoluteString) }
+
+    static var transferRepresentation: some TransferRepresentation {
+        ProxyRepresentation(importing: { (text: String) in Self(text: text) })
+        ProxyRepresentation(importing: { (url: URL) in Self(url: url) })
+    }
+}
 
 // Item-provider cancellation can execute provider-owned handlers. Keep that
 // external cleanup off the UI actor and retain its owner until cleanup ends.
@@ -34,6 +55,17 @@ enum NextContactPaste {
             case .tooLarge: "The copied text is too large for a contact code. Copy only the contact code."
             case .timedOut: "Reading the copied code timed out. Copy it again or choose a QR image."
             }
+        }
+    }
+
+    /// Validate only values already delivered by the explicit system Paste
+    /// control. This performs no pasteboard read or provider conversion.
+    static func readTransferred(_ values: [NextContactPastePayload]) throws -> String {
+        guard values.count == 1, let value = values.first else { throw Failure.oneCode }
+        switch value.content {
+        case .text(let code): return code
+        case .unreadable: throw Failure.unreadable
+        case .tooLarge: throw Failure.tooLarge
         }
     }
 

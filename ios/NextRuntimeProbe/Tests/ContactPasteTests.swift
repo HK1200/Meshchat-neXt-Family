@@ -6,6 +6,39 @@ import XCTest
 
 @MainActor
 final class ContactPasteTests: XCTestCase {
+    func testSystemTransferredTextKeepsTheCompleteUnicodeCode() throws {
+        let original = "lxmf://" + String(repeating: "a", count: 32) + "?name=Café%20🌲"
+        let value = try NextContactPaste.readTransferred([NextContactPastePayload(text: original)])
+        XCTAssertEqual(value, original)
+    }
+    func testSystemTransferredURLKeepsTheCompleteLXMFAddress() throws {
+        let original = "lxmf://" + String(repeating: "b", count: 32)
+        let url = try XCTUnwrap(URL(string: original))
+        XCTAssertEqual(try NextContactPaste.readTransferred([NextContactPastePayload(url: url)]), original)
+    }
+    func testMultipleSystemTransferredCodesHaveAVisibleFailure() {
+        XCTAssertThrowsError(try NextContactPaste.readTransferred([
+            NextContactPastePayload(text: "first"), NextContactPastePayload(text: "second")
+        ])) { error in
+            XCTAssertEqual(error.localizedDescription, NextContactPaste.Failure.oneCode.localizedDescription)
+        }
+    }
+    func testTransferredUnicodeIsBoundedByBytesAndOversizeIsNotRetained() throws {
+        let limit = String(repeating: "🌲", count: 4096)
+        XCTAssertEqual(try NextContactPaste.readTransferred([NextContactPastePayload(text: limit)]), limit)
+        let oversized = NextContactPastePayload(text: limit + "a")
+        guard case .tooLarge = oversized.content else { XCTFail("Oversized contents were retained"); return }
+        XCTAssertThrowsError(try NextContactPaste.readTransferred([oversized])) { error in
+            XCTAssertEqual(error.localizedDescription, NextContactPaste.Failure.tooLarge.localizedDescription)
+        }
+    }
+    func testEmptySystemTransferredCodeHasAVisibleFailure() {
+        XCTAssertThrowsError(try NextContactPaste.readTransferred([NextContactPastePayload(text: "")])) { error in
+            XCTAssertEqual(error.localizedDescription, NextContactPaste.Failure.unreadable.localizedDescription)
+        }
+        XCTAssertThrowsError(try NextContactPaste.readTransferred([]))
+    }
+
     func testExplicitTextProviderIsReadWithoutChangingIt() async throws {
         let code = "lxmf://" + String(repeating: "a", count: 32)
         let provider = NSItemProvider(object: code as NSString)

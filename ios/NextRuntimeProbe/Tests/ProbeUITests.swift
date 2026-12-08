@@ -268,9 +268,10 @@ final class ProbeUITests: XCTestCase {
         // controller 31 seconds after the tap, beyond the old 20-second wait.
         // Keep a bounded cold-start wait and the real picker/save assertions.
         XCTAssertTrue(saveFile.waitForExistence(timeout: 60), "The system Files save picker must open")
-        // Choose the same visible local root for export and import. Files'
-        // Recents contains opened documents, not every newly saved archive.
-        openLocalFilesRoot(in: app)
+        // Create a real local folder through Files. The empty "On My"
+        // virtual root is not a concrete backup directory on a fresh OS.
+        // Export and import still use the real native pickers and saved file.
+        openBackupFilesFolder(in: app, create: true)
         XCTAssertTrue(saveFile.isHittable && saveFile.isEnabled, "The encrypted backup must have a writable local destination")
         saveFile.tap()
         XCTAssertTrue(app.staticTexts["next-profile-backup-saved"].waitForExistence(timeout: 20), "The real Files save must complete before leaving the backup")
@@ -288,7 +289,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
         reveal(choose, in: form)
         XCTAssertTrue(choose.isHittable && choose.isEnabled); choose.tap()
-        openLocalFilesRoot(in: app)
+        openBackupFilesFolder(in: app, create: false)
         let savedFile = app.cells.matching(NSPredicate(format: "label BEGINSWITH %@", "Meshchat-neXt-private")).firstMatch
         XCTAssertTrue(savedFile.waitForExistence(timeout: 15) && savedFile.isEnabled && savedFile.isHittable, "Select the actual encrypted archive saved through Files")
         XCTAssertTrue(savedFile.label.contains(".nxtbackup"), "The presented Files picker must identify the encrypted backup extension")
@@ -325,6 +326,31 @@ final class ProbeUITests: XCTestCase {
         app.navigationBars["Private app backup"].buttons["Done"].tap()
         XCTAssertTrue(address.waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertEqual(address.label, original)
+    }
+
+    private func openBackupFilesFolder(in app: XCUIApplication, create: Bool) {
+        openLocalFilesRoot(in: app)
+        let name = "neXt Private Test Backups"
+        let current = app.navigationBars[name]
+        let folder = app.cells.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", name, name + ",")).firstMatch
+        if create && !folder.waitForExistence(timeout: 3) {
+            let more = app.navigationBars.buttons.matching(NSPredicate(format: "label == 'More' OR label == 'More options'")).firstMatch
+            XCTAssertTrue(more.waitForExistence(timeout: 10) && more.isHittable, "Files must offer its real new-folder action")
+            more.tap()
+            let addFolder = fileAction("New Folder", in: app)
+            XCTAssertTrue(addFolder.isHittable); addFolder.tap()
+            let dialog = app.alerts.firstMatch
+            XCTAssertTrue(dialog.waitForExistence(timeout: 10), "Files must show its folder-name dialog")
+            let entry = dialog.textFields.firstMatch
+            replace(entry, with: name, in: app)
+            let createFolder = dialog.buttons["Create"]
+            XCTAssertTrue(createFolder.exists && createFolder.isEnabled); createFolder.tap()
+        }
+        if !current.exists {
+            XCTAssertTrue(folder.waitForExistence(timeout: 15) && folder.isHittable, "The actual Files folder must exist before saving or importing")
+            folder.tap()
+        }
+        XCTAssertTrue(current.waitForExistence(timeout: 15), "The native picker must enter the same real local backup folder")
     }
 
     private func openLocalFilesRoot(in app: XCUIApplication) {

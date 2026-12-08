@@ -64,23 +64,13 @@ struct NextContactImport: View {
                         PhotosPicker(selection: $photo, matching: .images) {
                             Label("Choose QR image", systemImage: "photo")
                         }.disabled(busy).accessibilityIdentifier("next-contact-import-photo")
-                        PasteButton(supportedContentTypes: [.plainText, .url]) { providers in
+                        PasteButton(payloadType: NextContactPastePayload.self) { values in
                             guard !busy else { return }
-                            busy = true; error = ""
+                            error = ""
                             do {
-                                let operation = try NextContactPaste.begin(providers)
-                                Task {
-                                    do {
-                                        let value = try await operation.value()
-                                        busy = false
-                                        await preview(value)
-                                    } catch {
-                                        busy = false
-                                        self.error = error.localizedDescription
-                                    }
-                                }
+                                let value = try NextContactPaste.readTransferred(values)
+                                Task { await preview(value) }
                             } catch {
-                                busy = false
                                 self.error = error.localizedDescription
                             }
                         }.disabled(busy).accessibilityIdentifier("next-contact-import-paste")
