@@ -331,7 +331,7 @@ jobs:
       actions: read
     env:
       NEXT_IOS_CANDIDATE_INPUTS_DIR: ${{ inputs.next_candidate_inputs_run != '' && format('{0}/ios/NextCandidateInputs', github.workspace) || '' }}
-    timeout-minutes: 35
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
         with:

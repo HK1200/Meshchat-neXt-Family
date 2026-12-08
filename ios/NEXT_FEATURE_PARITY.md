@@ -37,6 +37,22 @@ physical-device behavior changes in this harness follow-up. All 15 actual UI
 journeys per display remain mandatory, and native qualification alone does not
 permit installation or Apple release.
 
+## App Store packaging budget — December 8, 2026 (UTC)
+
+GitHub canceled source `7300654`'s unsigned App Store job with the explicit
+annotation "The job has exceeded the maximum execution time of 35m0s".
+Its log blob was unavailable after cancellation. The two other device packages
+built and their original downloads verified. The three current simulator jobs
+are retained and continue; no failed archive or console message qualifies them.
+
+Only the unsigned neXt App Store job budget changes from 35 to 60 minutes.
+Application/runtime source, all native and UI test sources, their existing
+assertions and individual time limits are byte-identical. Packaging will rerun
+separately, with exact source equivalence and fresh original archive checks.
+The complete 433-native/16-UI result sets on all three displays still remain
+required. No signing key or physical app was accessed after the cancellation.
+Regular Family remains intact and Apple enrollment remains on hold.
+
 ## Separate bounded backup journeys — December 8, 2026 (UTC)
 
 The large-iPhone run from `c0bd38a` logged completion of the original combined
