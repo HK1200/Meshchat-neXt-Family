@@ -1,8 +1,8 @@
 # Build Family for Android
 
-The production Android app ID is `org.meshchat.family`. Updates signed with the production certificate can install over versions with that same ID. The current Android build targets ARM64, compiles with Android SDK 35, and uses Java 17 and Python 3.11 for Chaquopy.
+The production Android app ID is `org.meshchat.family`. Updates signed with the production certificate can install over versions with that same ID. The current Android build targets ARM64, compiles with Android SDK 36, and uses Java 17 and Python 3.11 for Chaquopy.
 
-1. Install JDK 17, Android SDK Platform 35 and the Android build tools. Configure `ANDROID_HOME` or create a local `local.properties` pointing to the SDK.
+1. Install JDK 17, Android SDK Platform 36 and the Android build tools. Configure `ANDROID_HOME` or create a local `local.properties` pointing to the SDK.
 2. Use the pinned ARM64 Android wheels listed in `app/build.gradle`. Set `FAMILY_ANDROID_VENDOR_DIR` to the directory holding them. An adjoining Meshchat neXt checkout’s prepared `android/vendor` directory is the default. See neXt’s Android build instructions for its wheel preparation. [neXt Android build instructions](https://github.com/HK1200/Meshchat-neXt/blob/v0.1.8/android/README.md)
 3. Set `FAMILY_ANDROID_PYTHON` to a Python 3.11 interpreter if `python3.11` is unavailable on your path.
 4. On Linux, install Android NDK `27.3.13750724` and run `python3 scripts/android/provision-expat.py --abis arm64-v8a`. This verifies official inputs and rebuilds only Python’s XML parser with the pinned Expat 2.10.0 security backport; all other Python target bytes are checked unchanged. The generated Maven inputs and provenance stay under the ignored `.expat-runtime-maven/` directory.
@@ -15,6 +15,23 @@ For Codec2, verify the Android wheel’s `pycodec2/pycodec2.so` exports `PyInit_
 The reproducible repair tool accepts the pinned wheel, matching NumPy wheel, the per-ABI Chaquopy Python target ZIP, and the Android NDK LLVM toolchain. Run it for each needed ABI, preserve its provenance file, then build with the repaired private vendor directory.
 
 [Codec2 repair tool](https://github.com/HK1200/Meshchat-neXt/blob/v0.1.11/scripts/android/rebuild-pycodec2-wheel.py)
+
+## System bars and the keyboard
+
+Day/night selection is cached privately by the Android host so cold startup paints
+the saved appearance before WebView initialization. Existing web appearance storage
+is retained as the fallback until the native cache has been initialized.
+
+The Android host uses pinned AndroidX Core 1.17.0 for edge-to-edge layout and
+compatible system-bar icon colours. The root paints the selected day/night
+background behind the transparent bars. System bars, display cutouts and the
+keyboard are combined into one set of insets that resizes the actual WebView,
+so message entry stays in the visible viewport. The target/minimum Android
+versions and saved settings are unchanged by this layout migration.
+
+Follow Android's [Views edge-to-edge guide](https://developer.android.com/develop/ui/views/layout/edge-to-edge).
+Verify both themes, keyboard entry, gesture/three-button navigation and landscape
+before publishing this change.
 
 ## Transition from the original Android package
 

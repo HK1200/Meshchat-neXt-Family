@@ -17,3 +17,10 @@ Opusfile decoding files are linked; its URL/HTTP helper is excluded. The upstrea
 release checksums are published by [Xiph](https://github.com/xiph/ogg/releases/tag/v1.3.6)
 and [Opus](https://www.opus-codec.org/downloads/). Android's existing native
 libraries and signing identity are unchanged.
+
+Android window layout uses AndroidX Core 1.17.0 and its resolved AndroidX, Kotlin,
+Guava ListenableFuture and JSpecify dependencies under Apache License 2.0.
+Their upstream license texts, attributions and resolved-module provenance are
+bundled under `assets/notices/android-layout-runtime/`. Existing upstream
+notices are retained. [AndroidX source](https://github.com/androidx/androidx) ·
+[Kotlin source and license](https://github.com/JetBrains/kotlin/tree/v2.0.21/license)

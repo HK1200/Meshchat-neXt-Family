@@ -7,7 +7,7 @@ def googlePlay = providers.gradleProperty("googlePlay").map { it.toBoolean() }.g
 android {
     buildFeatures { buildConfig true }
     namespace 'org.meshchat.family.preview'
-    compileSdk (googlePlay ? 36 : 35)
+    compileSdk 36
     defaultConfig {
         applicationId 'org.meshchat.family'
         manifestPlaceholders = [familyAppLabel: 'neXt Family']
@@ -27,7 +27,7 @@ android {
     buildTypes {
         debug {
             if (project.hasProperty('isolatedSetupTest')) {
-                applicationIdSuffix (project.hasProperty('relayTest') ? '.relaytest' : '.setuptest')
+                applicationIdSuffix (project.hasProperty('edgeTest') ? '.edgeuitest' : project.hasProperty('relayTest') ? '.relaytest' : '.setuptest')
                 manifestPlaceholders = [familyAppLabel: 'neXt Family Preview']
             }
         }
@@ -63,7 +63,10 @@ chaquopy {
  }
 }
 
-dependencies { implementation files("libs/usb-serial-for-android-3.8.1.aar") }
+dependencies {
+    implementation files("libs/usb-serial-for-android-3.8.1.aar")
+    implementation 'androidx.core:core:1.17.0'
+}
 
 
 if (googlePlay) {

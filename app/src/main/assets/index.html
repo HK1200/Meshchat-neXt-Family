@@ -146,6 +146,7 @@ applyLiveLocations(r);refreshUpdateSettings(r.updates);const tcpStatus=$('tcp-pe
 
 let theme;
 try{theme=localStorage.getItem('next-family-theme');}catch{}
+if(liveNative){try{const saved=FamilyNative.savedTheme?.();if(['day','night'].includes(saved)){theme=saved;localStorage.setItem('next-family-theme',saved);}}catch{}}
 if(!['day','night'].includes(theme))theme=window.matchMedia('(prefers-color-scheme: dark)').matches?'night':'day';
 function applyTheme(){
     const night=theme==='night';

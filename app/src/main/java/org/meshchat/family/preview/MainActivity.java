@@ -9,6 +9,10 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.*;
 import android.view.View;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.*;
@@ -52,22 +56,29 @@ public class MainActivity extends Activity {
     private final java.util.concurrent.ExecutorService statusWorker=java.util.concurrent.Executors.newSingleThreadExecutor();
     private volatile ValueCallback<Uri[]> fileCallback;
 
+    private static final String APPEARANCE_PREFERENCES = "family-appearance";
+    private static final String SAVED_THEME = "theme";
+
+    private String savedTheme() {
+        String theme = getSharedPreferences(APPEARANCE_PREFERENCES, MODE_PRIVATE)
+                .getString(SAVED_THEME, "");
+        return "day".equals(theme) || "night".equals(theme) ? theme : "";
+    }
+
+    private boolean initialNightMode() {
+        String theme = savedTheme();
+        if (!theme.isEmpty()) return "night".equals(theme);
+        return (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+
     private void setNightMode(boolean night) {
         int color=night ? Color.rgb(25,37,32) : Color.rgb(251,252,247);
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(color));
-        getWindow().setStatusBarColor(color);
-        getWindow().setNavigationBarColor(color);
-        if (android.os.Build.VERSION.SDK_INT >= 30) {
-            android.view.WindowInsetsController controller = getWindow().getDecorView().getWindowInsetsController();
-            if (controller != null) {
-                int lightBars = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                    | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                controller.setSystemBarsAppearance(night ? 0 : lightBars, lightBars);
-            }
-        } else {
-            getWindow().getDecorView().setSystemUiVisibility(night ? 0 :
-                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-        }
+        WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(
+            getWindow(), getWindow().getDecorView());
+        bars.setAppearanceLightStatusBars(!night);
+        bars.setAppearanceLightNavigationBars(!night);
         if (web != null) {
             web.setBackgroundColor(color);
             if (web.getParent() instanceof View) ((View) web.getParent()).setBackgroundColor(color);
@@ -76,10 +87,10 @@ public class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);handleReticulumAnswer(intent);if(intent.getBooleanExtra("openReticulumCall",false)&&web!=null)web.evaluateJavascript("window.familyOpenReticulumCall?.()",null);if(intent.getBooleanExtra("openCall",false)&&web!=null)web.evaluateJavascript("window.familyOpenCall?.()",null);int room=intent.getIntExtra("roomId",0);if(web!=null&&room>0)web.evaluateJavascript("window.familyOpenRoom?.("+room+")",null);int contact=intent.getIntExtra("contactId",0);if(web!=null&&contact>0)web.evaluateJavascript("window.familyOpenContact?.("+contact+")",null);}
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        WindowCompat.enableEdgeToEdge(getWindow());
         FamilyRuntime.allowCalls(this);
         getSystemService(android.app.NotificationManager.class).cancel(FamilyBootReceiver.NOTICE);
-        setNightMode((getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
-                == android.content.res.Configuration.UI_MODE_NIGHT_YES);
+        setNightMode(initialNightMode());
         PyObject backend=FamilyRuntime.backend(this);
         runtime=backend;
         mapDownload=new FamilyMapDownload(this,backend);
@@ -92,21 +103,17 @@ public class MainActivity extends Activity {
         android.widget.FrameLayout content = new android.widget.FrameLayout(this);
         content.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
         setContentView(content);
-        // Resize the WebView itself so Chromium lays out the page above the keyboard.
-        if (android.os.Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
-        setNightMode((getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
-                == android.content.res.Configuration.UI_MODE_NIGHT_YES);
-        content.setOnApplyWindowInsetsListener((v,insets)->{
-            if (android.os.Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets visible = insets.getInsets(
-                    android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout()
-                    | android.view.WindowInsets.Type.ime());
-                v.setPadding(visible.left, visible.top, visible.right, visible.bottom);
-                return android.view.WindowInsets.CONSUMED;
-            }
-            v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
-            return insets.consumeSystemWindowInsets();
+        // Let the parent paint the transparent system-bar regions and keep the
+        // actual WebView viewport clear of bars, cutouts and the soft keyboard.
+        setNightMode(initialNightMode());
+        ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
+            androidx.core.graphics.Insets visible = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+                | WindowInsetsCompat.Type.ime());
+            v.setPadding(visible.left, visible.top, visible.right, visible.bottom);
+            return WindowInsetsCompat.CONSUMED;
         });
+        ViewCompat.requestApplyInsets(content);
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -228,7 +235,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean bootRecoveryEnabled() {
             return FamilyBootReceiver.enabled(activity);
         }
+        @JavascriptInterface public String savedTheme() {
+            return activity.savedTheme();
+        }
         @JavascriptInterface public void setNightMode(boolean night) {
+            activity.getSharedPreferences(APPEARANCE_PREFERENCES, MODE_PRIVATE).edit()
+                    .putString(SAVED_THEME, night ? "night" : "day").apply();
             activity.runOnUiThread(() -> activity.setNightMode(night));
         }
         @JavascriptInterface public void pollStatus(int revision) {
