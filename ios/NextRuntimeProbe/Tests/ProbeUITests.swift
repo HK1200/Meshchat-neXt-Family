@@ -137,36 +137,28 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(form.staticTexts["next-profile-password-guidance"].exists)
         reveal(create, in: form); XCTAssertFalse(create.isEnabled)
         reveal(choose, in: form); XCTAssertFalse(choose.isEnabled)
-        // A secure field can clear on refocus. Use the real visibility toggle
-        // to replace, and verify, this synthetic password without assuming an
-        // append operation. Return it to hidden before exporting the backup.
-        let showPassword = form.switches["Show password"]
-        reveal(showPassword, in: form, up: false)
-        // SwiftUI exposes both the row and its UISwitch. Wait for stable
-        // geometry and activate the actual visible control once. The large
-        // iPhone recording caught the old row-coordinate tap leaving it On.
-        // Require each real state change before looking for the new field.
-        XCTAssertEqual(showPassword.value as? String, "0")
-        let showControl = showPassword.switches.firstMatch
-        tapSettledButton(showControl.exists ? showControl : showPassword,
-                         in: form, app: app, native: true)
-        XCTAssertTrue(form.switches.matching(NSPredicate(
-            format: "label == %@ AND value == %@", "Show password", "1"
-        )).firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        // Use the explicit visibility button rather than a nested Switch
+        // activation. The failed compact-phone recording retained the hidden
+        // field after one reported switch tap. Require each real field change
+        // and exact password value, then return to hidden before export.
+        let visibility = form.buttons["next-profile-password-visibility"]
+        reveal(visibility, in: form, up: false)
+        XCTAssertEqual(visibility.label, "Show password")
+        XCTAssertTrue(password.exists)
+        tapSettledButton(visibility, in: form, app: app, native: true)
         let editingPassword = form.textFields["next-profile-password"]
+        XCTAssertTrue(editingPassword.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertEqual(visibility.label, "Hide password")
         reveal(editingPassword, in: form, up: false)
         XCTAssertEqual(editingPassword.value as? String, "abcdefghijkl")
         replace(editingPassword, with: "abcdefghijklmnopqrst", in: app)
         XCTAssertFalse(form.staticTexts["next-profile-password-guidance"].exists)
-        reveal(showPassword, in: form)
-        XCTAssertEqual(showPassword.value as? String, "1")
-        tapSettledButton(showControl.exists ? showControl : showPassword,
-                         in: form, app: app, native: true)
-        XCTAssertTrue(form.switches.matching(NSPredicate(
-            format: "label == %@ AND value == %@", "Show password", "0"
-        )).firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        reveal(visibility, in: form)
+        tapSettledButton(visibility, in: form, app: app, native: true)
+        XCTAssertTrue(password.waitForExistence(timeout: 10), "The replacement must return to a hidden password field")
+        XCTAssertEqual(visibility.label, "Show password")
+        XCTAssertFalse(form.textFields["next-profile-password"].exists)
         reveal(password, in: form, up: false)
-        XCTAssertTrue(password.exists, "The replacement must return to a hidden password field")
         reveal(choose, in: form)
         XCTAssertTrue(choose.isEnabled)
         let confirmation = form.secureTextFields["next-profile-confirm-password"]

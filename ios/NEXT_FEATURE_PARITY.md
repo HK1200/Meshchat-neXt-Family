@@ -61,10 +61,32 @@ Test-only follow-up `327e76adc4f1276f81701c017b1622fdc3b43430` gives that comple
 UI journey the harness's bounded ten-minute allowance and allows the full job
 two hours for all fifteen cases and diagnostic upload. Every behavior assertion
 is unchanged, and app/runtime sources are byte-identical to the preceding
-candidate. New [compact iPhone, iPad and archive checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47936871154)
-and [large iPhone checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47936889335)
-are running. No candidate after **639.1** has been signed or installed. The
-inert-root observation remains a separate unresolved device check.
+candidate. The [compact iPhone, iPad and archive rerun](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47936871154)
+and [large iPhone rerun](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47936889335)
+did not qualify: the compact phone's synthetic refusal fixture timed out, the
+iPad's local Files provider stalled after Save, and the large phone's startup
+accessibility query timed out. All original logs and recordings are retained.
+The cancellation-aware asynchronous refusal fixture subsequently passed all
+**423 native cases**, independently verified from
+[its original result](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47943811560).
+
+Source `b2fc59fb8ce075ad21983e6274fe5ffa1d66f9a8` also fixes the iOS update screen:
+personal-signed builds show iLoader guidance, while App Store builds explain
+Apple-managed updates. Authenticated status requests preserve the profile and
+cannot invoke an Android or desktop installer. Both actual frontend variants
+rendered without page errors, and the host suite passed **1,212 tests**, with
+seven platform/artifact skips and six passing subtests. CI, Security and Scorecard
+passed. All three unsigned **649.1** archives passed integrity verification.
+However, the compact phone's full interface journey stopped at the password
+visibility switch after its **423 native cases** passed. Its recording and
+hierarchy retain the Off state and hidden field after the reported tap. The
+same-run iPad also passed all 423 native checks, but Xcode timed out before
+launching its first interface journey; that is not a UI pass. The follow-up
+replaces the nested switch with one explicit Show/Hide button and
+retains the full password, Files export/import and cold-restore assertions.
+Native qualification of that follow-up remains required. No candidate after
+**639.1** has been signed or installed. The inert-root observation remains a
+separate unresolved device check.
 
 Build **639.1** also completed a private real-GPS location trial. One signed
 Reticulum update arrived while awake and **two fresh updates arrived after the

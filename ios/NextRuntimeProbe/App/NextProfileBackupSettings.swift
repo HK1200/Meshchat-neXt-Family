@@ -45,7 +45,15 @@ struct NextProfileBackupSettings: View {
                                  : "Shorten the passphrase. Symbols and other languages can reach the encryption limit sooner.")
                                 .font(.footnote).foregroundStyle(.red).accessibilityIdentifier("next-profile-password-guidance")
                         }
-                        Toggle("Show password", isOn: $visible)
+                        Button {
+                            finishTyping()
+                            visible.toggle()
+                        } label: {
+                            Label(visible ? "Hide password" : "Show password",
+                                  systemImage: visible ? "eye.slash" : "eye")
+                        }
+                        .accessibilityIdentifier("next-profile-password-visibility")
+                        .accessibilityLabel(visible ? "Hide password" : "Show password")
                         Text("Keep this password. neXt cannot recover a forgotten backup password.").font(.footnote).foregroundStyle(.secondary)
                     }.textInputAutocapitalization(.never).autocorrectionDisabled()
                     Section("Save a backup") {
