@@ -3,10 +3,13 @@ import importlib.util
 import json
 from pathlib import Path
 import tempfile
-from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 import os
+import shutil
+import subprocess
+import sys
+import time
 
 HERE=Path(__file__).resolve().parent
 spec=importlib.util.spec_from_file_location('startup_fixture',HERE/'ui-startup-fixture.py')
@@ -28,23 +31,23 @@ class StartupFixtureTests(unittest.TestCase):
         self.render=self.folder/'next-interface-state.json'
         self.render.write_text(json.dumps([dict(recordedAt=11,evaluationFailed=False,evaluationPending=False,snapshot=dict(ready='complete',appVisible=True,visibleControls=5,splashVisible=False))]))
         self.calls=[]
-    def process(self,args,**kwargs):
-        self.calls.append(args)
-        return SimpleNamespace(returncode=0,stdout=str(self.root/'CoreSimulator/Devices'/DEVICE/'data/Containers/Bundle/Application/test/NextRuntimeProbe.app/NextRuntimeProbe')+' -ApplePersistenceIgnoreState YES')
+    def executable(self,pid):
+        self.calls.append(pid)
+        return str(self.root/'CoreSimulator/Devices'/DEVICE/'data/Containers/Bundle/Application/test/NextRuntimeProbe.app/NextRuntimeProbe')
     def observe(self):
-        return m.fresh_ready(self.binding,self.since,status=lambda origin,token:origin=='http://127.0.0.1:12345' and token=='A'*43,process=self.process)
+        return m.fresh_ready(self.binding,self.since,status=lambda origin,token:origin=='http://127.0.0.1:12345' and token=='A'*43,executable=self.executable)
     def test_requires_fresh_render_live_owned_process_and_authenticated_status(self):
         self.assertTrue(self.observe());self.assertEqual(len(self.calls),1)
-        self.assertEqual(self.calls[0],['ps','-p','123','-o','command='])
+        self.assertEqual(self.calls[0],123)
     def test_rejects_previous_process_and_old_paint(self):
         os.utime(self.info,(9,9));self.assertFalse(self.observe());self.assertEqual(self.calls,[])
         os.utime(self.info,(11,11));rows=json.loads(self.render.read_text());rows[0]['recordedAt']=9;self.render.write_text(json.dumps(rows));self.assertFalse(self.observe())
     def test_rejects_recycled_pid_outside_the_owned_simulator(self):
-        self.assertFalse(m.fresh_ready(self.binding,10,status=lambda *a:True,process=lambda *a,**k:SimpleNamespace(returncode=0,stdout='/Applications/Other.app/NextRuntimeProbe')))
+        self.assertFalse(m.fresh_ready(self.binding,10,status=lambda *a:True,executable=lambda pid:'/Applications/Other.app/NextRuntimeProbe'))
     def test_incomplete_page_or_bad_authenticated_backend_never_qualifies(self):
         rows=json.loads(self.render.read_text());rows[0]['snapshot']['splashVisible']=True;self.render.write_text(json.dumps(rows));self.assertFalse(self.observe())
         rows[0]['snapshot']['splashVisible']=False;self.render.write_text(json.dumps(rows))
-        self.assertFalse(m.fresh_ready(self.binding,10,status=lambda *a:False,process=self.process))
+        self.assertFalse(m.fresh_ready(self.binding,10,status=lambda *a:False,executable=self.executable))
     def test_rejects_physical_device_and_other_simulator_name_before_process_probe(self):
         self.binding['inventory']['devices']['com.apple.CoreSimulator.SimRuntime.iOS-26-5'][0]['name']='Owner iPad'
         with self.assertRaises(ValueError):self.observe()
@@ -66,6 +69,49 @@ class StartupFixtureTests(unittest.TestCase):
         binding=self.root/'binding.json';binding.write_text(json.dumps(self.binding));before={p:p.read_bytes() for p in self.folder.iterdir()}
         self.assertTrue(m.wait_ready(binding,10,clock=lambda:11,sleep=lambda _:self.fail('no sleep after ready'),observe=lambda *a:True))
         self.assertEqual(before,{p:p.read_bytes() for p in self.folder.iterdir()})
+
+
+    def test_missing_kernel_executable_cannot_query_the_backend(self):
+        self.assertFalse(m.fresh_ready(self.binding,10,
+            status=lambda *a:self.fail('Do not query an unverified process'), executable=lambda pid:None))
+
+    def test_failure_diagnostics_contain_no_path_or_runtime_capability(self):
+        diagnostic={}
+        foreign='/Applications/'+('A'*43)+'.app/NextRuntimeProbe'
+        self.assertFalse(m.fresh_ready(self.binding,10,status=lambda *a:True,
+            executable=lambda pid:foreign,diagnostic=diagnostic))
+        self.assertEqual(diagnostic,dict(stage='owned-live-executable',found=True,
+            expected_simulator=False,expected_bundle=False))
+        self.assertNotIn('A'*43,json.dumps(diagnostic));self.assertNotIn(foreign,json.dumps(diagnostic))
+
+    def test_ready_diagnostic_keeps_every_existing_requirement(self):
+        diagnostic={}
+        self.assertTrue(m.fresh_ready(self.binding,10,status=lambda *a:True,
+            executable=self.executable,diagnostic=diagnostic))
+        self.assertEqual(diagnostic,dict(stage='ready',authenticated_status_200=True))
+
+    @unittest.skipUnless(sys.platform=='darwin','Actual macOS kernel-process API requires the Mac runner')
+    def test_actual_mac_kernel_identity_survives_a_short_argv_zero(self):
+        executable=self.root/'CoreSimulator/Devices'/DEVICE/'data/Containers/Bundle/Application/test/NextRuntimeProbe.app/NextRuntimeProbe'
+        executable.parent.mkdir(parents=True)
+        shutil.copy2('/bin/sleep',executable)
+        process=subprocess.Popen(['neXt-test-short-argv','20'],executable=str(executable),
+            stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        try:
+            self.assertEqual(Path(m.native_process_path(process.pid)).resolve(),executable.resolve())
+            legacy=subprocess.run(['ps','-p',str(process.pid),'-o','command='],
+                capture_output=True,text=True,timeout=5,check=True).stdout.strip()
+            self.assertNotIn('/NextRuntimeProbe.app/NextRuntimeProbe',legacy)
+            now=time.time();self.info.write_text(json.dumps(dict(version=1,pid=process.pid,
+                origin='http://127.0.0.1:12345',capability='A'*43)))
+            self.render.write_text(json.dumps([dict(recordedAt=now,evaluationFailed=False,
+                evaluationPending=False,snapshot=dict(ready='complete',appVisible=True,
+                    visibleControls=5,splashVisible=False))]))
+            self.assertTrue(m.fresh_ready(self.binding,now-1,status=lambda *a:True))
+        finally:
+            process.terminate()
+            try:process.wait(timeout=5)
+            except subprocess.TimeoutExpired:process.kill();process.wait(timeout=5)
 
 class LoopbackTransportTests(unittest.TestCase):
     def test_numeric_loopback_listener_never_performs_hostname_resolution(self):
@@ -96,7 +142,8 @@ class LoopbackTransportTests(unittest.TestCase):
                     with client.open(request,timeout=3) as response:
                         self.assertEqual(response.status,200)
                         value=json.load(response)
-                    observed.assert_called_once_with(folder/'binding.json',123.25)
+                    self.assertEqual(observed.call_args.args,(folder/'binding.json',123.25))
+                    self.assertTrue(callable(observed.call_args.kwargs['observe']))
                 self.assertEqual(value,{'ready':True,'since':123.25,'nonce':'01234567-1234-4234-9234-123456789abc'})
                 self.assertNotIn(fixture['startupReadyToken'],json.dumps(value))
                 report=json.loads((folder/'01234567-1234-4234-9234-123456789abc.json').read_text())

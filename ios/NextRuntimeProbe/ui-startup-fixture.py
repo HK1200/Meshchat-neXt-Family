@@ -4,6 +4,7 @@ Read-only, loopback-only test helper. Never launches/stops an app, changes a
 profile, grants permission, returns session credentials, or targets a device.
 """
 import argparse
+import ctypes
 import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from socketserver import TCPServer
@@ -34,7 +35,26 @@ def read_json(path, maximum):
         return None
 
 
-def fresh_ready(binding, since, *, status=normal.fetch, process=subprocess.run):
+def native_process_path(pid):
+    """Read the actual macOS executable, independently of argv[0]. Host tests only."""
+    if sys.platform != 'darwin' or type(pid) is not int or not 0 < pid < 2**31:
+        return None
+    function = ctypes.CDLL('/usr/lib/libproc.dylib', use_errno=True).proc_pidpath
+    function.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32]
+    function.restype = ctypes.c_int
+    buffer = ctypes.create_string_buffer(4096)
+    length = function(pid, buffer, len(buffer))
+    if not 0 < length < len(buffer):
+        return None
+    return os.fsdecode(buffer.value)
+
+
+def fresh_ready(binding, since, *, status=normal.fetch, executable=native_process_path,
+                diagnostic=None):
+    def condition(stage, **facts):
+        if diagnostic is not None:
+            diagnostic.clear()
+            diagnostic.update(stage=stage, **facts)
     device = normal.owned(binding['inventory'], binding['simulator'])
     folder = Path(binding['container'])/'Library/Application Support'
     parts = [p.lower() for p in folder.parts]
@@ -42,22 +62,32 @@ def fresh_ready(binding, since, *, status=normal.fetch, process=subprocess.run):
         raise ValueError('Only the owned simulator data folder is allowed')
     info_file = folder/'next-runtime-info.json'
     render_file = folder/'next-interface-state.json'
+    condition('fresh-runtime-file', present=info_file.is_file())
     if not info_file.is_file() or info_file.stat().st_mtime < since:
         return False
     info = read_json(info_file, 4096)
     entries = read_json(render_file, 32768)
+    condition('bounded-runtime-session', valid_pid=isinstance(info, dict) and type(info.get('pid')) is int)
     if not isinstance(info, dict) or type(info.get('pid')) is not int or info['pid'] <= 0:
         return False
     origin, capability = normal.session(info, info['pid'])
-    # A stale PID/paint from the previous launch cannot qualify the new one.
-    running = process(['ps', '-p', str(info['pid']), '-o', 'command='], capture_output=True,
-                      text=True, timeout=5, check=False)
-    executable = running.stdout.strip().lower()
-    if running.returncode or '/coresimulator/devices/'+device+'/' not in executable or not re.search(r'/nextruntimeprobe\.app/nextruntimeprobe(?:\s|$)', executable):
+    # Kernel process identity cannot be shortened or replaced through argv[0].
+    # The executable must still be this exact app in this owned simulator.
+    path = executable(info['pid'])
+    normalized = path.lower() if isinstance(path, str) else ''
+    own_device = '/coresimulator/devices/'+device+'/' in normalized
+    own_bundle = normalized.endswith('/nextruntimeprobe.app/nextruntimeprobe')
+    condition('owned-live-executable', found=bool(normalized),
+              expected_simulator=own_device, expected_bundle=own_bundle)
+    if not own_device or not own_bundle:
         return False
+    condition('fresh-painted-page', render_records=len(entries) if isinstance(entries, list) else 0)
     if not isinstance(entries, list) or not normal.painted(entries, since):
         return False
-    return status(origin, capability)
+    condition('authenticated-backend')
+    ready = status(origin, capability)
+    condition('ready' if ready else 'authenticated-backend', authenticated_status_200=bool(ready))
+    return ready
 
 
 def wait_ready(binding_file, since, *, clock=time.time, sleep=time.sleep,
@@ -102,8 +132,15 @@ def make_server(folder):
                 value = json.loads(self.rfile.read(size))
                 if set(value) != {'since', 'nonce'} or not isinstance(value['nonce'], str) or not re.fullmatch(r'[A-Fa-f0-9-]{36}', value['nonce']):
                     raise ValueError('Invalid launch request')
-                ready = wait_ready(folder/'binding.json', value['since'])
-                report = dict(ready=ready, since=value['since'], nonce=value['nonce'], observed_at=time.time(), physical_device_touched=False, permissions_changed=False, profiles_changed=False)
+                diagnostic = {}
+                def observe(binding, since):
+                    try:
+                        return fresh_ready(binding, since, diagnostic=diagnostic)
+                    except (OSError, ValueError, subprocess.SubprocessError) as error:
+                        diagnostic['error_kind'] = type(error).__name__
+                        raise
+                ready = wait_ready(folder/'binding.json', value['since'], observe=observe)
+                report = dict(ready=ready, since=value['since'], nonce=value['nonce'], observed_at=time.time(), last_condition=diagnostic, physical_device_touched=False, permissions_changed=False, profiles_changed=False)
                 (folder/(value['nonce']+'.json')).write_text(json.dumps(report)+'\n')
                 body = json.dumps(dict(ready=ready, since=value['since'], nonce=value['nonce'])).encode()
                 self.send_response(200 if ready else 504)
