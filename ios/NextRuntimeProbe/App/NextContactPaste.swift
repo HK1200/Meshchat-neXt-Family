@@ -2,6 +2,24 @@
 import Foundation
 import UniformTypeIdentifiers
 
+// Item-provider cancellation can execute provider-owned handlers. Keep that
+// external cleanup off the UI actor and retain its owner until cleanup ends.
+// This immutable handoff is used by exactly one background task.
+private final class NextContactPasteCleanup: @unchecked Sendable {
+    let provider: NSItemProvider?
+    let progresses: [Progress]
+
+    init(provider: NSItemProvider?, progresses: [Progress]) {
+        self.provider = provider
+        self.progresses = progresses
+    }
+
+    func cancel() {
+        for progress in progresses { progress.cancel() }
+        withExtendedLifetime(provider) {}
+    }
+}
+
 /// Read only item providers delivered by Apple's explicit Paste button. No
 /// background pasteboard access or copied text is retained in diagnostics.
 @MainActor
@@ -145,11 +163,14 @@ enum NextContactPaste {
             let pending = continuation
             continuation = nil
             deadline?.cancel(); deadline = nil
-            progress?.cancel(); progress = nil
             fallback?.cancel(); fallback = nil
-            fallbackProgress?.cancel(); fallbackProgress = nil
-            provider = nil
+            let cleanup = NextContactPasteCleanup(provider: provider,
+                progresses: [progress, fallbackProgress].compactMap { $0 })
+            progress = nil; fallbackProgress = nil; provider = nil
+            // Deliver the bounded result before provider-owned cleanup. A slow
+            // cancellation handler must not freeze Paste, Cancel or rendering.
             pending?.resume(with: result)
+            Task.detached(priority: .utility) { cleanup.cancel() }
         }
     }
 }

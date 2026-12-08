@@ -37,6 +37,27 @@ physical-device behavior changes in this harness follow-up. All 15 actual UI
 journeys per display remain mandatory, and native qualification alone does not
 permit installation or Apple release.
 
+## Contact-paste cleanup isolation — December 8, 2026 (UTC)
+
+The compact iPhone passed all 431 native and fifteen actual UI cases from
+source `95369c5`. The large iPhone passed its 431 native cases and complete
+backup journey, then failed contact import after explicit Paste. Its original
+recording retains "Reading contact code…" and its original failure remains
+preserved. The retained sample did not catch a running app, so an exact native
+stack or confirmed cause for that failed UI trial is not claimed.
+
+Code review found provider-owned Progress cancellation executing on MainActor
+before the contact result was resumed. Apple's cancellation API invokes provider
+handlers, which may perform further work. Cleanup now keeps the provider and
+both progress objects alive in one immutable background handoff, releases the
+bounded result promptly and ignores late completions as before. It preserves
+the existing fifteen-second deadline, 16 KiB limit and explicit-Paste scope.
+Two native regressions check that cleanup runs off the UI thread and that a
+provider waiting for the result cannot hold that result or its UI. Existing
+checks still require actual cancellation, now allowing its asynchronous handoff.
+The new checks and full UI retest remain pending; neither 666.1 nor this repair
+has been installed, and the regular Family app is untouched.
+
 ## Explicit contact-paste fallback — December 8, 2026 (UTC)
 
 The Intel iPad run caught an actual default contact-paste timeout while reading

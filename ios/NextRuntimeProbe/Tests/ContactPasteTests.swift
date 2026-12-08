@@ -137,7 +137,7 @@ final class ContactPasteTests: XCTestCase {
         let result = try await reader.read(provider, timeout: .seconds(2))
         XCTAssertEqual(result, code)
         XCTAssertEqual(dataReads, 1); XCTAssertEqual(textReads, 1)
-        XCTAssertTrue(data.isCancelled); XCTAssertTrue(text.isCancelled)
+        await requireCancellation([data, text])
         XCTAssertNil(reader.provider); XCTAssertNil(reader.continuation)
     }
 
@@ -169,7 +169,7 @@ final class ContactPasteTests: XCTestCase {
         task.cancel()
         do { _ = try await task.value; XCTFail("Canceled fallback was accepted") }
         catch { XCTAssertTrue(error is CancellationError) }
-        XCTAssertTrue(data.isCancelled); XCTAssertTrue(text.isCancelled)
+        await requireCancellation([data, text])
         late?("lxmf://" + String(repeating: "2", count: 32), false)
         await Task.yield()
         do { _ = try await reader.read(provider, timeout: .seconds(2)); XCTFail("Late fallback replaced cancellation") }
@@ -191,4 +191,62 @@ final class ContactPasteTests: XCTestCase {
         XCTAssertEqual(result, code)
         XCTAssertNil(reader.provider)
     }
+
+    func testProviderCancellationDoesNotRunOnTheUIThread() async throws {
+        let code = "lxmf://" + String(repeating: "4", count: 32)
+        let provider = NSItemProvider(object: code as NSString)
+        let progress = Progress(totalUnitCount: 1)
+        let canceled = expectation(description: "Provider cleanup completed")
+        progress.cancellationHandler = {
+            XCTAssertFalse(Thread.isMainThread, "Provider-owned cleanup must not run on the UI thread")
+            canceled.fulfill()
+        }
+        let reader = NextContactPaste.Reader(dataLoad: { _, completion in
+            completion(Data(code.utf8), false)
+            return progress
+        })
+        let value = try await reader.read(provider, timeout: .seconds(2))
+        XCTAssertEqual(value, code)
+        let finished = await XCTWaiter.fulfillment(of: [canceled], timeout: 2)
+        XCTAssertEqual(finished, .completed)
+        XCTAssertTrue(progress.isCancelled)
+        XCTAssertNil(reader.provider); XCTAssertNil(reader.continuation)
+    }
+
+    func testSlowCancellationDoesNotHoldTheReadResult() async throws {
+        let code = "lxmf://" + String(repeating: "5", count: 32)
+        let provider = NSItemProvider(object: code as NSString)
+        let progress = Progress(totalUnitCount: 1)
+        let resultObserved = DispatchSemaphore(value: 0)
+        let canceled = expectation(description: "Slow provider cleanup completed")
+        progress.cancellationHandler = {
+            // The owner may need the UI result before its cancellation can
+            // finish. The original inline cancel holds that result for five
+            // seconds; a background cancel permits it to complete normally.
+            let observed = resultObserved.wait(timeout: .now() + 5)
+            XCTAssertEqual(observed, .success, "Cleanup held the contact result and UI")
+            canceled.fulfill()
+        }
+        defer { resultObserved.signal() }
+        let reader = NextContactPaste.Reader(dataLoad: { _, completion in
+            completion(Data(code.utf8), false)
+            return progress
+        })
+        let value = try await reader.read(provider, timeout: .seconds(2))
+        XCTAssertEqual(value, code)
+        resultObserved.signal()
+        let finished = await XCTWaiter.fulfillment(of: [canceled], timeout: 2)
+        XCTAssertEqual(finished, .completed)
+        XCTAssertTrue(progress.isCancelled)
+        XCTAssertNil(reader.provider); XCTAssertNil(reader.continuation)
+    }
+
+    private func requireCancellation(_ progresses: [Progress]) async {
+        let end = ContinuousClock.now + .seconds(2)
+        while progresses.contains(where: { !$0.isCancelled }) && ContinuousClock.now < end {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        for progress in progresses { XCTAssertTrue(progress.isCancelled) }
+    }
+
 }
