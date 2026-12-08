@@ -637,9 +637,10 @@ struct ProbeWebView: UIViewRepresentable {
         // React only to an explicit native route request. Comparing view.url
         // itself would overwrite ordinary in-page navigation on every redraw.
         if context.coordinator.requestedURL != url || context.coordinator.handledRetry != loadState.retryRequest {
+            let retry = context.coordinator.handledRetry != loadState.retryRequest
             context.coordinator.requestedURL = url
             context.coordinator.handledRetry = loadState.retryRequest
-            context.coordinator.load(url, in: view)
+            context.coordinator.load(url, in: view, allowFragmentNavigation: !retry)
         }
     }
 
@@ -733,7 +734,21 @@ struct ProbeWebView: UIViewRepresentable {
             renderWait?.cancel(); renderWait = nil
         }
 
-        func load(_ target: URL, in view: WKWebView) {
+        static func canChangeFragment(from current: URL?, to target: URL) -> Bool {
+            guard let current,
+                  var original = URLComponents(url: current, resolvingAgainstBaseURL: false),
+                  var destination = URLComponents(url: target, resolvingAgainstBaseURL: false),
+                  original.scheme == "http", destination.scheme == "http",
+                  original.host == "127.0.0.1", destination.host == "127.0.0.1",
+                  original.user == nil, original.password == nil,
+                  destination.user == nil, destination.password == nil else { return false }
+            original.fragment = nil; destination.fragment = nil
+            return original == destination
+        }
+
+        func load(_ target: URL, in view: WKWebView, allowFragmentNavigation: Bool = false) {
+            let sameDocument = allowFragmentNavigation && !loadState.loading && loadState.problem == nil
+                && Self.canChangeFragment(from: view.url, to: target)
             cancelLoadWatchdog()
             let expected = loadRequest
             view.accessibilityElementsHidden = true
@@ -741,15 +756,39 @@ struct ProbeWebView: UIViewRepresentable {
             Task { @MainActor [weak self, weak view] in
                 guard let self, let view, self.loadRequest == expected else { return }
                 let generation = self.loadState.begin()
+                // Validate the current native session even when staying in the
+                // same document. Never send its header to another origin.
                 guard let request = try? self.http.webRequest(for: target) else {
                     self.loadState.failed(generation); return
                 }
-                self.currentNavigation = view.load(request)
+                self.currentNavigation = nil
                 self.loadWatchdog = Task { @MainActor [weak self, weak view] in
                     do { try await Task.sleep(for: .seconds(45)) } catch { return }
                     guard let self, let view, !Task.isCancelled else { return }
                     self.recoverStalledStartup(generation, in: view)
                 }
+                guard sameDocument else {
+                    self.currentNavigation = view.load(request); return
+                }
+                // Chat links are Vue fragments. Reloading their document can
+                // lose drafts, and a same-document load need not emit didFinish.
+                // Pass the authorized URL as data, then check the actual page
+                // again so a renderer or location change cannot bypass reload.
+                view.callAsyncJavaScript("""
+                    const target = new URL(destination);
+                    if (location.origin !== target.origin || location.pathname !== target.pathname
+                        || location.search !== target.search) return false;
+                    if (location.hash !== target.hash) location.hash = target.hash;
+                    return true;
+                    """, arguments: ["destination": target.absoluteString], in: nil, in: .page) { [weak self, weak view] result in
+                        guard let self, let view, self.loadRequest == expected,
+                              self.loadState.generation == generation else { return }
+                        if (try? result.get()) as? Bool == true {
+                            self.waitForRendered(generation, in: view)
+                        } else {
+                            self.currentNavigation = view.load(request)
+                        }
+                    }
             }
         }
 
@@ -845,6 +884,22 @@ struct ProbeWebView: UIViewRepresentable {
             guard let navigation, navigation === currentNavigation else { return }
             let generation = loadState.generation
             NextWebViewDiagnostics.capture(.loaded, generation: generation, in: webView)
+            waitForRendered(generation, in: webView)
+            // Log only the local access result, never credentials or message data.
+            webView.callAsyncJavaScript("return (await fetch('/api/v1/status', {cache:'no-store'})).status",
+                                        arguments: [:], in: nil, in: .page) { result in
+                switch result {
+                case .success(let value):
+                    if let status = value as? Int, status != 200 {
+                        print("neXt local WebView access status: \(status)")
+                    }
+                case .failure:
+                    print("neXt local WebView access check unavailable")
+                }
+            }
+        }
+
+        private func waitForRendered(_ generation: Int, in webView: WKWebView) {
             renderWait?.cancel()
             renderWait = Task { @MainActor [weak self, weak webView] in
                 for _ in 0..<120 {
@@ -864,18 +919,6 @@ struct ProbeWebView: UIViewRepresentable {
                 }
                 guard let self, let webView else { return }
                 self.recoverStalledStartup(generation, in: webView)
-            }
-            // Log only the local access result, never credentials or message data.
-            webView.callAsyncJavaScript("return (await fetch('/api/v1/status', {cache:'no-store'})).status",
-                                        arguments: [:], in: nil, in: .page) { result in
-                switch result {
-                case .success(let value):
-                    if let status = value as? Int, status != 200 {
-                        print("neXt local WebView access status: \(status)")
-                    }
-                case .failure:
-                    print("neXt local WebView access check unavailable")
-                }
             }
         }
 

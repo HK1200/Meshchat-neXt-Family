@@ -1,5 +1,22 @@
 # neXt iOS completion status
 
+## Native chat-route regression — December 8, 2026 (UTC)
+
+The actual native WebKit view reproduced two failures on both iPhone and iPad
+in [run 48029620752](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48029620752):
+a fragment-only chat change remained interaction/accessibility suppressed past
+fifteen seconds, and opening an already visible chat reloaded its document and
+lost an unsent synthetic draft. Initial page readiness passed before each check.
+These are component regressions; they do not prove when an OS alert is displayed.
+
+The repair keeps authenticated same-document chat changes in the existing page,
+explicitly checks render readiness, and preserves the full reload for Retry,
+renderer recovery and changes to the origin, path or query. The native session
+is validated before either path. Both original regressions remain, with added
+origin/document-boundary and explicit-Retry checks. Xcode qualification is
+pending; this repair has not been installed over 654.1. The regular Family app
+and its settings remain untouched, and Apple enrollment remains on hold.
+
 ## Installed 654.1 follow-up — December 8, 2026 (UTC)
 
 The separate neXt iPad app is now **654.1 / 0.1.44**, qualified source

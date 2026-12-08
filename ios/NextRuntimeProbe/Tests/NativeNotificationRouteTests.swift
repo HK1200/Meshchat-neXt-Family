@@ -138,7 +138,7 @@ final class NativeNotificationRouteTests: XCTestCase {
             """)) as? Bool == true
     }
 
-    private func exerciseRoute(alreadyOpenInPage: Bool) async throws {
+    private func exerciseRoute(alreadyOpenInPage: Bool, retryAfterRoute: Bool = false) async throws {
         executionTimeAllowance = 240
         #if targetEnvironment(simulator)
         XCTAssertTrue(NextRuntimeProbe.NextNativeModelHost.active)
@@ -219,9 +219,18 @@ final class NativeNotificationRouteTests: XCTestCase {
         guard becameUsable else { return }
         XCTAssertEqual(view.url?.fragment, destination.fragment)
         XCTAssertTrue(model.errors.isEmpty)
-        if alreadyOpenInPage {
-            let savedDraft = try await javascript(view, "return document.querySelector('#draft').value;")
-            XCTAssertEqual(savedDraft as? String, draft, "Opening the already visible chat must preserve its draft")
+        let savedDraft = try await javascript(view, "return document.querySelector('#draft').value;")
+        XCTAssertEqual(savedDraft as? String, draft, "Changing a native chat route must preserve its draft")
+        if retryAfterRoute {
+            let previousGeneration = model.loadState.generation
+            model.loadState.retry()
+            let reloaded = try await waitFor(15) {
+                guard model.loadState.generation > previousGeneration else { return false }
+                return await self.usable(view, model: model)
+            }
+            XCTAssertTrue(reloaded, "An explicit Retry must still reload and release the interface")
+            let newDraft = try await javascript(view, "return document.querySelector('#draft').value;")
+            XCTAssertEqual(newDraft as? String, "Initial private draft", "Retry must recreate the document rather than silently becoming a fragment-only change")
         }
     }
 
@@ -230,5 +239,27 @@ final class NativeNotificationRouteTests: XCTestCase {
     }
     func testNativeRouteToAlreadyOpenChatPreservesInputAndDraft() async throws {
         try await exerciseRoute(alreadyOpenInPage: true)
+    }
+    func testExplicitNativeRetryStillReloadsTheDocument() async throws {
+        try await exerciseRoute(alreadyOpenInPage: true, retryAfterRoute: true)
+    }
+    func testFragmentRoutingCannotChangeTheOriginOrDocument() throws {
+        let base = try XCTUnwrap(URL(string: "http://127.0.0.1:39821/#/messages/first"))
+        let target = try XCTUnwrap(URL(string: "http://127.0.0.1:39821/#/messages/second"))
+        XCTAssertTrue(ProbeWebView.NavigationGuard.canChangeFragment(from: base, to: target))
+        XCTAssertTrue(ProbeWebView.NavigationGuard.canChangeFragment(from: target, to: target))
+        XCTAssertFalse(ProbeWebView.NavigationGuard.canChangeFragment(from: nil, to: target))
+        for value in ["http://127.0.0.1:39822/#/messages/second",
+                      "http://localhost:39821/#/messages/second",
+                      "https://127.0.0.1:39821/#/messages/second",
+                      "http://127.0.0.1:39821/other#/messages/second",
+                      "http://127.0.0.1:39821/?other=1#/messages/second",
+                      "http://test@127.0.0.1:39821/#/messages/second",
+                      "http://test:private@127.0.0.1:39821/#/messages/second",
+                      "https://example.invalid/#/messages/second"] {
+            let other = try XCTUnwrap(URL(string: value))
+            XCTAssertFalse(ProbeWebView.NavigationGuard.canChangeFragment(from: base, to: other))
+            XCTAssertFalse(ProbeWebView.NavigationGuard.canChangeFragment(from: other, to: target))
+        }
     }
 }

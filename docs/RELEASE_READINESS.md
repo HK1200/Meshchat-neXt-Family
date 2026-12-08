@@ -15,6 +15,16 @@ review; the iPhone/iPad builds remain development installs.
 | neXt iPhone/iPad development app | 654.1 / 0.1.44 installed separately | All 1,314 native/UI records, three archives, signatures, preserving upgrade and normal restart verified; physical alert qualification pending |
 | Family iPhone/iPad development app | 637.1 / 0.6.34 | Separate test app; approved incoming MeshCore save/notification ledger verified; remaining hardware matrix pending; regular Family 47.6 untouched |
 
+### Native chat navigation follow-up
+
+Both simulators reproduced blocked interaction after a native fragment route
+and draft loss when the same chat was reopened. The focused repair preserves
+the existing page for authenticated same-document links and retains a genuine
+reload for explicit Retry or recovery. Original failures and regression checks
+are retained. The repair is awaiting Xcode qualification and is not installed
+on the iPad; 654.1 remains the last installed candidate. It is not yet evidence
+of timely physical notification display or successful notification tapping.
+
 ### Android and desktop evidence
 
 The neXt candidate is immutable source
