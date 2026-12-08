@@ -12,6 +12,7 @@ import importlib.util
 import json
 import math
 import os
+import plistlib
 from pathlib import Path
 import re
 import secrets
@@ -64,9 +65,47 @@ def current_container(binding, *, lookup_timeout=5):
     checked(binding['container'])
     if not 0 < lookup_timeout <= 5:
         raise ValueError('Current-container lookup requires a bounded deadline')
+    # XCTest can replace the data container while CoreSimulator's control
+    # service is busy launching the test host. Read only its bounded local
+    # registration metadata first; repeated simctl requests must not compete
+    # with the launch that this observer is waiting for.
+    base = checked(binding['container']).parent
+    lookup_deadline = time.monotonic() + lookup_timeout
+    registered = []
+    try:
+        folders = list(base.iterdir())
+        if len(folders) <= 512:
+            for folder in folders:
+                if time.monotonic() >= lookup_deadline:
+                    break
+                if folder.is_symlink() or not folder.is_dir():
+                    continue
+                metadata = folder/'.com.apple.mobile_container_manager.metadata.plist'
+                if metadata.is_symlink() or not metadata.is_file():
+                    continue
+                with metadata.open('rb') as stream:
+                    raw = stream.read(65_537)
+                if not 0 < len(raw) <= 65_536:
+                    continue
+                try:
+                    value = plistlib.loads(raw)
+                except (ValueError, plistlib.InvalidFileException):
+                    continue
+                if isinstance(value, dict) and value.get('MCMMetadataIdentifier') == normal.BUNDLE:
+                    registered.append(checked(folder))
+    except OSError:
+        pass
+    if len(registered) == 1 and time.monotonic() < lookup_deadline:
+        return registered[0]
+    # Missing or ambiguous registration still needs the authoritative bounded
+    # lookup. It never qualifies readiness by itself: the fresh runtime file,
+    # actual kernel executable, painted page and authenticated backend follow.
+    remaining = lookup_deadline - time.monotonic()
+    if remaining <= 0:
+        raise TimeoutError('Owned simulator registration lookup exceeded its deadline')
     value = subprocess.check_output(
         ['xcrun', 'simctl', 'get_app_container', device, normal.BUNDLE, 'data'],
-        text=True, timeout=lookup_timeout).strip()
+        text=True, timeout=remaining).strip()
     return checked(value)
 
 

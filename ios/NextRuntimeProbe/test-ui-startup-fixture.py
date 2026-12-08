@@ -1,6 +1,7 @@
 """Regression checks for read-only simulator startup observation."""
 import importlib.util
 import json
+import plistlib
 from pathlib import Path
 import tempfile
 import unittest
@@ -61,10 +62,59 @@ class StartupFixtureTests(unittest.TestCase):
         self.assertFalse(Path(old).exists())
         self.assertEqual(self.calls, [123])
 
+    def test_registered_owned_container_does_not_call_a_stalled_simulator_service(self):
+        metadata=self.container/'.com.apple.mobile_container_manager.metadata.plist'
+        metadata.write_bytes(plistlib.dumps({'MCMMetadataIdentifier':m.normal.BUNDLE}))
+        before={p:p.read_bytes() for p in self.container.rglob('*') if p.is_file()}
+        with patch.object(m.subprocess,'check_output',side_effect=subprocess.TimeoutExpired('simctl',5)) as lookup:
+            self.assertTrue(self.observe())
+        lookup.assert_not_called()
+        self.assertEqual(before,{p:p.read_bytes() for p in self.container.rglob('*') if p.is_file()})
+
+    def test_replacement_registration_still_requires_every_fresh_launch_check(self):
+        metadata=self.container/'.com.apple.mobile_container_manager.metadata.plist'
+        metadata.write_bytes(plistlib.dumps({'MCMMetadataIdentifier':m.normal.BUNDLE}))
+        current=self.container.with_name('replacement');self.container.rename(current)
+        diagnostic={}
+        with patch.object(m.subprocess,'check_output',side_effect=subprocess.TimeoutExpired('simctl',5)) as lookup:
+            self.assertTrue(self.observe(diagnostic))
+            self.assertTrue(diagnostic['data_container_changed_from_preflight'])
+            info=current/'Library/Application Support/next-runtime-info.json'
+            os.utime(info,(9,9))
+            self.assertFalse(self.observe())
+        lookup.assert_not_called()
+        self.assertEqual(self.calls,[123])
+
+    def test_wrong_malformed_oversized_or_linked_registration_cannot_qualify(self):
+        metadata=self.container/'.com.apple.mobile_container_manager.metadata.plist'
+        foreign=self.root/'foreign-registration.plist'
+        foreign.write_bytes(plistlib.dumps({'MCMMetadataIdentifier':m.normal.BUNDLE}))
+        values=[plistlib.dumps({'MCMMetadataIdentifier':'com.example.other'}),b'not a plist',b'x'*65537]
+        for value in values:
+            metadata.write_bytes(value)
+            with self.subTest(size=len(value)),patch.object(m.subprocess,'check_output',side_effect=subprocess.TimeoutExpired('simctl',5)):
+                with self.assertRaises(subprocess.TimeoutExpired):self.observe()
+        metadata.unlink();metadata.symlink_to(foreign)
+        with patch.object(m.subprocess,'check_output',side_effect=subprocess.TimeoutExpired('simctl',5)):
+            with self.assertRaises(subprocess.TimeoutExpired):self.observe()
+        self.assertEqual(self.calls,[])
+        self.assertEqual(plistlib.loads(foreign.read_bytes())['MCMMetadataIdentifier'],m.normal.BUNDLE)
+
+    def test_registration_and_service_lookup_share_one_bounded_deadline(self):
+        now=[10.0]
+        def clock():
+            result=now[0];now[0]+=5;return result
+        with patch.object(m.time,'monotonic',side_effect=clock):
+            with self.assertRaises(TimeoutError):self.observe()
+        self.lookup.assert_not_called();self.assertEqual(self.calls,[])
+
     def test_lookup_is_read_only_bounded_and_targets_only_the_owned_bundle(self):
         self.assertTrue(self.observe())
-        self.lookup.assert_called_once_with(['xcrun','simctl','get_app_container',
-            DEVICE,m.normal.BUNDLE,'data'],text=True,timeout=5)
+        self.lookup.assert_called_once()
+        args,kwargs=self.lookup.call_args
+        self.assertEqual(args,(['xcrun','simctl','get_app_container',DEVICE,m.normal.BUNDLE,'data'],))
+        self.assertEqual(set(kwargs),{'text','timeout'});self.assertTrue(kwargs['text'])
+        self.assertGreater(kwargs['timeout'],0);self.assertLessEqual(kwargs['timeout'],5)
 
     def test_new_container_cannot_escape_the_owned_simulator_or_application_folder(self):
         for folder in [str(self.root/'owner'), str(self.container.parent),
