@@ -36,6 +36,20 @@ jobs:
         if: matrix.python == '3.14'
         run: python ios/NextRuntimeProbe/verify-bootstrap.py
 
+  macos-startup-observer:
+    name: iOS simulator observer / macOS
+    runs-on: macos-15
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.11"
+      - name: Verify the real kernel process identity and private observer
+        run: python ios/NextRuntimeProbe/test-ui-startup-fixture.py
+
   backend:
     name: Android backend tests
     runs-on: ubuntu-latest

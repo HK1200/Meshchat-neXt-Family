@@ -16,6 +16,13 @@ spec=importlib.util.spec_from_file_location('startup_fixture',HERE/'ui-startup-f
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 DEVICE='01234567-1234-4234-9234-123456789abc'
 
+
+def make_executable_fixture(path):
+    # A disposable owned copy needs the bytes and executable mode, not SIP flags.
+    shutil.copyfile('/bin/sleep',path)
+    path.chmod(0o700)
+
+
 class StartupFixtureTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory(dir=HERE)
@@ -90,11 +97,18 @@ class StartupFixtureTests(unittest.TestCase):
             executable=self.executable,diagnostic=diagnostic))
         self.assertEqual(diagnostic,dict(stage='ready',authenticated_status_200=True))
 
+    def test_executable_fixture_copies_bytes_without_protected_system_flags(self):
+        target=self.root/'ordinary-user-fixture'
+        with patch('shutil.copystat',side_effect=PermissionError('Synthetic protected host flags')):
+            make_executable_fixture(target)
+        self.assertEqual(target.read_bytes(),Path('/bin/sleep').read_bytes())
+        self.assertEqual(target.stat().st_mode & 0o777,0o700)
+
     @unittest.skipUnless(sys.platform=='darwin','Actual macOS kernel-process API requires the Mac runner')
     def test_actual_mac_kernel_identity_survives_a_short_argv_zero(self):
         executable=self.root/'CoreSimulator/Devices'/DEVICE/'data/Containers/Bundle/Application/test/NextRuntimeProbe.app/NextRuntimeProbe'
         executable.parent.mkdir(parents=True)
-        shutil.copy2('/bin/sleep',executable)
+        make_executable_fixture(executable)
         process=subprocess.Popen(['neXt-test-short-argv','20'],executable=str(executable),
             stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         try:
