@@ -1,4 +1,5 @@
 import SwiftUI
+import Foundation
 
 struct FamilyOwnContactQR: View {
     @ObservedObject var family: FamilyModel
@@ -38,26 +39,55 @@ struct FamilyOwnContactQR: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding()
-                .task { await loadCode() }
+
             }
         }
         .navigationTitle("My contact QR")
+        // Keep loading attached to the screen, not to the conditional loading/
+        // image content. Ordinary model refreshes must not restart that work.
+        .task(id: family.unlocked) {
+            if family.unlocked { await loadCode() }
+            else { code = nil; payload = nil; error = nil }
+        }
+    }
+
+    private func trace(_ phase: String) {
+        #if DEBUG
+        // Synthetic-test diagnostics contain no payload, name, address or key.
+        if ProcessInfo.processInfo.arguments.contains("--isolated-family-test") {
+            NSLog("Family own-contact QR phase: %@", phase)
+        }
+        #endif
     }
 
     @MainActor private func loadCode() async {
         error = nil; code = nil; payload = nil
         do {
-            guard let text = try await family.ownContactCard() else { return }
+            trace("requesting card")
+            guard let text = try await family.ownContactCard() else {
+                trace("card unavailable")
+                if !Task.isCancelled, family.unlocked {
+                    error = "Contact details are not ready. Try again."
+                }
+                return
+            }
+            trace("rendering code")
             let png = await FamilyContactQRRenderer.shared.image(for: text)
-            guard !Task.isCancelled, family.unlocked else { return }
+            guard !Task.isCancelled, family.unlocked else {
+                trace("cancelled before display")
+                return
+            }
             guard let png, let image = UIImage(data: png) else {
+                trace("render failed")
                 error = "Could not generate the contact QR."
                 return
             }
             code = image
             payload = text
+            trace("ready")
         } catch {
-            self.error = error.localizedDescription
+            trace("request failed")
+            if !Task.isCancelled, family.unlocked { self.error = error.localizedDescription }
         }
     }
 }

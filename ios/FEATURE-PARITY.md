@@ -1,5 +1,21 @@
 # Family iOS / Android parity audit
 
+## Current own-contact QR follow-up — December 8, 2026 (UTC)
+
+The 0.6.35 source `2d1cc76` iPhone run passed all 98 native cases and the
+non-messaging UI journeys, but its messaging journey remained at “Preparing
+contact QR” before it could verify the displayed image. The original failed job
+and results are retained; this is not a complete simulator pass. Guardian access
+was still unlocked, and the backend session lasts fifteen minutes, so a session
+expiry is not established as the cause.
+
+The follow-up ties loading to the QR screen's unlock state rather than its
+conditional loading/image content, reports missing card data with a retry action,
+and adds content-free stage diagnostics only to isolated debug tests. The same
+real displayed-image decode and messaging assertions remain required. Xcode must
+verify the repair; no iPad app has been replaced and Apple enrollment is on hold.
+
+
 The current version-specific release gates are tracked in [Public-launch readiness](../docs/RELEASE_READINESS.md). The dated results below retain their original scope and do not qualify a replacement build automatically.
 
 ## Separate 637.1 hardware follow-up — December 8, 2026 (UTC)
