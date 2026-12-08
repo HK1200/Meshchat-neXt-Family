@@ -559,8 +559,9 @@ private struct ProbeScreen: View {
 
 }
 
+// Hosted simulator tests exercise this same native view and coordinator.
 @MainActor
-private struct ProbeWebView: UIViewRepresentable {
+struct ProbeWebView: UIViewRepresentable {
     let url: URL
     let appActive: Bool
     let modalPresented: Bool
@@ -569,8 +570,12 @@ private struct ProbeWebView: UIViewRepresentable {
     let onExportError: (String) -> Void
     let onPreferencesError: (String) -> Void
     let onExternalLink: (URL) -> Void
+    // Tests use their own temporary preferences. Normal app callers keep the
+    // existing Application Support folder and never accept a page-supplied path.
+    var preferencesFolder: URL? = nil
+    var http: NextHTTP = .shared
 
-    func makeCoordinator() -> NavigationGuard { NavigationGuard(url: url, loadState: loadState, onExport: onExport, onError: onExportError, onPreferencesError: onPreferencesError, onExternalLink: onExternalLink) }
+    func makeCoordinator() -> NavigationGuard { NavigationGuard(url: url, loadState: loadState, onExport: onExport, onError: onExportError, onPreferencesError: onPreferencesError, onExternalLink: onExternalLink, preferencesFolder: preferencesFolder, http: http) }
 
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
@@ -656,6 +661,7 @@ private struct ProbeWebView: UIViewRepresentable {
         private var modalPresented = false
         private var appliedPageSuppression: Bool?
         let loadState: NextWebLoadState
+        private let http: NextHTTP
         var handledRetry = 0
         private var loadWatchdog: Task<Void, Never>?
         private var currentNavigation: WKNavigation?
@@ -735,7 +741,7 @@ private struct ProbeWebView: UIViewRepresentable {
             Task { @MainActor [weak self, weak view] in
                 guard let self, let view, self.loadRequest == expected else { return }
                 let generation = self.loadState.begin()
-                guard let request = try? NextHTTP.shared.webRequest(for: target) else {
+                guard let request = try? self.http.webRequest(for: target) else {
                     self.loadState.failed(generation); return
                 }
                 self.currentNavigation = view.load(request)
@@ -798,12 +804,13 @@ private struct ProbeWebView: UIViewRepresentable {
             view.callAsyncJavaScript(NextModalPage.script, arguments: ["active": suppressed],
                                      in: nil, in: .defaultClient) { _ in }
         }
-        init(url: URL, loadState: NextWebLoadState, onExport: @escaping (URL) -> Void, onError: @escaping (String) -> Void, onPreferencesError: @escaping (String) -> Void, onExternalLink: @escaping (URL) -> Void) {
+        init(url: URL, loadState: NextWebLoadState, onExport: @escaping (URL) -> Void, onError: @escaping (String) -> Void, onPreferencesError: @escaping (String) -> Void, onExternalLink: @escaping (URL) -> Void, preferencesFolder: URL? = nil, http: NextHTTP = .shared) {
             self.url = url
             self.loadState = loadState
+            self.http = http
             self.onExternalLink = onExternalLink
             requestedURL = url
-            preferences = NextWebPreferencesBridge(base: url, folder: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]) {
+            preferences = NextWebPreferencesBridge(base: url, folder: preferencesFolder ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]) {
                 onPreferencesError("Your interface settings could not be saved. Please try again before closing neXt.")
             }
             downloads = NextAttachmentDownloads(base: url, onComplete: onExport, onError: onError)

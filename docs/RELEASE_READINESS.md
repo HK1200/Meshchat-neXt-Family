@@ -12,7 +12,7 @@ review; the iPhone/iPad builds remain development installs.
 | --- | --- | --- |
 | neXt Android, Windows, macOS and Linux | 0.1.44; Android code 49 | Published; all public updater selections verified |
 | Family Android | 0.6.34; code 48 | Published; regular and legacy feeds verified |
-| neXt iPhone/iPad development app | 654.1 / 0.1.44 signed; 639.1 installed | All 1,314 candidate native/UI records and three archives verified; preserving upgrade and physical alert qualification pending |
+| neXt iPhone/iPad development app | 654.1 / 0.1.44 installed separately | All 1,314 native/UI records, three archives, signatures, preserving upgrade and normal restart verified; physical alert qualification pending |
 | Family iPhone/iPad development app | 637.1 / 0.6.34 | Separate test app; approved incoming MeshCore save/notification ledger verified; remaining hardware matrix pending; regular Family 47.6 untouched |
 
 ### Android and desktop evidence
@@ -85,9 +85,17 @@ bound to attempt 1. No failed attempt has been relabeled as passing.
 Normal, inspection and unsigned App Store archives passed separate integrity
 checks. The same-key personal preview is signed and all **92 executables and
 5,669 ordinary sealed resources** verified; its temporary key file is removed.
-It is not installed yet. The existing 639.1 device baseline and actual failures
-below retain their scope. Neither simulator success nor signing qualifies
-physical locked-screen alert timing or a public Apple release.
+The same-key **639.1 → 654.1** upgrade is now installed separately. All **6,878
+saved files** were byte-identical before first launch. The visible WebKit
+conversation/composer and a fresh normal restart passed. All thirteen original
+Reticulum messages, two contacts, identity, native/web preferences and map
+remained intact; only the expected automatic-announce timestamp advanced. Both
+Family apps' checked state, identities and preferences remained byte-identical.
+The initial unavailable-local-API attempt stopped before installation and remains
+retained; a normal foreground activation recovered that same process before
+the successful retry. Physical locked-screen alert timing and a responsive
+notification tap still require their own new device trial. The 639.1 failures
+below retain their scope; this is not a public Apple release qualification.
 
 The separately installed neXt app is **639.1 / 0.1.44**, source
 `5f3c2d15d8360fa0917e11cda776719c194d5753`. Its **420 native and fifteen UI
@@ -135,7 +143,7 @@ request replay. Both phone displays passed all 438 cases. The iPad's native
 failed the overall qualification. Test-only follow-up
 `327e76adc4f1276f81701c017b1622fdc3b43430` preserves every assertion and gives that
 journey the bounded ten-minute harness allowance. The later complete 654.1
-qualification is recorded above; no candidate after 639.1 has been installed.
+qualification and preserving installation are recorded above.
 See the [current audit](../ios/NEXT_FEATURE_PARITY.md) for the retained failed
 intermediate runs and their scope.
 

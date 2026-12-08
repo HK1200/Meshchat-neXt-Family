@@ -1,5 +1,33 @@
 # neXt iOS completion status
 
+## Installed 654.1 follow-up — December 8, 2026 (UTC)
+
+The separate neXt iPad app is now **654.1 / 0.1.44**, qualified source
+`7b31256aeaece5affaef2b88bb1b61e042bc243c`. The existing-key upgrade from
+639.1 preserved all **6,878 saved files** byte-identically before first launch,
+including Documents and retained recovery data. Both Family apps remained
+closed and their checked state, identities and preferences matched exactly.
+
+The first attempt stopped before any installation because the backgrounded
+639.1 app's local API was unavailable. Bringing that same process forward with
+no termination restored it; no call or location session was active. The failed
+attempt is retained separately. The preserving retry completed normally.
+
+Actual WebKit inspection verified a visible conversation and composer with
+48 controls and no inert or accessibility-hidden root. A second, ordinary
+launch with inspection disabled produced fresh complete render records and a
+healthy authenticated backend. All **13 original Reticulum messages, two
+contacts, identity, native/web preferences and map** remained intact afterward.
+Only the expected automatic-announce timestamp advanced. Regular Family **47.6**
+and Family Mailbox Test **637.1** retained byte-identical checked data; neither
+was launched or updated. The owner had closed the separate Family test app.
+
+The complete 1,314-record simulator qualification and archive/signature evidence
+below still bind to source 7b31256. The private render capture is not a store
+screenshot or whole-device display proof. Timely physical locked-screen alert
+submission and responsive notification opening remain the next device gate.
+Apple enrollment remains on hold.
+
 ## Current separate iPad build — December 7, 2026 (UTC)
 
 The separate neXt preview is now **639.1 / 0.1.44**, source
@@ -85,8 +113,8 @@ launching its first interface journey; that is not a UI pass. The follow-up
 replaces the nested switch with one explicit Show/Hide button and
 retains the full password, Files export/import and cold-restore assertions.
 That change is included in the subsequently qualified 654.1 candidate described
-below. No replacement has yet been installed over **639.1**. The inert-root
-observation remains a separate unresolved device check.
+below. The preserving 654.1 installation and normal start are recorded above;
+the earlier inert-root notification-opening observation remains unresolved.
 
 Build **639.1** also completed a private real-GPS location trial. One signed
 Reticulum update arrived while awake and **two fresh updates arrived after the
@@ -153,8 +181,9 @@ All three unsigned archive integrity checks passed, including 91 framework seals
 The separate 654.1 preview was signed with the existing key and profile, and all
 **92 signed executables and 5,669 ordinary sealed resources** verified. The
 working signing-key file was removed. No Apple password was accessed or account
-enrolled. The qualified update has not yet been installed; a preserving upgrade
-and timely physical alert submission/responsive opening remain separate gates.
+enrolled. Its preserving installation and normal start are now recorded above;
+timely physical alert submission and responsive notification opening still
+require the new device trial.
 
 ## Notification-opening repair — December 7, 2026 (UTC)
 
