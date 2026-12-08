@@ -21,9 +21,15 @@ Both simulators reproduced blocked interaction after a native fragment route
 and draft loss when the same chat was reopened. The focused repair preserves
 the existing page for authenticated same-document links and retains a genuine
 reload for explicit Retry or recovery. Original failures and regression checks
-are retained. The repair is awaiting Xcode qualification and is not installed
-on the iPad; 654.1 remains the last installed candidate. It is not yet evidence
-of timely physical notification display or successful notification tapping.
+are retained. The repair passed all 427 actual native cases on each simulator;
+full interface qualification remains required. The initial full run stopped in
+normal-launch/cleanup commands before UI journeys, and one large-iPhone job was
+not allocated an ARM runner. Original failures and GitHub capacity annotations
+are retained. The bounded controller repair keeps the original 180-second
+startup requirement and mandatory successful cleanup; all 15 UI journeys per
+display remain required. Three 658.1 archives passed binary/runtime checks, but
+are not installed. 654.1 remains the last installed candidate. This is not yet
+evidence of timely physical notification display or successful notification tapping.
 
 ### Android and desktop evidence
 

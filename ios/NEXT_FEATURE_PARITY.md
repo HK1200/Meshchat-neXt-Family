@@ -8,14 +8,34 @@ a fragment-only chat change remained interaction/accessibility suppressed past
 fifteen seconds, and opening an already visible chat reloaded its document and
 lost an unsent synthetic draft. Initial page readiness passed before each check.
 These are component regressions; they do not prove when an OS alert is displayed.
+The repair passed all **427 actual native cases on each simulator** in
+[run 48034277499](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48034277499),
+including both original failures, draft preservation, origin/document isolation
+and an explicit Retry that still reloads.
 
 The repair keeps authenticated same-document chat changes in the existing page,
 explicitly checks render readiness, and preserves the full reload for Retry,
 renderer recovery and changes to the origin, path or query. The native session
 is validated before either path. Both original regressions remain, with added
-origin/document-boundary and explicit-Retry checks. Xcode qualification is
+origin/document-boundary and explicit-Retry checks. Full UI qualification is
 pending; this repair has not been installed over 654.1. The regular Family app
 and its settings remain untouched, and Apple enrollment remains on hold.
+
+The subsequent full run passed all 427 native cases on both devices and built
+three independently verified 658.1 packages. It stopped before the UI journeys:
+the compact iPhone's normal launch command timed out after 45 seconds; the iPad
+painted its page and returned authenticated backend status 200, then its normal
+stop command timed out after 30 seconds. Both original failures are retained.
+A separate large-iPhone job was never assigned an ARM runner; GitHub explicitly
+reported capacity constraints. That cancellation is not a passing test.
+
+The harness follow-up allows up to 90 seconds for launch within the unchanged
+180-second startup budget and independently bounds required successful cleanup
+at 90 seconds. Four regressions fail on the old helper and pass on the repair;
+all 34 focused host checks passed. No application code, permission, profile or
+physical-device behavior changes in this harness follow-up. All 15 actual UI
+journeys per display remain mandatory, and native qualification alone does not
+permit installation or Apple release.
 
 ## Installed 654.1 follow-up — December 8, 2026 (UTC)
 

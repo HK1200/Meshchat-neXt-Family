@@ -16,6 +16,8 @@ import uuid
 
 BUNDLE = 'org.meshchat.next.ios.runtimeprobe'
 MAX_SECONDS = 180
+LAUNCH_COMMAND_SECONDS = 90
+CLEANUP_COMMAND_SECONDS = 90
 
 
 def owned(inventory, identifier):
@@ -92,8 +94,15 @@ def prepare(identifier, report, *, timeout=MAX_SECONDS, run=subprocess.run,
                    for i in range(len(parts)-2)):
             raise ValueError('Only the owned simulator container may be read')
         attempted = True
+        remaining = deadline - clock()
+        if remaining <= 0:
+            raise TimeoutError('No startup time remains for the owned simulator launch')
+        # CoreSimulator can acknowledge a cold launch slowly after OS boot.
+        # Its command still shares the original 180-second startup deadline.
+        launch_timeout = min(LAUNCH_COMMAND_SECONDS, remaining)
+        value['normal_launch_command_deadline_seconds'] = launch_timeout
         launched = run(['xcrun', 'simctl', 'launch', identifier, BUNDLE],
-                       capture_output=True, text=True, timeout=45, check=True)
+                       capture_output=True, text=True, timeout=launch_timeout, check=True)
         match = re.fullmatch(re.escape(BUNDLE) + r': ([1-9][0-9]*)', launched.stdout.strip())
         if not match:
             raise RuntimeError('simctl did not identify the normally launched app')
@@ -124,8 +133,12 @@ def prepare(identifier, report, *, timeout=MAX_SECONDS, run=subprocess.run,
     finally:
         if attempted:
             try:
+                # Stopping is independently bounded and still mandatory: a
+                # timeout or nonzero result cannot qualify subsequent UI tests.
+                value['normal_stop_command_deadline_seconds'] = CLEANUP_COMMAND_SECONDS
                 stopped = run(['xcrun', 'simctl', 'terminate', identifier, BUNDLE],
-                              capture_output=True, text=True, timeout=30, check=False)
+                              capture_output=True, text=True,
+                              timeout=CLEANUP_COMMAND_SECONDS, check=False)
                 value['normal_app_terminated_before_XCTest'] = stopped.returncode == 0
                 if stopped.returncode:
                     value.update(ok=False, cleanup_failed=True)

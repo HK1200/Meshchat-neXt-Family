@@ -158,3 +158,62 @@ def test_actual_http_redirect_never_forwards_the_private_capability():
             MODULE['fetch'](f'http://127.0.0.1:{source.server_port}', 'private-test-capability')
         assert error.value.code == 302
         assert seen == []
+
+
+def slow_control(fixture, *, launch=0, stop=0):
+    def run(command, **kwargs):
+        delay = launch if command[2] == 'launch' else stop if command[2] == 'terminate' else 0
+        budget = kwargs.get('timeout', 0)
+        if delay > budget:
+            fixture.elapsed += budget
+            fixture.calls.append(command)
+            raise subprocess.TimeoutExpired(command, budget)
+        fixture.elapsed += delay
+        return fixture.run(command, **kwargs)
+    return run
+
+
+def prepare_slow(fixture, report, *, launch=0, stop=0, timeout=180):
+    return MODULE['prepare'](IDENTIFIER, report, timeout=timeout,
+        run=slow_control(fixture, launch=launch, stop=stop),
+        request_status=fixture.request, clock=lambda: fixture.elapsed,
+        epoch=lambda: 1000, sleep=fixture.sleep)
+
+
+def test_cold_launch_can_return_its_pid_inside_the_original_startup_budget(tmp_path):
+    fixture = PrivateSimulator(tmp_path)
+    result = prepare_slow(fixture, tmp_path/'proof.json', launch=50)
+    assert result['ok'] and result['authenticated_backend_status_200']
+    assert result['normal_app_terminated_before_XCTest']
+    assert result['all_XCTest_UI_journeys_still_required']
+    assert [c[2] for c in fixture.calls].count('launch') == 1
+    assert MODULE['MAX_SECONDS'] == 180
+
+
+def test_slow_stop_must_finish_before_any_ui_qualification(tmp_path):
+    fixture = PrivateSimulator(tmp_path)
+    result = prepare_slow(fixture, tmp_path/'proof.json', stop=35)
+    assert result['ok'] and result['normal_app_terminated_before_XCTest']
+    assert result['all_XCTest_UI_journeys_still_required']
+    assert not result['interactive_UI_qualification']
+
+
+def test_launch_command_cannot_exceed_the_remaining_startup_deadline(tmp_path):
+    fixture = PrivateSimulator(tmp_path); report = tmp_path/'proof.json'
+    with pytest.raises(subprocess.TimeoutExpired):
+        prepare_slow(fixture, report, launch=50, timeout=20)
+    result = json.loads(report.read_text())
+    assert not result['ok'] and result['error_kind'] == 'TimeoutExpired'
+    assert result['normal_app_terminated_before_XCTest']
+    assert fixture.elapsed == 20 and fixture.requests == []
+
+
+def test_expired_stop_deadline_still_blocks_ui_qualification(tmp_path):
+    fixture = PrivateSimulator(tmp_path); report = tmp_path/'proof.json'
+    with pytest.raises(RuntimeError, match='could not be stopped safely'):
+        prepare_slow(fixture, report, stop=100)
+    result = json.loads(report.read_text())
+    assert not result['ok'] and result['cleanup_failed']
+    assert result['cleanup_error_kind'] == 'TimeoutExpired'
+    assert not result.get('normal_app_terminated_before_XCTest', False)
+    assert fixture.elapsed == 90
