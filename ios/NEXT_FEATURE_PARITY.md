@@ -1,5 +1,21 @@
 # neXt iOS completion status
 
+## Latest candidate — December 8, 2026 (UTC)
+
+The installed separate neXt preview remains **654.1 / 0.1.44**. Personal signing
+was renewed with the same certificate and all checked saved files unchanged;
+both Family installs remain intact. The **699.1** unsigned normal, inspection
+and App Store archives passed their five integrity stages. A newer native
+Paste and Files-folder change in `7168646` requires fresh archives and complete
+testing before any replacement install.
+
+The new qualification requires **445 native and 16 interface cases per display**
+on compact iPhone, large iPhone and iPad: **1,383 actual passing records**.
+All previous cases remain. An incomplete or failed run does not qualify an
+install. See [Public-launch readiness](../docs/RELEASE_READINESS.md) for current
+release and physical-device gates. Apple enrollment remains on hold. Dated
+entries below retain the earlier investigation and their original build scope.
+
 ## Current simulator setup repair — December 8, 2026 (UTC)
 
 Source `937313e` passed its iPad native phase, then stopped before interface

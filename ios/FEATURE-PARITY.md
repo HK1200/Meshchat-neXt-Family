@@ -1,5 +1,19 @@
 # Family iOS / Android parity audit
 
+## Latest verified state — December 8, 2026 (UTC)
+
+Family Android **0.6.35 / code 49** is published, its regular updater download
+is verified, and the same Play bundle is available to internal testers and
+published to closed testers. The old preview transfer feed is unchanged.
+The current Family iOS runtime passed **208 actual cases** across the two live
+and two preview suites. Both **693.1 / 0.6.35** unsigned archives passed their
+runtime, privacy, framework-seal and tamper checks. The successful iPad retry
+and earlier jobs have explicit source-equivalence evidence; original failures
+remain retained. Regular Family **47.6** and Mailbox Test **637.1** are unchanged.
+Apple enrollment remains on hold. See [Public-launch readiness](../docs/RELEASE_READINESS.md)
+for the current release gates and remaining physical verification. Dated
+entries below preserve the earlier investigation and their original scope.
+
 ## Current own-contact QR follow-up — December 8, 2026 (UTC)
 
 The 0.6.35 source `2d1cc76` iPhone run passed all 98 native cases and the

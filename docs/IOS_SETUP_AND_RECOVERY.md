@@ -109,7 +109,7 @@ subsequently passed native password-boundary and full-profile encryption checks
 on the same iPad after an upgrade that preserved all 9,991 saved files. Other sharing
 destinations and physical import/restore still need verification. Recovery tests
 use disposable profiles; see the
-[current verification record](RELEASE_READINESS.md#iphone-and-ipad-evidence).
+[current verification record](RELEASE_READINESS.md#current-iphoneipad-qualification).
 Do not restore over your regular setup just to try the feature.
 
 ## First setup and approved contacts
