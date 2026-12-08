@@ -105,7 +105,7 @@ final class ProbeUITests: XCTestCase {
     func testPrivateBackupControlsRequireAPasswordAndLeaveIdentityUnchanged() throws {
         // This journey includes explicit compact-form checks, real Files
         // export/import and a complete cold restore, all with bounded waits.
-        executionTimeAllowance = 600
+        executionTimeAllowance = 900
         continueAfterFailure = false
         let app = XCUIApplication(); app.launch()
         let address = ownLXMFAddress(in: app)

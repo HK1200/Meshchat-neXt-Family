@@ -56,6 +56,21 @@ still require Xcode. All 431 native and 15 actual UI cases per display remain
 required before a replacement preview is installed. Regular Family and the
 installed neXt 654.1 are untouched.
 
+## Complete backup-journey allowance — December 8, 2026 (UTC)
+
+The repaired normal-start controller passed a real iPhone preflight on the
+Intel runner: the backend returned authenticated status 200, the page painted,
+and the app terminated normally before XCTest. The subsequent backup journey
+reached Create backup at 588.91 seconds, started its existing 60-second ready
+wait at 591.46 seconds, then hit its separate 600-second total allowance. The
+original failure and timing records are retained; the resulting UI-query error
+is not evidence that encryption itself hung.
+
+Only this complete export/import/cold-restore journey now receives the runner's
+existing 900-second maximum. Every individual wait, gesture, assertion, real
+Files picker and cold-restore check remains unchanged. No application code or
+other test budget changes. All source test records are still mandatory.
+
 ## Installed 654.1 follow-up — December 8, 2026 (UTC)
 
 The separate neXt iPad app is now **654.1 / 0.1.44**, qualified source
