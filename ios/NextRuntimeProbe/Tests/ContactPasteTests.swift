@@ -241,6 +241,92 @@ final class ContactPasteTests: XCTestCase {
         XCTAssertNil(reader.provider); XCTAssertNil(reader.continuation)
     }
 
+    func testExplicitActionStartsItsProviderBeforeWaitingForTheResult() async throws {
+        let code = "lxmf://" + String(repeating: "6", count: 32)
+        let provider = NSItemProvider(object: code as NSString)
+        var requested = false
+        var complete: ((Data?, Bool) -> Void)?
+        let reader = NextContactPaste.Reader(dataLoad: { item, completion in
+            XCTAssertTrue(item === provider)
+            requested = true; complete = completion
+            return Progress(totalUnitCount: 1)
+        })
+        try reader.start(provider, timeout: .seconds(2))
+        XCTAssertTrue(requested, "Request the user-supplied provider before leaving the Paste action")
+        complete?(Data(code.utf8), false)
+        let result = try await reader.value()
+        XCTAssertEqual(result, code)
+        XCTAssertNil(reader.provider)
+    }
+
+    func testUnavailableDataImmediatelyUsesTheSameItemsValidString() async throws {
+        let code = "lxmf://" + String(repeating: "7", count: 32)
+        let provider = NSItemProvider(object: code as NSString)
+        let data = Progress(totalUnitCount: 1), text = Progress(totalUnitCount: 1)
+        var textReads = 0
+        let reader = NextContactPaste.Reader(fallbackDelay: .seconds(10),
+            dataLoad: { item, completion in
+                XCTAssertTrue(item === provider); completion(nil, true); return data
+            }, stringLoad: { item, completion in
+                XCTAssertTrue(item === provider); textReads += 1
+                completion(code, false); return text
+            })
+        let result = try await reader.read(provider, timeout: .seconds(2))
+        XCTAssertEqual(result, code); XCTAssertEqual(textReads, 1)
+        await requireCancellation([data, text])
+        XCTAssertNil(reader.provider); XCTAssertNil(reader.continuation)
+    }
+
+    func testMalformedDataCanUseTheSameExplicitItemsValidString() async throws {
+        let code = "lxmf://" + String(repeating: "8", count: 32)
+        let provider = NSItemProvider(object: code as NSString)
+        let reader = NextContactPaste.Reader(fallbackDelay: .seconds(10),
+            dataLoad: { _, completion in
+                completion(Data([0xff, 0xfe]), false); return Progress(totalUnitCount: 1)
+            }, stringLoad: { item, completion in
+                XCTAssertTrue(item === provider); completion(code, false)
+                return Progress(totalUnitCount: 1)
+            })
+        let result = try await reader.read(provider, timeout: .seconds(2))
+        XCTAssertEqual(result, code)
+    }
+
+    func testBothUnavailableRepresentationsReturnAVisibleFailure() async {
+        let provider = NSItemProvider(object: "private fixture" as NSString)
+        let reader = NextContactPaste.Reader(fallbackDelay: .seconds(10),
+            dataLoad: { _, completion in completion(nil, true); return Progress(totalUnitCount: 1) },
+            stringLoad: { _, completion in completion(nil, true); return Progress(totalUnitCount: 1) })
+        do { _ = try await reader.read(provider, timeout: .seconds(2)); XCTFail("Unavailable providers were accepted") }
+        catch { XCTAssertEqual(error.localizedDescription, NextContactPaste.Failure.unreadable.localizedDescription) }
+        XCTAssertNil(reader.provider); XCTAssertNil(reader.continuation)
+    }
+
+    func testEarlierStringFailureIsRetainedWhenDataAlsoBecomesUnavailable() async {
+        let provider = NSItemProvider(object: "private fixture" as NSString)
+        var primary: ((Data?, Bool) -> Void)?
+        let reader = NextContactPaste.Reader(fallbackDelay: .milliseconds(10),
+            dataLoad: { _, completion in primary = completion; return Progress(totalUnitCount: 1) },
+            stringLoad: { _, completion in
+                completion(nil, true); primary?(nil, true)
+                return Progress(totalUnitCount: 1)
+            })
+        do { _ = try await reader.read(provider, timeout: .seconds(2)); XCTFail("Both failed representations were accepted") }
+        catch { XCTAssertEqual(error.localizedDescription, NextContactPaste.Failure.unreadable.localizedDescription) }
+        XCTAssertNil(reader.provider); XCTAssertNil(reader.continuation)
+    }
+
+    func testUnavailableDataDoesNotExtendTheStalledStringDeadline() async {
+        let provider = NSItemProvider(object: "private fixture" as NSString)
+        var textReads = 0
+        let reader = NextContactPaste.Reader(fallbackDelay: .seconds(10),
+            dataLoad: { _, completion in completion(nil, true); return Progress(totalUnitCount: 1) },
+            stringLoad: { _, _ in textReads += 1; return Progress(totalUnitCount: 1) })
+        do { _ = try await reader.read(provider, timeout: .milliseconds(50)); XCTFail("Stalled alternate read was accepted") }
+        catch { XCTAssertEqual(error.localizedDescription, NextContactPaste.Failure.timedOut.localizedDescription) }
+        XCTAssertEqual(textReads, 1)
+        XCTAssertNil(reader.provider); XCTAssertNil(reader.continuation)
+    }
+
     private func requireCancellation(_ progresses: [Progress]) async {
         let end = ContinuousClock.now + .seconds(2)
         while progresses.contains(where: { !$0.isCancelled }) && ContinuousClock.now < end {

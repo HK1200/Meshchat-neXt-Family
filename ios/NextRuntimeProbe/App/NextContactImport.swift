@@ -67,15 +67,21 @@ struct NextContactImport: View {
                         PasteButton(supportedContentTypes: [.plainText, .url]) { providers in
                             guard !busy else { return }
                             busy = true; error = ""
-                            Task {
-                                do {
-                                    let value = try await NextContactPaste.read(providers)
-                                    busy = false
-                                    await preview(value)
-                                } catch {
-                                    busy = false
-                                    self.error = error.localizedDescription
+                            do {
+                                let operation = try NextContactPaste.begin(providers)
+                                Task {
+                                    do {
+                                        let value = try await operation.value()
+                                        busy = false
+                                        await preview(value)
+                                    } catch {
+                                        busy = false
+                                        self.error = error.localizedDescription
+                                    }
                                 }
+                            } catch {
+                                busy = false
+                                self.error = error.localizedDescription
                             }
                         }.disabled(busy).accessibilityIdentifier("next-contact-import-paste")
                     }
