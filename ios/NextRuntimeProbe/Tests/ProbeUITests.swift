@@ -340,17 +340,65 @@ final class ProbeUITests: XCTestCase {
             let addFolder = fileAction("New Folder", in: app)
             XCTAssertTrue(addFolder.isHittable); addFolder.tap()
             let dialog = app.alerts.firstMatch
-            XCTAssertTrue(dialog.waitForExistence(timeout: 10), "Files must show its folder-name dialog")
-            let entry = dialog.textFields.firstMatch
-            replace(entry, with: name, in: app)
-            let createFolder = dialog.buttons["Create"]
-            XCTAssertTrue(createFolder.exists && createFolder.isEnabled); createFolder.tap()
+            let inlineName = app.textViews["DOC.inlineRenameField"]
+            let naming = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                inlineName.exists || dialog.exists
+            }, object: app)
+            XCTAssertEqual(XCTWaiter.wait(for: [naming], timeout: 10), .completed,
+                           "Files must present its actual folder-name editor")
+            // iOS 26 creates a real folder and edits its name in place. The
+            // retained failure has this focused TextView, not a UIAlert.
+            if inlineName.exists {
+                typeFilesFolderName(name, into: inlineName, in: app)
+                let done = app.keyboards.buttons["Done"]
+                XCTAssertTrue(done.waitForExistence(timeout: 10) && done.isEnabled && done.isHittable)
+                done.tap()
+                XCTAssertTrue(inlineName.waitForNonExistence(timeout: 10),
+                              "Files must finish the real inline rename")
+            } else {
+                typeFilesFolderName(name, into: dialog.textFields.firstMatch, in: app)
+                let createFolder = dialog.buttons["Create"]
+                XCTAssertTrue(createFolder.exists && createFolder.isEnabled); createFolder.tap()
+            }
         }
         if !current.exists {
             XCTAssertTrue(folder.waitForExistence(timeout: 15) && folder.isHittable, "The actual Files folder must exist before saving or importing")
             folder.tap()
         }
         XCTAssertTrue(current.waitForExistence(timeout: 15), "The native picker must enter the same real local backup folder")
+    }
+
+    private func typeFilesFolderName(_ name: String, into field: XCUIElement, in app: XCUIApplication) {
+        XCTAssertTrue(field.waitForExistence(timeout: 10) && field.isEnabled)
+        // The system Files extension can show its first-use typing hint. Dismiss
+        // only that exact informational tip in this disposable simulator.
+        for owner in [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")] {
+            let hint = owner.staticTexts.matching(NSPredicate(
+                format: "label BEGINSWITH %@", "Speed up your typing by sliding your finger"
+            )).firstMatch
+            if hint.exists {
+                let proceed = owner.buttons["Continue"]
+                XCTAssertTrue(proceed.exists && proceed.isHittable); proceed.tap()
+                XCTAssertTrue(hint.waitForNonExistence(timeout: 10))
+            }
+        }
+        // Newly created Files editors already own the keyboard and select the
+        // default name. Keep that selection until the old text is cleared.
+        if !app.keyboards.firstMatch.exists { field.tap() }
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        let value = field.value as? String ?? ""
+        let previous = value == (field.placeholderValue ?? "") ? "" : value
+        if !previous.isEmpty {
+            app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: previous.count))
+            let cleared = XCTNSPredicateExpectation(predicate: NSPredicate(
+                format: "value == nil OR value == ''"
+            ), object: field)
+            XCTAssertEqual(XCTWaiter.wait(for: [cleared], timeout: 10), .completed)
+        }
+        field.typeText(name)
+        let renamed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", name), object: field)
+        XCTAssertEqual(XCTWaiter.wait(for: [renamed], timeout: 10), .completed)
+        XCTAssertEqual(field.value as? String, name)
     }
 
     private func openLocalFilesRoot(in app: XCUIApplication) {
