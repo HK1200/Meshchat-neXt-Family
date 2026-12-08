@@ -30,6 +30,8 @@ jobs:
         run: python ios/LiveRuntime/verify-bootstrap.py
       - name: Verify read-only simulator startup observation
         run: python ios/NextRuntimeProbe/test-ui-startup-fixture.py
+      - name: Verify bounded simulator clipboard and GPS setup
+        run: python ios/NextRuntimeProbe/test-simulator-input-services.py
       - name: Verify bounded cleanup of owned test children
         run: python ios/test-stop-test-processes.py
       - name: Verify the actual neXt Unicode bootstrap
@@ -50,6 +52,8 @@ jobs:
           python-version: "3.11"
       - name: Verify the real kernel process identity and private observer
         run: python ios/NextRuntimeProbe/test-ui-startup-fixture.py
+      - name: Verify bounded simulator clipboard and GPS setup
+        run: python ios/NextRuntimeProbe/test-simulator-input-services.py
 
   backend:
     name: Android backend tests

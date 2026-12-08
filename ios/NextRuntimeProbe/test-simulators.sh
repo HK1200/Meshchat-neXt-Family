@@ -392,8 +392,11 @@ peer = json.loads(Path(sys.argv[1]).read_text())
 assert peer['host'] == '127.0.0.1'
 Path(sys.argv[2]).write_text('lxmf://' + peer['address'])
 PYTHON
-    xcrun simctl pbcopy "$destination" < "$scratch/qr-import-code.txt" || return $?
-    xcrun simctl location "$destination" set 48.7500000,-122.4800000 || return $?
+    # Keep failures labelled and bounded. A transient CoreSimulator input-service
+    # timeout is retried only on this owned simulator. Require exact clipboard
+    # read-back; all actual Paste-button and GPS UI assertions still run below.
+    python3 "$probe/simulator-input-services.py" "$scratch/startup-ready/binding.json" \
+        "$scratch/echo/peer.json" "$result_set/$device-ui-input-services.json" || return $?
     (
         while true; do
             xcrun simctl location "$destination" set 48.7500000,-122.4800000 || exit $?

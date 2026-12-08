@@ -1,5 +1,27 @@
 # neXt iOS completion status
 
+## Current simulator input setup — December 8, 2026 (UTC)
+
+The `b812bfd` compact-iPhone job passed all 433 native cases and its fresh normal
+startup/painted-page/authenticated-backend check. It stopped before any of the
+sixteen interface cases when an unlabelled simulator input command returned
+`NSPOSIXErrorDomain code=60` (operation timed out). The original log and verified
+result ZIP are retained; code 60 is an error number, not a measured duration.
+The failed job does not qualify a replacement install.
+
+The follow-up labels clipboard write, exact public-contact read-back and fixed
+synthetic GPS setup separately. It retries only a transient simulator timeout,
+with three attempts per command inside one shared sixty-second setup budget.
+A wrong clipboard value or permission failure stops immediately. It accepts only
+the owned booted simulator and the private signed-message fixture, touches no
+host clipboard or physical device, and leaves every native/UI assertion and app
+startup deadline unchanged. All eight focused host regressions passed locally;
+the existing fifteen observer checks passed with the macOS-only case skipped on
+Linux. Full native and interface qualification remains required on all three
+displays before signing 675.1. Regular Family and the installed neXt app are
+unchanged, and Apple enrollment remains on hold.
+
+
 ## Test startup handoff — December 8, 2026 (UTC)
 
 The first observer run stopped before Xcode: Python's HTTP server performed a
