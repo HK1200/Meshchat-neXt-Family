@@ -29,6 +29,26 @@ final class FamilyContactQRRendererTests: XCTestCase {
         XCTAssertEqual(try decoded(XCTUnwrap(png)), payload)
     }
 
+    func testCompleteFamilyCardWithEveryServiceRemainsScannable() async throws {
+        let renderer = FamilyContactQRRenderer()
+        let card: [String: Any] = [
+            "format": "next-family-contact", "version": 1,
+            "name": "Family simulator device",
+            "addresses": [
+                "lxmf": String(repeating: "a1", count: 16),
+                "lxst": String(repeating: "b2", count: 16),
+                "meshcore": String(repeating: "c3", count: 32),
+                "sip": "sip:9001@127.0.0.1:55162"
+            ],
+            "identityPublicKey": String(repeating: "d4", count: 64)
+        ]
+        let bytes = try JSONSerialization.data(withJSONObject: card, options: [.sortedKeys])
+        let payload = try XCTUnwrap(String(data: bytes, encoding: .utf8))
+        XCTAssertGreaterThan(payload.utf8.count, 400)
+        let png = await renderer.image(for: payload)
+        XCTAssertEqual(try decoded(XCTUnwrap(png)), payload)
+    }
+
     func testCacheChangesWithThePayloadAndRejectsUnrenderableInput() async throws {
         let renderer = FamilyContactQRRenderer()
         let first = "lxmf://" + String(repeating: "1", count: 32)
