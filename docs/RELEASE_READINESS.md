@@ -1,6 +1,6 @@
 # Public-launch readiness
 
-## Current status — December 7, 2026 (UTC)
+## Current status — December 8, 2026 (UTC)
 
 Public GitHub releases are now **neXt 0.1.44** and **Family 0.6.34**. The
 unchanged signed candidates and updater feeds are published and their real
@@ -12,8 +12,8 @@ review; the iPhone/iPad builds remain development installs.
 | --- | --- | --- |
 | neXt Android, Windows, macOS and Linux | 0.1.44; Android code 49 | Published; all public updater selections verified |
 | Family Android | 0.6.34; code 48 | Published; regular and legacy feeds verified |
-| neXt iPhone/iPad development app | 639.1 / 0.1.44 | Separate preview; native/UI and upgrade checks passed; physical location expiry/Stop verified; alert timing/input repair pending |
-| Family iPhone/iPad development app | 637.1 / 0.6.34 | Separate test app; saved data preserved; regular Family 47.6 untouched |
+| neXt iPhone/iPad development app | 654.1 / 0.1.44 signed; 639.1 installed | All 1,314 candidate native/UI records and three archives verified; preserving upgrade and physical alert qualification pending |
+| Family iPhone/iPad development app | 637.1 / 0.6.34 | Separate test app; approved incoming MeshCore save/notification ledger verified; remaining hardware matrix pending; regular Family 47.6 untouched |
 
 ### Android and desktop evidence
 
@@ -70,6 +70,25 @@ regular stable feed, production metadata, frozen preview feed and exact
 
 ### Current iOS notification qualification
 
+The new candidate **654.1 / 0.1.44**, source
+`7b31256aeaece5affaef2b88bb1b61e042bc243c`, passed the complete
+[iPad](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47958255481),
+[compact iPhone/archive](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47962999386)
+and [large iPhone](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47963022948)
+runs. The original artifacts, 59 exact compiled test sources, **423 native and
+fifteen actual UI cases per display**, complete UI plans and mandatory standard
+cost-8/reply-ticket policy were independently checked: **1,314 passing records**.
+The first compact attempt's upstream download failure remains retained; only its
+successful attempt-2 native job counts. Original successful archive jobs remain
+bound to attempt 1. No failed attempt has been relabeled as passing.
+
+Normal, inspection and unsigned App Store archives passed separate integrity
+checks. The same-key personal preview is signed and all **92 executables and
+5,669 ordinary sealed resources** verified; its temporary key file is removed.
+It is not installed yet. The existing 639.1 device baseline and actual failures
+below retain their scope. Neither simulator success nor signing qualifies
+physical locked-screen alert timing or a public Apple release.
+
 The separately installed neXt app is **639.1 / 0.1.44**, source
 `5f3c2d15d8360fa0917e11cda776719c194d5753`. Its **420 native and fifteen UI
 cases on each of three displays** passed. All **1,305 actual records**, exact
@@ -115,9 +134,10 @@ request replay. Both phone displays passed all 438 cases. The iPad's native
 423 cases passed, but a UI journey completed after its four-minute budget and
 failed the overall qualification. Test-only follow-up
 `327e76adc4f1276f81701c017b1622fdc3b43430` preserves every assertion and gives that
-journey the bounded ten-minute harness allowance. Full three-display and archive
-checks are running again; no candidate after 639.1 has been installed. See the
-[current audit](../ios/NEXT_FEATURE_PARITY.md) for the retained failure and scope.
+journey the bounded ten-minute harness allowance. The later complete 654.1
+qualification is recorded above; no candidate after 639.1 has been installed.
+See the [current audit](../ios/NEXT_FEATURE_PARITY.md) for the retained failed
+intermediate runs and their scope.
 
 The same actual **639.1** iPad completed a private real-GPS trial: one awake and
 two fresh physically locked signed Reticulum updates, no iPad queries during the
@@ -128,13 +148,18 @@ resumed later; this retained coverage gap prevents a claim of uninterrupted
 fifteen-minute reception. The final native state, original contacts/four peers,
 disabled source and background-sharing choice were verified restored. Both
 Family installs' checked state, identities and preferences remained unchanged;
-no radio settings or pairings changed. MeshCore GPS, real network handover and a
-physical iPhone remain separate gates.
+no radio settings or pairings changed. A separate awake MeshCore GPS delivery,
+explicit Stop and forty-five-second silence also passed on 639.1, with the
+original policy restored. Locked-screen MeshCore expiry, real network handover
+and a physical iPhone remain separate gates.
 
 Family's matching notification callback repair passed 102 live cases per
 simulator plus two preview checks. Its same-key 588.1 → 637.1 upgrade preserved
-all 41 saved test files. Its new hardware runtime remains separately unqualified.
-Apple enrollment stays on hold.
+all 41 saved test files. Its first awake approved private MeshCore reception
+saved exactly once and entered the native notification ledger, preserving all
+37 original messages, seven contacts, radio/location settings and identity.
+Physical locked-screen display, LoRa and the rest of its new-build hardware
+matrix remain unqualified. Apple enrollment stays on hold.
 
 ### Earlier 628.1 messaging qualification
 

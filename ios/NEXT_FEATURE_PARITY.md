@@ -84,9 +84,9 @@ same-run iPad also passed all 423 native checks, but Xcode timed out before
 launching its first interface journey; that is not a UI pass. The follow-up
 replaces the nested switch with one explicit Show/Hide button and
 retains the full password, Files export/import and cold-restore assertions.
-Native qualification of that follow-up remains required. No candidate after
-**639.1** has been signed or installed. The inert-root observation remains a
-separate unresolved device check.
+That change is included in the subsequently qualified 654.1 candidate described
+below. No replacement has yet been installed over **639.1**. The inert-root
+observation remains a separate unresolved device check.
 
 Build **639.1** also completed a private real-GPS location trial. One signed
 Reticulum update arrived while awake and **two fresh updates arrived after the
@@ -104,8 +104,57 @@ this is not an uninterrupted fifteen-minute receive test. The original contacts,
 four peers, disabled location source and background-sharing choice were restored.
 Identity, preferences and map remained intact; both Family installs' checked
 saved state, identities and preferences matched their pre-test hashes. No radio
-settings or pairings changed. MeshCore location, network handover and a physical
-iPhone remain separate verification work. Apple enrollment remains on hold.
+settings or pairings changed. Locked-screen MeshCore location, network handover
+and a physical iPhone remain separate verification work. Apple enrollment
+remains on hold.
+
+## Additional private radio verification — December 8, 2026 (UTC)
+
+The installed neXt **639.1** also sent a fresh real-GPS location over MeshCore
+from the iPad's Fairside J to the Android 9's Myelbowhertz. It reached the actual
+private location record without adding a chat bubble. Explicit Stop was followed
+by forty-five seconds without a newer fix. Original location approvals, disabled
+location source, background choice and radio selections were restored; original
+history, identity, preferences, maps and both Family installs remained preserved.
+This was an awake-device trial, not MeshCore locked-screen expiry qualification.
+
+The exact released **0.1.44** multipart composer then passed a separate hardware
+round trip in each direction. Each 222-byte UTF-8 message became three radio
+frames of 91, 88 and 43 bytes. All **six frames** reached their recipient inboxes
+exactly once in send order, with six delivery receipts. Each subsequent frame
+waited for the preceding real confirmation. Accented text and emoji survived
+byte-identically. The real Vue lifecycle and unchanged released composer ran
+against authenticated device APIs; this did not operate the physical keyboard
+or Send button and is not a locked-screen trial. Original inbox records and
+saved settings remained intact. Only clearly labeled private test rows were
+added. The 9's usual Family app and original radio selections were restored.
+
+These trials identified competing companion ownership: the 9's Family app held
+Fairside J while the iPad was trying to reconnect. Temporarily releasing that
+saved connection allowed the iPad to connect without changing pairing or radio
+settings. This evidence does not qualify a physical radio power cycle.
+
+The newer candidate **654.1**, source
+`7b31256aeaece5affaef2b88bb1b61e042bc243c`, adds a normal simulator launch before
+the unchanged XCTest interface journeys. The
+[iPad run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47958255481),
+[compact iPhone retry and archives](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47962999386)
+and [large iPhone run](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/47963022948)
+all passed. Each original result independently verified **423 native and fifteen
+UI cases**, all fifteen interface plans, the exact 59 compiled test source files,
+and the required standard cost-8/reply-ticket receiver policy: **1,314 actual
+passing case records**. A transient upstream HTTP 503 stopped the first compact
+attempt before its app tests; that original failure is retained. Its successful
+targeted retry is explicitly bound to attempt 2; the original three successful
+archive jobs remain bound to attempt 1.
+
+All three unsigned archive integrity checks passed, including 91 framework seals,
+10,269 native code pages, four privacy manifests and five negative controls each.
+The separate 654.1 preview was signed with the existing key and profile, and all
+**92 signed executables and 5,669 ordinary sealed resources** verified. The
+working signing-key file was removed. No Apple password was accessed or account
+enrolled. The qualified update has not yet been installed; a preserving upgrade
+and timely physical alert submission/responsive opening remain separate gates.
 
 ## Notification-opening repair — December 7, 2026 (UTC)
 
@@ -162,9 +211,13 @@ Family's corresponding live tests passed **102 cases on each simulator**, and
 both separate preview checks passed: **206 independently verified cases**.
 Its ordinary and unsigned App Store archives passed. Family Mailbox Test
 upgraded **588.1 → 637.1** using the existing key, with all 41 saved test files
-byte-identical before first launch. The updated test runtime has not yet been
-qualified on hardware. Regular Family **47.6** remains unchanged and closed.
-Apple enrollment remains on hold.
+byte-identical before first launch. A new awake hardware trial saved one approved
+private MeshCore message exactly once and added its native notification record.
+All 37 original messages, seven contacts, location/radio settings and identity
+were preserved; only the labeled new test message was added. This does not
+qualify notification display, physical lock, LoRa or the whole hardware matrix
+on 637.1. Regular Family **47.6** remains unchanged and closed. Apple enrollment
+remains on hold.
 
 ## 628.1 messaging qualification — December 6, 2026 (UTC)
 
@@ -268,14 +321,14 @@ Family's separate radio/location results do not qualify neXt.
 | Nomad browser and hosting | Signed page/file loading, cache recovery and optional bounded local indexing passed private tests. | Physical hosting/editor/export controls, interruptions and long radio transfers. |
 | Individual TCP peers | Separate saved peers, editing and recovery passed; all four rows were reviewed on the iPad. | Actual Wi-Fi handover, extended outages and provider failover. |
 | RNode | 628.1 connected, reported battery, reconnected and exchanged real LoRa messages both ways. A physically locked LoRa message and its observed alert were verified independently. | Physical power cycling, alert opening after the callback repair and a physical iPhone. |
-| MeshCore | 628.1 passed fresh battery reads, software reconnects and private messages both ways. On 639.1 the owner observed an alert opening the correct chat, but native submission was delayed and render/input checks remain unresolved. | Timely alerts and responsive opening after listener recovery, physical power cycling and a physical iPhone. |
+| MeshCore | 628.1 passed fresh battery reads, software reconnects and private messages both ways. The unchanged 0.1.44 composer on 639.1 and the 9 sent six real multipart frames in order with six receipts. On 639.1 the owner observed an alert opening the correct chat, but native submission was delayed and render/input checks remain unresolved. | Timely alerts and responsive opening after listener recovery, physical power cycling and a physical iPhone. |
 | Profile and appearance | Profile/theme persistence passed simulator checks; the actual conversation and composer were readable. | Physical editing and saved appearance controls on phone and tablet. |
 | Message notifications | Physical LoRa and MeshCore alerts were observed. The 639.1 owner-confirmed MeshCore opening matched the exact message, while instrumented records exposed delayed submission and an inert-root/read-marker gap. | Qualify listener recovery, timely delivery, responsive destination opening and suspended internet alerts. |
 | Permission checkup | Native first-run and settings entry points are wired; optional permission safeguards passed. | Phone/tablet OS prompts for the remaining physical features. |
 | SIP calls | Actual iPad registration, received tones and microphone measurements passed while open. | Suspended incoming alerts previously failed; real VoIP push, speech and interruption tests remain. |
 | Reticulum voice | Actual private calls passed native capture/playback, remote quality changes and hangup. | Subjective speech/echo, headsets, interruptions, locked incoming calls and a physical iPhone. |
 | Maps | Actual starter-map rendering passed 104 tile requests and preserved the selected map. | Regional download/import/export controls, overlays and detailed-map visuals. |
-| Location sharing | On actual neXt iPad 639.1, real GPS produced two fresh signed Reticulum updates after physical lock; expiry, ninety-second silence, explicit Stop and restoration passed. A host receiver-coverage gap is retained. | Uninterrupted extended observation, MeshCore sharing, network handover and a physical iPhone. |
+| Location sharing | On actual neXt iPad 639.1, real GPS produced two fresh signed Reticulum updates after physical lock; expiry, ninety-second silence, explicit Stop and restoration passed. A host receiver-coverage gap is retained. A separate awake MeshCore GPS delivery, explicit Stop and restoration also passed. | Uninterrupted extended observation, locked-screen MeshCore expiry, network handover and a physical iPhone. |
 | Relay Chat | Actual Add Hub/Join/Send completed twelve private round trips through eleven socket outages. | Mentions, public hubs, prolonged physical network changes and suspended alerts. |
 | RNCP file transfers | Actual iPad send/fetch/reverse receive passed with exact 2 MiB files after segmented-transfer repairs. | Native export/progress controls, interruptions and slower radio links. |
 | RNSh remote terminals | Standard-server protocol and authenticated private execution were verified. Received exit status is preserved. | Physical terminal controls and fully suspended sessions. |

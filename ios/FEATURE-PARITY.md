@@ -2,6 +2,26 @@
 
 The current version-specific release gates are tracked in [Public-launch readiness](../docs/RELEASE_READINESS.md). The dated results below retain their original scope and do not qualify a replacement build automatically.
 
+## Separate 637.1 hardware follow-up — December 8, 2026 (UTC)
+
+The notification callback repair, source
+`3adf29dcb5c6331c81edc7352a8a91458fd3c249`, passed all **206 actual simulator
+cases** across the two live and two preview suites. The existing-key
+**588.1 → 637.1** upgrade preserved all 41 test files byte-identically before
+launch. Regular Family remains **47.6** and has not been updated or launched.
+
+The first awake 637.1 hardware trial saved one approved private MeshCore message
+exactly once, with `Received · MeshCore direct`, and added its native notification
+ID. All 37 original messages, seven contacts, saved radio/location choices and
+Reticulum identity remained intact; only the labeled private message was added.
+The paused separate neXt app and regular Family retained byte-identical checked
+state, identities and preferences. The Android receiver's radio selection and
+regular Family app were restored. This verifies the saved incoming message and
+notification ledger, not physical notification display or locked-screen delivery.
+The old private Mint receiver endpoint was stopped, so no LoRa test message was
+sent in this trial. The newer runtime's remaining hardware checks are still
+required; earlier 588.1 results retain their original build scope.
+
 ## Current 0.6.34 qualification — December 6, 2026 (UTC)
 
 Family **0.6.34 / Android code 48**, source
