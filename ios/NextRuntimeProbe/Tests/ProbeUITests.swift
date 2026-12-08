@@ -799,8 +799,11 @@ final class ProbeUITests: XCTestCase {
         let back = web.buttons["arrow-left"].firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 15), app.debugDescription)
         back.tap()
-        let contact = web.staticTexts["Simulator Echo"].firstMatch
-        XCTAssertTrue(contact.waitForExistence(timeout: 15), app.debugDescription)
+        // A verified peer announce can refresh the conversation's display
+        // name independently of its saved phonebook label. Identify this
+        // exact conversation by its freshly verified, nonce-bearing reply.
+        let conversation = web.staticTexts[deletedReply].firstMatch
+        XCTAssertTrue(conversation.waitForExistence(timeout: 15), app.debugDescription)
         // Use the real selection control on both layouts. A phone long press
         // selects a row; the same explicit control is available on iPad.
         let selection = web.buttons.matching(NSPredicate(format: "label == %@ OR label == %@",
@@ -820,7 +823,7 @@ final class ProbeUITests: XCTestCase {
         delete.tap()
         XCTAssertTrue(web.staticTexts["Delete these conversations? All messages will be lost."].waitForExistence(timeout: 10), app.debugDescription)
         web.buttons["Confirm"].firstMatch.tap()
-        XCTAssertTrue(contact.waitForNonExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(conversation.waitForNonExistence(timeout: 15), app.debugDescription)
         app.terminate()
         launchReady(app)
         XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 60), app.debugDescription)
