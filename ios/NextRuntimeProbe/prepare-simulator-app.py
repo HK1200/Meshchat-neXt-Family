@@ -1,0 +1,146 @@
+"""Prove normal startup in an owned simulator before XCTest's launch handoff.
+
+This never changes permissions, erases a profile or targets a physical device.
+The normal launch is followed by termination; all UI journeys still run through
+XCTest, including their own process launches and complete backup/restore checks.
+"""
+import argparse
+import json
+from pathlib import Path
+import re
+import subprocess
+import time
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
+import uuid
+
+BUNDLE = 'org.meshchat.next.ios.runtimeprobe'
+MAX_SECONDS = 180
+
+
+def owned(inventory, identifier):
+    identifier = str(uuid.UUID(identifier))
+    matches = [(runtime, row) for runtime, rows in inventory.get('devices', {}).items()
+               for row in rows if isinstance(row, dict) and isinstance(row.get('udid'), str)
+               and row['udid'].lower() == identifier]
+    if len(matches) != 1:
+        raise ValueError('Choose exactly one disposable simulator')
+    runtime, row = matches[0]
+    if (not re.fullmatch(r'com\.apple\.CoreSimulator\.SimRuntime\.iOS-\d+(?:-\d+)*', runtime)
+            or row.get('isAvailable') is not True or row.get('state') != 'Booted'
+            or not re.fullmatch(r'neXt-UI-(?:iPhone|iPad)-[a-f0-9]{12}', row.get('name', ''))):
+        raise ValueError('Only the booted neXt UI simulator is allowed')
+    return identifier
+
+
+def session(info, pid):
+    origin = info.get('origin', '')
+    parsed = urlsplit(origin)
+    capability = info.get('capability', '')
+    if (info.get('version') != 1 or info.get('pid') != pid
+            or parsed.scheme != 'http' or parsed.hostname != '127.0.0.1'
+            or parsed.username or parsed.password or parsed.path or parsed.query or parsed.fragment
+            or not parsed.port or origin != f'http://127.0.0.1:{parsed.port}'
+            or not re.fullmatch(r'[A-Za-z0-9_-]{43}', capability)):
+        raise ValueError('Normal startup requires a fresh private runtime session')
+    return origin, capability
+
+
+def painted(entries, started):
+    return any(isinstance(row, dict) and row.get('recordedAt', 0) >= started
+               and not row.get('evaluationPending', False) and not row.get('evaluationFailed', True)
+               and isinstance(row.get('snapshot'), dict)
+               and row['snapshot'].get('ready') == 'complete'
+               and row['snapshot'].get('appVisible') is True
+               and row['snapshot'].get('visibleControls', 0) > 0
+               and row['snapshot'].get('splashVisible') is False for row in entries)
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def fetch(origin, capability):
+    request = Request(origin + '/api/v1/status', headers={'X-neXt-Session': capability})
+    with build_opener(ProxyHandler({}), NoRedirect()).open(request, timeout=2) as response:
+        return response.status == 200 and len(response.read(65537)) <= 65536
+
+
+def prepare(identifier, report, *, timeout=MAX_SECONDS, run=subprocess.run,
+            request_status=fetch, clock=time.monotonic, epoch=time.time, sleep=time.sleep):
+    if not 0 < timeout <= MAX_SECONDS:
+        raise ValueError('Normal startup needs a bounded positive deadline')
+    # Parse before any command; a physical iPad UDID cannot reach simctl.
+    identifier = str(uuid.UUID(identifier))
+    inventory = json.loads(run(['xcrun', 'simctl', 'list', 'devices', 'available', '--json'],
+                               capture_output=True, text=True, timeout=15, check=True).stdout)
+    identifier = owned(inventory, identifier)
+    report = Path(report)
+    report.parent.mkdir(parents=True, exist_ok=True)
+    value = dict(ok=False, simulator=identifier, normal_launch_before_XCTest=True,
+                 permissions_changed=False, profiles_erased=False, physical_device_touched=False,
+                 all_XCTest_UI_journeys_still_required=True, interactive_UI_qualification=False)
+    attempted = False
+    started = epoch()
+    deadline = clock() + timeout
+    try:
+        container = Path(run(['xcrun', 'simctl', 'get_app_container', identifier, BUNDLE, 'data'],
+                             capture_output=True, text=True, timeout=15, check=True).stdout.strip()).resolve()
+        parts = [part.lower() for part in container.parts]
+        if not any(parts[i:i+3] == ['coresimulator', 'devices', identifier]
+                   for i in range(len(parts)-2)):
+            raise ValueError('Only the owned simulator container may be read')
+        attempted = True
+        launched = run(['xcrun', 'simctl', 'launch', identifier, BUNDLE],
+                       capture_output=True, text=True, timeout=45, check=True)
+        match = re.fullmatch(re.escape(BUNDLE) + r': ([1-9][0-9]*)', launched.stdout.strip())
+        if not match:
+            raise RuntimeError('simctl did not identify the normally launched app')
+        pid = int(match[1])
+        folder = container / 'Library/Application Support'
+        while clock() < deadline:
+            info_file, render_file = folder/'next-runtime-info.json', folder/'next-interface-state.json'
+            if info_file.is_file() and info_file.stat().st_size <= 4096:
+                info = json.loads(info_file.read_text())
+                origin, capability = session(info, pid)
+                if render_file.is_file() and render_file.stat().st_size <= 32768:
+                    entries = json.loads(render_file.read_text())
+                    if isinstance(entries, list) and painted(entries, started):
+                        try:
+                            healthy = request_status(origin, capability)
+                        except OSError:
+                            healthy = False
+                        if healthy:
+                            value.update(ok=True, authenticated_backend_status_200=True,
+                                         freshly_painted_page_observed=True, started_epoch=started)
+                            break
+            sleep(0.25)
+        else:
+            raise TimeoutError('Normal simulator startup did not reach the backend and painted page')
+    except BaseException as error:
+        value.update(ok=False, error_kind=type(error).__name__)
+        raise
+    finally:
+        if attempted:
+            try:
+                stopped = run(['xcrun', 'simctl', 'terminate', identifier, BUNDLE],
+                              capture_output=True, text=True, timeout=30, check=False)
+                value['normal_app_terminated_before_XCTest'] = stopped.returncode == 0
+                if stopped.returncode:
+                    value.update(ok=False, cleanup_failed=True)
+            except (OSError, subprocess.SubprocessError) as cleanup:
+                value.update(ok=False, cleanup_failed=True, cleanup_error_kind=type(cleanup).__name__)
+        report.write_text(json.dumps(value, indent=2) + '\n')
+    if not value['ok']:
+        raise RuntimeError('The normal simulator app could not be stopped safely')
+    print(json.dumps(value), flush=True)
+    return value
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('simulator')
+    parser.add_argument('report', type=Path)
+    args = parser.parse_args()
+    prepare(args.simulator, args.report)

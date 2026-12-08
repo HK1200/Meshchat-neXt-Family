@@ -350,6 +350,11 @@ run_device_tests() {
     # explicitly approves the first-use prompt; the checkup never grants it.
     # Keep its timestamp fresh even when the preceding message UI checks are long.
     xcrun simctl install "$destination" DerivedData/Build/Products/Debug-iphonesimulator/NextRuntimeProbe.app || return $?
+    # Distinguish normal app startup from XCTest's first launch on a fresh OS.
+    # This owned simulator receives no permission grants or profile reset.
+    # The app is stopped again before the unchanged XCTest UI sequence.
+    python3 "$probe/prepare-simulator-app.py" "$destination" \
+        "$result_set/$device-ui-normal-start-proof.json" || return $?
     # Only the disposable simulator receives this private fixture's public code.
     # The native import test uses Apple's explicit Paste button, never the host's
     # clipboard or a physical device, and must not overwrite the existing contact.
