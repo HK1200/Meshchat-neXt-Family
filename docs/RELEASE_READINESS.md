@@ -48,9 +48,19 @@ editions exclude them. The legacy preview transfer feed stays frozen at its
 original migration release. The regular Java updater path, stable metadata and
 exact public signed APK download verified.
 
-Both repositories' current main push checks pass, with no open dependency
-advisories at the latest check. The active iOS interface qualification below is
-separate and has not passed yet.
+The Android keyboard and appearance repair in `a04de5c` passed Family CI,
+Security and Scorecard. Both Android editions built and passed lint. The isolated
+phone test verified readable entry in both themes, portrait and landscape,
+and five cold restarts with the selected appearance retained. The temporary app
+was removed and the original navigation and rotation settings restored. Selecting
+a three-button resource overlay did not visibly display navigation buttons on
+this OnePlus, so that trial does not qualify actual three-button navigation.
+The full local backend suite passed 1,228 tests with nine skips and six passing
+subtests. Version 0.6.35 / code 49 is a release candidate; its signed-package,
+upgrade and publication checks remain required. The public release stays 0.6.34.
+
+The neXt main checks at `575a97a` also pass. The active iOS interface
+qualification below is separate and has not passed yet.
 
 ## Current iPhone/iPad qualification
 
@@ -80,10 +90,18 @@ accessibility. Every existing assertion remains. No replacement has qualified
 the complete interface suite yet.
 
 Packaging source `3888135` changes only the unsigned App Store job budget and
-documentation. That repaired App Store archive job passed; the other fresh
-packages and independent archive integrity checks are still pending. The
-current intended development package is 675.1; it must still be tied to complete
-same-application test evidence before signing or installing.
+documentation. All three original 675.1 packages and five independent archive
+verification steps passed. The normal and inspection packages each passed 91
+embedded-framework seal checks, four reviewed privacy manifests and five tamper
+controls; the App Store archive's runtime and distribution contents also verified.
+These checks do not qualify the interface or a physical notification.
+
+The full iPhone, larger-iPhone and iPad suites are running on exact test source
+`b812bfd`, with byte-identical app and native-test inputs. The separate macOS
+startup-observer check passed all fifteen cases, including the real kernel
+process-identity check. Earlier unavailable ARM runners and the protected-file
+flag fixture failure remain recorded. The required total stays 1,347 actual
+passing records before 675.1 can be signed or installed.
 
 That replacement has **not** been signed or installed. Complete simulator and
 archive qualification must precede its preserving upgrade. A fresh locked-screen

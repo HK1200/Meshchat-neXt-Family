@@ -1,3 +1,14 @@
+# neXt Family v0.6.35
+
+- Keep the message entry box and Send button above the Android keyboard, including landscape layouts.
+- Match the Android status and navigation areas to day or night mode. Restore the selected appearance before the page opens, including after a cold restart.
+- Use Android's current window layout support while preserving the existing minimum Android version, app ID, release signing key and saved setup. Android version code is 49.
+- Retain guardian-approved rooms and Relay Chat in GitHub builds; store builds continue to omit them. The iPhone/iPad app remains in development, with Apple enrollment on hold.
+
+Install over the current public app to preserve settings, contacts, messages and Reticulum identity.
+
+---
+
 # neXt Family v0.6.34
 
 - Keep late packets from an old Relay Chat connection from changing a replacement connection's state.
