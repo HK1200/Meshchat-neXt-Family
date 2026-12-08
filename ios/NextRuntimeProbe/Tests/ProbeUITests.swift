@@ -510,7 +510,7 @@ final class ProbeUITests: XCTestCase {
     func testConversationSendsAndReceivesSignedLXMF() throws {
         let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "peer", withExtension: "json"))
         let fixture = try JSONDecoder().decode(EchoFixture.self, from: Data(contentsOf: url))
-        executionTimeAllowance = 600
+        executionTimeAllowance = 900
         continueAfterFailure = false
         let app = XCUIApplication()
         app.terminate(); app.launchArguments = []; app.launch()

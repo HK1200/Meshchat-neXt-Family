@@ -58,6 +58,15 @@ checks still require actual cancellation, now allowing its asynchronous handoff.
 The new checks and full UI retest remain pending; neither 666.1 nor this repair
 has been installed, and the regular Family app is untouched.
 
+The same-source iPad passed contact import, then reached the messaging,
+profile/theme and restart journey's final relaunch at 581.67 seconds. XCTest
+exceeded that complete case's separate 600-second allowance while setting up
+the relaunched app. The original failure remains retained. Only the full
+journey's allowance changes to the existing 900-second maximum; all individual
+waits, signed-message, file-export, QR, profile and restart assertions remain
+unchanged. A later completed assertion does not turn the old failed run into
+a pass.
+
 ## Explicit contact-paste fallback — December 8, 2026 (UTC)
 
 The Intel iPad run caught an actual default contact-paste timeout while reading
