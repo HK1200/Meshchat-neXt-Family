@@ -31,6 +31,29 @@ enum NextContactPaste {
         var provider: NSItemProvider?
         var progress: Progress?
         var deadline: Task<Void, Never>?
+        var fallbackProgress: Progress?
+        private var fallback: Task<Void, Never>?
+        typealias DataLoad = (NSItemProvider, @escaping (Data?, Bool) -> Void) -> Progress
+        typealias StringLoad = (NSItemProvider, @escaping (String?, Bool) -> Void) -> Progress
+        private let dataLoad: DataLoad
+        private let stringLoad: StringLoad
+        private let fallbackDelay: Duration
+
+        init(fallbackDelay: Duration = .seconds(1),
+             dataLoad: @escaping DataLoad = { provider, completion in
+                 provider.loadDataRepresentation(forTypeIdentifier: UTType.utf8PlainText.identifier) { data, error in
+                     completion(data, error != nil)
+                 }
+             },
+             stringLoad: @escaping StringLoad = { provider, completion in
+                 provider.loadObject(ofClass: NSString.self) { object, error in
+                     completion(object as? String, error != nil)
+                 }
+             }) {
+            self.fallbackDelay = fallbackDelay
+            self.dataLoad = dataLoad
+            self.stringLoad = stringLoad
+        }
 
         func read(_ provider: NSItemProvider, timeout: Duration) async throws -> String {
             try Task.checkCancellation()
@@ -62,14 +85,25 @@ enum NextContactPaste {
                     if utf8 {
                         // The native pasteboard advertises UTF-8 directly.
                         // Read that representation without an NSString bridge.
-                        progress = provider.loadDataRepresentation(forTypeIdentifier: UTType.utf8PlainText.identifier) { [weak self] data, error in
-                            let failed = error != nil
+                        progress = dataLoad(provider) { [weak self] data, failed in
                             Task { @MainActor in self?.received(data, failed: failed) }
                         }
+                        if strings {
+                            // Some explicit text providers stall in conversion
+                            // to Data. Ask the same item for its native string;
+                            // the original deadline and size checks still apply.
+                            fallback = Task { [weak self] in
+                                guard let delay = self?.fallbackDelay else { return }
+                                do { try await Task.sleep(for: delay) } catch { return }
+                                guard let self, !Task.isCancelled, self.result == nil,
+                                      let provider = self.provider else { return }
+                                self.fallbackProgress = self.stringLoad(provider) { [weak self] value, failed in
+                                    Task { @MainActor in self?.received(value, failed: failed) }
+                                }
+                            }
+                        }
                     } else if strings {
-                        progress = provider.loadObject(ofClass: NSString.self) { [weak self] object, error in
-                            let value = object as? String
-                            let failed = error != nil
+                        progress = stringLoad(provider) { [weak self] value, failed in
                             Task { @MainActor in self?.received(value, failed: failed) }
                         }
                     } else {
@@ -105,6 +139,8 @@ enum NextContactPaste {
             continuation = nil
             deadline?.cancel(); deadline = nil
             progress?.cancel(); progress = nil
+            fallback?.cancel(); fallback = nil
+            fallbackProgress?.cancel(); fallbackProgress = nil
             provider = nil
             pending?.resume(with: result)
         }

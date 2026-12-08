@@ -31,6 +31,13 @@ display remain required. Three 658.1 archives passed binary/runtime checks, but
 are not installed. 654.1 remains the last installed candidate. This is not yet
 evidence of timely physical notification display or successful notification tapping.
 
+The later Intel iPad run also found a contact-paste timeout. A bounded fallback
+uses another text representation from that same explicitly pasted item and
+cancels both reads on completion or cancellation. It preserves the default
+15-second and 16 KiB bounds. Three added native checks bring the required full
+suite to 445 cases per display; Xcode qualification remains pending. No failed
+or canceled job is counted as a pass, and no replacement is installed yet.
+
 ### Android and desktop evidence
 
 The neXt candidate is immutable source

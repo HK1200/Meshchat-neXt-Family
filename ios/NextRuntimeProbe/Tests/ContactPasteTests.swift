@@ -122,4 +122,58 @@ final class ContactPasteTests: XCTestCase {
         } catch { XCTAssertTrue(error is CancellationError) }
     }
 
+    func testStalledDataCanUseTheSameExplicitItemsStringWithinItsDeadline() async throws {
+        let code = "lxmf://" + String(repeating: "f", count: 32)
+        let provider = NSItemProvider(object: code as NSString)
+        let data = Progress(totalUnitCount: 1), text = Progress(totalUnitCount: 1)
+        var dataReads = 0, textReads = 0
+        let reader = NextContactPaste.Reader(fallbackDelay: .milliseconds(10),
+            dataLoad: { item, _ in
+                XCTAssertTrue(item === provider); dataReads += 1; return data
+            }, stringLoad: { item, completion in
+                XCTAssertTrue(item === provider); textReads += 1
+                completion(code, false); return text
+            })
+        let result = try await reader.read(provider, timeout: .seconds(2))
+        XCTAssertEqual(result, code)
+        XCTAssertEqual(dataReads, 1); XCTAssertEqual(textReads, 1)
+        XCTAssertTrue(data.isCancelled); XCTAssertTrue(text.isCancelled)
+        XCTAssertNil(reader.provider); XCTAssertNil(reader.continuation)
+    }
+
+    func testSuccessfulDataDoesNotRequestAnotherRepresentation() async throws {
+        let code = "lxmf://" + String(repeating: "1", count: 32)
+        let provider = NSItemProvider(object: code as NSString)
+        var textReads = 0
+        let reader = NextContactPaste.Reader(fallbackDelay: .milliseconds(10),
+            dataLoad: { _, completion in
+                completion(Data(code.utf8), false); return Progress(totalUnitCount: 1)
+            }, stringLoad: { _, _ in textReads += 1; return Progress(totalUnitCount: 1) })
+        let result = try await reader.read(provider, timeout: .seconds(2))
+        try await Task.sleep(for: .milliseconds(30))
+        XCTAssertEqual(result, code); XCTAssertEqual(textReads, 0)
+    }
+
+    func testCancellationStopsBothReadsAndRejectsALateStringFallback() async throws {
+        let provider = NSItemProvider(object: "private fixture" as NSString)
+        let data = Progress(totalUnitCount: 1), text = Progress(totalUnitCount: 1)
+        let requested = expectation(description: "Same-item fallback requested")
+        var late: ((String?, Bool) -> Void)?
+        let reader = NextContactPaste.Reader(fallbackDelay: .milliseconds(10),
+            dataLoad: { _, _ in data }, stringLoad: { _, completion in
+                late = completion; requested.fulfill(); return text
+            })
+        let task = Task { try await reader.read(provider, timeout: .seconds(2)) }
+        let ready = await XCTWaiter.fulfillment(of: [requested], timeout: 1)
+        XCTAssertEqual(ready, .completed)
+        task.cancel()
+        do { _ = try await task.value; XCTFail("Canceled fallback was accepted") }
+        catch { XCTAssertTrue(error is CancellationError) }
+        XCTAssertTrue(data.isCancelled); XCTAssertTrue(text.isCancelled)
+        late?("lxmf://" + String(repeating: "2", count: 32), false)
+        await Task.yield()
+        do { _ = try await reader.read(provider, timeout: .seconds(2)); XCTFail("Late fallback replaced cancellation") }
+        catch { XCTAssertTrue(error is CancellationError) }
+        XCTAssertNil(reader.provider); XCTAssertNil(reader.continuation)
+    }
 }

@@ -37,6 +37,24 @@ physical-device behavior changes in this harness follow-up. All 15 actual UI
 journeys per display remain mandatory, and native qualification alone does not
 permit installation or Apple release.
 
+## Explicit contact-paste fallback — December 8, 2026 (UTC)
+
+The Intel iPad run caught an actual default contact-paste timeout while reading
+an explicitly supplied `NSItemProvider` string as UTF-8 data. The original
+`testExplicitTextProviderIsReadWithoutChangingIt` failure is retained. The
+reader now requests the same item's advertised native string representation
+if its preferred data representation remains pending. It keeps the existing
+15-second deadline, 16 KiB limit, explicit-Paste scope and cancellation behavior;
+it does not read the background clipboard or relax contact validation.
+
+Three added native checks cover a stalled primary representation, avoiding an
+extra read after success, and canceling both operations while rejecting a late
+fallback. The original provider, Unicode, malformed-data, size and timeout
+checks remain unchanged. The 34 host safeguards pass; the new native checks
+still require Xcode. All 430 native and 15 actual UI cases per display remain
+required before a replacement preview is installed. Regular Family and the
+installed neXt 654.1 are untouched.
+
 ## Installed 654.1 follow-up — December 8, 2026 (UTC)
 
 The separate neXt iPad app is now **654.1 / 0.1.44**, qualified source
