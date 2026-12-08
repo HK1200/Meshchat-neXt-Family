@@ -38,7 +38,8 @@ jobs:
 
   macos-startup-observer:
     name: iOS simulator observer / macOS
-    runs-on: macos-15
+    # Select the available Intel pool explicitly; unsuffixed Mac labels use ARM.
+    runs-on: macos-26-intel
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
