@@ -62,6 +62,13 @@ upgrade and publication checks remain required. The public release stays 0.6.34.
 The neXt main checks at `575a97a` also pass. The active iOS interface
 qualification below is separate and has not passed yet.
 
+The local 0.6.35 / code 49 candidates are signed with the existing Family key.
+Their exact GitHub → Play → GitHub upgrades over a populated disposable profile
+preserved all eleven checked groups, including identity, messages, settings,
+SIP secrets, boot choice and Android UID. The actual ARM64 XML parser executed
+in every variant, and the real main page rendered. These checks used an offline
+emulator and no owner profile. The candidates remain unpublished.
+
 ## Current iPhone/iPad qualification
 
 Regular Family **47.6** remains unchanged. Family Mailbox Test **637.1** and
@@ -96,12 +103,23 @@ embedded-framework seal checks, four reviewed privacy manifests and five tamper
 controls; the App Store archive's runtime and distribution contents also verified.
 These checks do not qualify the interface or a physical notification.
 
-The full iPhone, larger-iPhone and iPad suites are running on exact test source
-`b812bfd`, with byte-identical app and native-test inputs. The separate macOS
-startup-observer check passed all fifteen cases, including the real kernel
-process-identity check. Earlier unavailable ARM runners and the protected-file
-flag fixture failure remain recorded. The required total stays 1,347 actual
-passing records before 675.1 can be signed or installed.
+The latest iPad run stopped before interface tests when CoreSimulator's
+clipboard read-back timed out; its successful native phase does not qualify
+an install. The setup repair seeds the owned clipboard and leaves exact address
+verification to the unchanged real Paste-button test. The startup observer
+also resolves the current owned app data folder after XCTest installation,
+with its original process, paint and backend checks retained. All eighteen
+applicable observer tests and eight input-service tests passed locally; the
+Mac-only process test and complete three-display rerun remain required.
+Earlier unavailable runners and original failures remain recorded. The total
+stays 1,347 actual passing records before 675.1 can be signed or installed.
+
+Family's separate QR-lifecycle follow-up is also being qualified in the full
+live and preview suites: 208 actual native/interface records across iPhone and
+iPad, plus both original unsigned archives. Its ordinary loading screen now
+keeps the request attached to the screen and reports an unavailable card. The
+real displayed-code decoding and signed-message assertions remain required;
+these new checks have not yet qualified a preserving iPad replacement.
 
 That replacement has **not** been signed or installed. Complete simulator and
 archive qualification must precede its preserving upgrade. A fresh locked-screen

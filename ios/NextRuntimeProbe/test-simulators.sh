@@ -393,8 +393,8 @@ assert peer['host'] == '127.0.0.1'
 Path(sys.argv[2]).write_text('lxmf://' + peer['address'])
 PYTHON
     # Keep failures labelled and bounded. A transient CoreSimulator input-service
-    # timeout is retried only on this owned simulator. Require exact clipboard
-    # read-back; all actual Paste-button and GPS UI assertions still run below.
+    # timeout is retried only on this owned simulator. Exact clipboard content
+    # is verified by the unchanged real Paste-button test, not by pbpaste.
     python3 "$probe/simulator-input-services.py" "$scratch/startup-ready/binding.json" \
         "$scratch/echo/peer.json" "$result_set/$device-ui-input-services.json" || return $?
     (

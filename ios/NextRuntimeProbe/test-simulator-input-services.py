@@ -24,8 +24,7 @@ class InputServicesTests(unittest.TestCase):
 
     def run_command(self,args,**kwargs):
         self.events.append((args,kwargs))
-        result='lxmf://'+ADDRESS if args[2]=='pbpaste' else ''
-        return subprocess.CompletedProcess(args,0,result,'')
+        return subprocess.CompletedProcess(args,0,'','')
 
     def configure(self,run=None):
         return m.configure(self.binding,self.peer,self.report,run=run or self.run_command,
@@ -34,33 +33,35 @@ class InputServicesTests(unittest.TestCase):
     def advance(self,seconds):
         self.now+=seconds
 
-    def test_exact_owned_contact_is_read_back_before_fixed_synthetic_GPS(self):
+    def test_exact_owned_contact_is_seeded_for_real_UI_import_before_fixed_synthetic_GPS(self):
         self.assertTrue(self.configure()['ok'])
-        self.assertEqual([a[2] for a,_ in self.events],['pbcopy','pbpaste','location'])
+        self.assertEqual([a[2] for a,_ in self.events],['pbcopy','location'])
         self.assertTrue(all(a[3]==DEVICE for a,_ in self.events))
         self.assertEqual(self.events[0][1]['input'],'lxmf://'+ADDRESS)
         self.assertEqual(self.events[-1][0][4:],['set','48.7500000,-122.4800000'])
         self.assertNotIn(ADDRESS,str(self.report))
+        self.assertFalse(self.report['exact_public_contact_read_back'])
+        self.assertEqual(self.report['contact_verification'],'required_native_Paste_button_UI_case')
         self.assertTrue(all(0 < kw['timeout'] <= 15 for _,kw in self.events))
 
-    def test_transient_CoreSimulator_timeout_retries_copy_and_requires_readback(self):
+    def test_transient_CoreSimulator_timeout_retries_only_the_owned_copy(self):
         def command(args,**kwargs):
             if not self.events:
                 self.events.append((args,kwargs))
                 return subprocess.CompletedProcess(args,255,'','domain=NSPOSIXErrorDomain, code=60: Operation timed out')
             return self.run_command(args,**kwargs)
         self.assertTrue(self.configure(command)['ok'])
-        self.assertEqual([a[2] for a,_ in self.events],['pbcopy','pbcopy','pbpaste','location'])
+        self.assertEqual([a[2] for a,_ in self.events],['pbcopy','pbcopy','location'])
         self.assertTrue(self.report['commands'][0]['transient_timeout'])
 
-    def test_readback_mismatch_stops_without_location_or_correcting_the_clipboard(self):
+    def test_failed_clipboard_write_stops_without_location_or_claiming_an_import(self):
         def command(args,**kwargs):
-            value=self.run_command(args,**kwargs)
-            if args[2]=='pbpaste':value.stdout='lxmf://'+'b'*32
-            return value
-        with self.assertRaises(ValueError):self.configure(command)
-        self.assertEqual(len(self.events),2)
+            self.events.append((args,kwargs))
+            return subprocess.CompletedProcess(args,1,'','Unavailable simulator')
+        with self.assertRaises(RuntimeError):self.configure(command)
+        self.assertEqual(len(self.events),1)
         self.assertFalse(self.report['ok'])
+        self.assertNotIn('contact_verification',self.report)
 
     def test_permission_error_is_not_retried_or_misreported_as_app_failure(self):
         def command(args,**kwargs):
@@ -84,11 +85,11 @@ class InputServicesTests(unittest.TestCase):
         def command(args,**kwargs):
             value=self.run_command(args,**kwargs)
             self.advance(kwargs['timeout'])
-            if args[2]=='pbpaste':raise subprocess.TimeoutExpired(args,kwargs['timeout'])
+            if args[2]=='location':raise subprocess.TimeoutExpired(args,kwargs['timeout'])
             return value
         with self.assertRaises((TimeoutError,RuntimeError)):self.configure(command)
         self.assertLessEqual(self.now,m.MAX_SECONDS)
-        self.assertFalse(any(args[2]=='location' for args,_ in self.events))
+        self.assertEqual([args[2] for args,_ in self.events],['pbcopy','location','location','location'])
 
     def test_foreign_or_physical_identifier_cannot_reach_any_command(self):
         for change in ('physical','other_container','unowned_name','shutdown'):

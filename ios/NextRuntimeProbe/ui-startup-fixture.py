@@ -49,17 +49,41 @@ def native_process_path(pid):
     return os.fsdecode(buffer.value)
 
 
+def current_container(binding, *, lookup_timeout=5):
+    """Resolve this owned app again after XCTest may have reinstalled it."""
+    device = normal.owned(binding['inventory'], binding['simulator'])
+    def checked(value):
+        folder = Path(value)
+        parts = [p.lower() for p in folder.parts]
+        expected = ['coresimulator', 'devices', device, 'data', 'containers', 'data', 'application']
+        if (not folder.is_absolute() or '..' in folder.parts or not any(
+                parts[i:i+len(expected)] == expected and len(parts) == i+len(expected)+1
+                for i in range(len(parts)))):
+            raise ValueError('Only the owned simulator application data folder is allowed')
+        return folder
+    checked(binding['container'])
+    if not 0 < lookup_timeout <= 5:
+        raise ValueError('Current-container lookup requires a bounded deadline')
+    value = subprocess.check_output(
+        ['xcrun', 'simctl', 'get_app_container', device, normal.BUNDLE, 'data'],
+        text=True, timeout=lookup_timeout).strip()
+    return checked(value)
+
+
 def fresh_ready(binding, since, *, status=normal.fetch, executable=native_process_path,
-                diagnostic=None):
+                diagnostic=None, lookup_timeout=5):
+    container_changed = None
     def condition(stage, **facts):
         if diagnostic is not None:
             diagnostic.clear()
             diagnostic.update(stage=stage, **facts)
+            if container_changed is not None:
+                diagnostic['data_container_changed_from_preflight'] = container_changed
     device = normal.owned(binding['inventory'], binding['simulator'])
-    folder = Path(binding['container'])/'Library/Application Support'
-    parts = [p.lower() for p in folder.parts]
-    if not any(parts[i:i+3] == ['coresimulator', 'devices', device] for i in range(len(parts)-2)):
-        raise ValueError('Only the owned simulator data folder is allowed')
+    condition('current-owned-data-container')
+    current = current_container(binding, lookup_timeout=lookup_timeout)
+    container_changed = current != Path(binding['container'])
+    folder = current/'Library/Application Support'
     info_file = folder/'next-runtime-info.json'
     render_file = folder/'next-interface-state.json'
     condition('fresh-runtime-file', present=info_file.is_file())
@@ -135,7 +159,11 @@ def make_server(folder):
                 diagnostic = {}
                 def observe(binding, since):
                     try:
-                        return fresh_ready(binding, since, diagnostic=diagnostic)
+                        remaining = since + MAX_SECONDS - time.time()
+                        if remaining <= 0:
+                            return False
+                        return fresh_ready(binding, since, diagnostic=diagnostic,
+                                           lookup_timeout=min(5, remaining))
                     except (OSError, ValueError, subprocess.SubprocessError) as error:
                         diagnostic['error_kind'] = type(error).__name__
                         raise

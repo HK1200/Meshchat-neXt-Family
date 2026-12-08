@@ -1,4 +1,4 @@
-"""Seed and read back public test inputs in one owned simulator, never a device."""
+"""Seed public test inputs in one owned simulator, never a device."""
 import argparse
 import importlib.util
 import json
@@ -68,13 +68,15 @@ def configure(binding, peer, report, *, run=subprocess.run,
         raise AssertionError('No simulator input result')
 
     command('write_owned_simulator_clipboard', ['pbcopy', identifier], data=expected)
-    actual = command('verify_owned_simulator_clipboard', ['pbpaste', identifier])
-    if actual != expected:
-        raise ValueError('The owned simulator clipboard did not match the private contact')
-    report['exact_public_contact_read_back'] = True
+    # CoreSimulator's separate pbpaste service can hang even after pbcopy
+    # succeeds. Verify these bytes through the unchanged real Paste-button UI
+    # case, which requires its displayed address to equal the private fixture.
+    # Seeding success here is not an import or application qualification.
+    report['exact_public_contact_read_back'] = False
+    report['contact_verification'] = 'required_native_Paste_button_UI_case'
     command('set_synthetic_simulator_location',
             ['location', identifier, 'set', '48.7500000,-122.4800000'])
-    report.update(ok=True, phase='owned_simulator_inputs_verified',
+    report.update(ok=True, phase='owned_simulator_inputs_seeded',
                   elapsed_seconds=round(clock()-started, 3))
     return report
 

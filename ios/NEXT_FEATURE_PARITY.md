@@ -1,5 +1,33 @@
 # neXt iOS completion status
 
+## Current simulator setup repair — December 8, 2026 (UTC)
+
+Source `937313e` passed its iPad native phase, then stopped before interface
+execution: the owned simulator clipboard write succeeded, but all three bounded
+`simctl pbpaste` read-back attempts timed out. Its original failure remains a
+failed result. The actual contact-import case already requires Apple's explicit
+Paste button to display the exact private fixture address. Setup now seeds only
+the owned clipboard and synthetic GPS; it explicitly does not claim a verified
+import. That unchanged native interface assertion remains mandatory.
+
+The retained earlier iPad and large-iPhone reports both ended at a missing
+runtime-info file in the preflight data folder, while later collection retained
+a freshly rendered interface. The observer cached that folder before XCTest's
+installation. It now resolves only the current app data container in the same
+owned simulator before reading readiness, retaining the fresh-process,
+painted-page and authenticated-backend requirements. The changed-container
+regression fails with the old observer and passes after the repair. This fixes
+a demonstrated observer limitation; the historical failure's exact cause still
+requires the new run's evidence.
+
+All eighteen applicable observer checks and eight input-service checks passed
+locally; one macOS kernel-process check still requires its real Mac runner.
+Application code and all 433 native plus sixteen interface cases are unchanged.
+Every actual case on all three displays, original archive integrity and current
+main checks must pass before signing 675.1. No replacement was signed or
+installed; regular Family and Apple enrollment remain unchanged.
+
+
 ## Current simulator input setup — December 8, 2026 (UTC)
 
 The `b812bfd` compact-iPhone job passed all 433 native cases and its fresh normal

@@ -38,11 +38,48 @@ class StartupFixtureTests(unittest.TestCase):
         self.render=self.folder/'next-interface-state.json'
         self.render.write_text(json.dumps([dict(recordedAt=11,evaluationFailed=False,evaluationPending=False,snapshot=dict(ready='complete',appVisible=True,visibleControls=5,splashVisible=False))]))
         self.calls=[]
+        lookup=patch.object(m.subprocess, 'check_output',
+            side_effect=lambda *a, **kw: str(self.container) + '\n')
+        self.lookup=lookup.start();self.addCleanup(lookup.stop)
     def executable(self,pid):
         self.calls.append(pid)
         return str(self.root/'CoreSimulator/Devices'/DEVICE/'data/Containers/Bundle/Application/test/NextRuntimeProbe.app/NextRuntimeProbe')
-    def observe(self):
-        return m.fresh_ready(self.binding,self.since,status=lambda origin,token:origin=='http://127.0.0.1:12345' and token=='A'*43,executable=self.executable)
+    def observe(self,diagnostic=None):
+        return m.fresh_ready(self.binding,self.since,status=lambda origin,token:origin=='http://127.0.0.1:12345' and token=='A'*43,executable=self.executable,diagnostic=diagnostic)
+    def test_current_owned_install_is_observed_after_Xcode_replaces_the_data_container(self):
+        # The preflight folder remains bound, but XCTest has installed the app
+        # into a new data container in the same disposable simulator.
+        old = self.binding['container']
+        current = self.container.with_name('replacement')
+        self.container.rename(current)
+        diagnostic={}
+        with patch.object(m.subprocess, 'check_output', return_value=str(current) + '\n'):
+            self.assertTrue(self.observe(diagnostic))
+        self.assertTrue(diagnostic['data_container_changed_from_preflight'])
+        self.assertNotIn(str(current),json.dumps(diagnostic))
+        self.assertEqual(self.binding['container'], old)
+        self.assertFalse(Path(old).exists())
+        self.assertEqual(self.calls, [123])
+
+    def test_lookup_is_read_only_bounded_and_targets_only_the_owned_bundle(self):
+        self.assertTrue(self.observe())
+        self.lookup.assert_called_once_with(['xcrun','simctl','get_app_container',
+            DEVICE,m.normal.BUNDLE,'data'],text=True,timeout=5)
+
+    def test_new_container_cannot_escape_the_owned_simulator_or_application_folder(self):
+        for folder in [str(self.root/'owner'), str(self.container.parent),
+                       str(self.container/'child'), str(self.container).replace(DEVICE,'f'*36)]:
+            with self.subTest(folder=folder),patch.object(m.subprocess,'check_output',return_value=folder):
+                with self.assertRaises(ValueError):self.observe()
+        self.assertEqual(self.calls,[])
+
+    def test_lookup_timeout_cannot_accept_a_previous_or_unverified_runtime(self):
+        before={p.name:p.read_bytes() for p in self.folder.iterdir()}
+        with patch.object(m.subprocess,'check_output',side_effect=subprocess.TimeoutExpired('simctl',5)):
+            with self.assertRaises(subprocess.TimeoutExpired):self.observe()
+        self.assertEqual(self.calls,[])
+        self.assertEqual(before,{p.name:p.read_bytes() for p in self.folder.iterdir()})
+
     def test_requires_fresh_render_live_owned_process_and_authenticated_status(self):
         self.assertTrue(self.observe());self.assertEqual(len(self.calls),1)
         self.assertEqual(self.calls[0],123)
@@ -88,14 +125,14 @@ class StartupFixtureTests(unittest.TestCase):
         self.assertFalse(m.fresh_ready(self.binding,10,status=lambda *a:True,
             executable=lambda pid:foreign,diagnostic=diagnostic))
         self.assertEqual(diagnostic,dict(stage='owned-live-executable',found=True,
-            expected_simulator=False,expected_bundle=False))
+            expected_simulator=False,expected_bundle=False,data_container_changed_from_preflight=False))
         self.assertNotIn('A'*43,json.dumps(diagnostic));self.assertNotIn(foreign,json.dumps(diagnostic))
 
     def test_ready_diagnostic_keeps_every_existing_requirement(self):
         diagnostic={}
         self.assertTrue(m.fresh_ready(self.binding,10,status=lambda *a:True,
             executable=self.executable,diagnostic=diagnostic))
-        self.assertEqual(diagnostic,dict(stage='ready',authenticated_status_200=True))
+        self.assertEqual(diagnostic,dict(stage='ready',authenticated_status_200=True,data_container_changed_from_preflight=False))
 
     def test_executable_fixture_copies_bytes_without_protected_system_flags(self):
         target=self.root/'ordinary-user-fixture'
