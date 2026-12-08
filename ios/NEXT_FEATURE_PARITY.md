@@ -47,11 +47,12 @@ if its preferred data representation remains pending. It keeps the existing
 15-second deadline, 16 KiB limit, explicit-Paste scope and cancellation behavior;
 it does not read the background clipboard or relax contact validation.
 
-Three added native checks cover a stalled primary representation, avoiding an
-extra read after success, and canceling both operations while rejecting a late
+Four added native checks cover a stalled primary representation, avoiding an
+extra read after success, an unavailable alternative that leaves valid primary
+data pending, and canceling both operations while rejecting a late
 fallback. The original provider, Unicode, malformed-data, size and timeout
 checks remain unchanged. The 34 host safeguards pass; the new native checks
-still require Xcode. All 430 native and 15 actual UI cases per display remain
+still require Xcode. All 431 native and 15 actual UI cases per display remain
 required before a replacement preview is installed. Regular Family and the
 installed neXt 654.1 are untouched.
 

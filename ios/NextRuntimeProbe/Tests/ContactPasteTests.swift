@@ -176,4 +176,19 @@ final class ContactPasteTests: XCTestCase {
         catch { XCTAssertTrue(error is CancellationError) }
         XCTAssertNil(reader.provider); XCTAssertNil(reader.continuation)
     }
+    func testUnavailableStringFallbackDoesNotDiscardValidPendingData() async throws {
+        let code = "lxmf://" + String(repeating: "3", count: 32)
+        let provider = NSItemProvider(object: code as NSString)
+        var primary: ((Data?, Bool) -> Void)?
+        let reader = NextContactPaste.Reader(fallbackDelay: .milliseconds(10),
+            dataLoad: { _, completion in primary = completion; return Progress(totalUnitCount: 1) },
+            stringLoad: { _, completion in
+                completion(nil, true)
+                primary?(Data(code.utf8), false)
+                return Progress(totalUnitCount: 1)
+            })
+        let result = try await reader.read(provider, timeout: .seconds(2))
+        XCTAssertEqual(result, code)
+        XCTAssertNil(reader.provider)
+    }
 }

@@ -98,7 +98,7 @@ enum NextContactPaste {
                                 guard let self, !Task.isCancelled, self.result == nil,
                                       let provider = self.provider else { return }
                                 self.fallbackProgress = self.stringLoad(provider) { [weak self] value, failed in
-                                    Task { @MainActor in self?.received(value, failed: failed) }
+                                    Task { @MainActor in self?.receivedFallback(value, failed: failed) }
                                 }
                             }
                         }
@@ -117,6 +117,13 @@ enum NextContactPaste {
             } onCancel: {
                 Task { @MainActor in self.finish(.failure(CancellationError())) }
             }
+        }
+
+        private func receivedFallback(_ value: String?, failed: Bool) {
+            // An unavailable alternative must not discard a still-pending
+            // primary read. Only a valid bounded string can win that race.
+            guard !failed, let value, !value.isEmpty, value.utf8.count <= 16_384 else { return }
+            received(value, failed: false)
         }
 
         func received(_ data: Data?, failed: Bool) {
