@@ -37,6 +37,26 @@ physical-device behavior changes in this harness follow-up. All 15 actual UI
 journeys per display remain mandatory, and native qualification alone does not
 permit installation or Apple release.
 
+## Separate bounded backup journeys — December 8, 2026 (UTC)
+
+The large-iPhone run from `c0bd38a` logged completion of the original combined
+backup case after 1,042 seconds, beyond its 900-second allowance. Password and
+visibility controls alone preceded Create backup at 509.28 seconds. The
+invocation's separate 1,200-second wall limit ended result collection with an
+incomplete result bundle. GitHub then failed the artifact upload with ENOTFOUND.
+The original failed job/log remain retained; its printed case-pass line is not
+accepted as independently verified passing evidence.
+
+The password/control assertions now form their own case. A second case still
+creates a real encrypted backup, saves and imports it through the actual Files
+pickers, prepares a restore, cold-starts the app, and checks identity and
+retained setup. Every original assertion and individual wait remains; neither
+maximum is increased. The full Files journey still runs first, and all sixteen
+actual UI cases plus 433 native cases are required on each display: 449 per
+display, 1,347 actual records across three displays. Application/runtime source
+is unchanged. Native/full qualification and a preserving device upgrade remain
+required; regular Family and Apple enrollment stay untouched.
+
 ## Contact-paste cleanup isolation — December 8, 2026 (UTC)
 
 The compact iPhone passed all 431 native and fifteen actual UI cases from

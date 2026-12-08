@@ -56,7 +56,7 @@ def run_cases(source, test_run, destination, prefix, *, run=subprocess.run,
     names = case_names(source)
     # Exercise the complete Files import/restore journey first. A broken
     # provider must stop qualification before unrelated UI journeys run.
-    backup = 'testPrivateBackupControlsRequireAPasswordAndLeaveIdentityUnchanged'
+    backup = 'testPrivateBackupFilesExportImportAndColdRestorePreservesIdentity'
     if backup in names:
         names = [backup] + [name for name in names if name != backup]
     plan = {'source_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),

@@ -103,8 +103,8 @@ final class ProbeUITests: XCTestCase {
     }
 
     func testPrivateBackupControlsRequireAPasswordAndLeaveIdentityUnchanged() throws {
-        // This journey includes explicit compact-form checks, real Files
-        // export/import and a complete cold restore, all with bounded waits.
+        // Verify all password and compact-form controls with bounded waits.
+        // The separate Files journey retains actual export/import and cold restore.
         executionTimeAllowance = 900
         continueAfterFailure = false
         let app = XCUIApplication(); app.launch()
@@ -163,6 +163,47 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(choose.isEnabled)
         let confirmation = form.secureTextFields["next-profile-confirm-password"]
         reveal(confirmation, in: form, up: false)
+        XCTAssertTrue(confirmation.exists, app.debugDescription)
+        enterProfilePassword(confirmation, value: "abcdefghijklmnopqrst", in: app)
+        XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10), app.debugDescription)
+        keyboardDone.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
+        reveal(create, in: form)
+        XCTAssertTrue(create.isHittable && create.isEnabled, app.debugDescription)
+        // Controls and visibility stay separate from the complete Files flow.
+        // Closing this form must not change the running identity or stage a restore.
+        app.navigationBars["Private app backup"].buttons["Done"].tap()
+        XCTAssertTrue(address.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertEqual(address.label, original)
+    }
+
+    func testPrivateBackupFilesExportImportAndColdRestorePreservesIdentity() throws {
+        // Keep the complete real Files export/import/restore in one journey,
+        // without repeating the separate negative-password/visibility checks.
+        executionTimeAllowance = 900
+        continueAfterFailure = false
+        let app = XCUIApplication(); app.launch()
+        let address = ownLXMFAddress(in: app)
+        XCTAssertTrue(address.waitForExistence(timeout: 120), app.debugDescription)
+        let original = address.label
+        app.buttons["next-message-alerts"].tap()
+        let entry = app.buttons["next-open-profile-backup"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 15), app.debugDescription)
+        entry.tap()
+        XCTAssertTrue(app.navigationBars["Private app backup"].waitForExistence(timeout: 15), app.debugDescription)
+        let form = app.collectionViews["next-profile-backup-form"]
+        XCTAssertTrue(form.waitForExistence(timeout: 15), app.debugDescription)
+        let create = form.buttons["next-profile-export"], choose = form.buttons["next-profile-import"]
+        let password = form.secureTextFields["next-profile-password"]
+        reveal(password, in: form)
+        XCTAssertTrue(password.exists, app.debugDescription)
+        enterProfilePassword(password, value: "abcdefghijklmnopqrst", in: app)
+        let keyboardDone = app.buttons["next-profile-done-typing"]
+        XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10), app.debugDescription)
+        keyboardDone.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
+        let confirmation = form.secureTextFields["next-profile-confirm-password"]
+        reveal(confirmation, in: form)
         XCTAssertTrue(confirmation.exists, app.debugDescription)
         enterProfilePassword(confirmation, value: "abcdefghijklmnopqrst", in: app)
         XCTAssertTrue(keyboardDone.waitForExistence(timeout: 10), app.debugDescription)

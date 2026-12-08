@@ -26,7 +26,7 @@ def tree(name):
 
 class UICaseRunnerTests(unittest.TestCase):
     def test_backup_journey_runs_first_without_omitting_other_source_cases(self):
-        backup = 'testPrivateBackupControlsRequireAPasswordAndLeaveIdentityUnchanged'
+        backup = 'testPrivateBackupFilesExportImportAndColdRestorePreservesIdentity'
         with tempfile.TemporaryDirectory(dir=HERE) as d:
             root = Path(d); source = root/'ProbeUITests.swift'
             source.write_text('func testA() {} func ' + backup + '() {} func testZ() {}')
@@ -159,9 +159,10 @@ class UICaseRunnerTests(unittest.TestCase):
 
     def test_actual_ui_inventory_and_duplicate_source_rejection(self):
         names=m.case_names(HERE/'Tests/ProbeUITests.swift')
-        self.assertEqual(len(names),15)
+        self.assertEqual(len(names),16)
         self.assertIn("testOfflinePageArchivingRequiresSaveAndSurvivesRestart", names)
         self.assertIn("testPrivateBackupControlsRequireAPasswordAndLeaveIdentityUnchanged", names)
+        self.assertIn("testPrivateBackupFilesExportImportAndColdRestorePreservesIdentity", names)
         self.assertIn('testIdentityBackupUsesTheRunningIdentityWithoutChangingIt',names)
         self.assertIn('testConversationSendsAndReceivesSignedLXMF',names)
         with tempfile.TemporaryDirectory(dir=HERE) as d:
