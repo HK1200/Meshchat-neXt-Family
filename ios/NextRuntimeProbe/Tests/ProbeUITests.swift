@@ -5,7 +5,7 @@ import UIKit
 final class ProbeUITests: XCTestCase {
     func testOfflinePageArchivingRequiresSaveAndSurvivesRestart() throws {
         continueAfterFailure = false
-        let app = XCUIApplication(); app.launch()
+        let app = XCUIApplication(); launchReady(app)
         let address = ownLXMFAddress(in: app)
         XCTAssertTrue(address.waitForExistence(timeout: 120), app.debugDescription)
         let originalAddress = address.label
@@ -46,7 +46,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertEqual(toggle.value as? String, "0", app.debugDescription)
         setArchivingEnabled(true); app.buttons["next-offline-pages-save"].tap()
         XCTAssertTrue(app.staticTexts["Offline page settings saved"].waitForExistence(timeout: 15), app.debugDescription)
-        app.terminate(); app.launch()
+        app.terminate(); launchReady(app)
         XCTAssertTrue(address.waitForExistence(timeout: 120), app.debugDescription)
         openSettings()
         XCTAssertEqual(toggle.value as? String, "1", app.debugDescription)
@@ -58,6 +58,46 @@ final class ProbeUITests: XCTestCase {
         XCTAssertEqual(address.label, originalAddress)
     }
 
+    private func launchReady(_ app: XCUIApplication) {
+        // Do not snapshot a still-starting SwiftUI/WebKit tree. The read-only
+        // loopback observer requires this launch's live PID, fresh painted page
+        // and authenticated backend before any unchanged UI assertions run.
+        let since = Date().timeIntervalSince1970
+        app.launch()
+        do {
+            let file = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "peer", withExtension: "json"))
+            let fixture = try JSONDecoder().decode(EchoFixture.self, from: Data(contentsOf: file))
+            let port = try XCTUnwrap(fixture.startupReadyPort)
+            let token = try XCTUnwrap(fixture.startupReadyToken)
+            guard (1...65535).contains(port), token.count == 43 else {
+                XCTFail("Missing isolated startup observer"); return
+            }
+            let nonce = UUID().uuidString
+            var request = URLRequest(url: URL(string: "http://127.0.0.1:\(port)/ready")!)
+            request.httpMethod = "POST"; request.timeoutInterval = 185
+            request.setValue(token, forHTTPHeaderField: "X-neXt-Fixture")
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONSerialization.data(withJSONObject: ["since": since, "nonce": nonce])
+            let ready = expectation(description: "This launch paints and serves the real authenticated backend")
+            let config = URLSessionConfiguration.ephemeral
+            config.timeoutIntervalForRequest = 185; config.timeoutIntervalForResource = 185
+            config.httpShouldSetCookies = false
+            let session = URLSession(configuration: config)
+            let task = session.dataTask(with: request) { data, response, error in
+                defer { ready.fulfill() }
+                XCTAssertNil(error)
+                XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
+                let result = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+                XCTAssertEqual(result?["ready"] as? Bool, true)
+                XCTAssertEqual(result?["nonce"] as? String, nonce)
+                XCTAssertEqual(result?["since"] as? Double, since)
+            }
+            task.resume()
+            wait(for: [ready], timeout: 190)
+            task.cancel(); session.invalidateAndCancel()
+        } catch { XCTFail("The isolated startup observer was unavailable: \(error)") }
+    }
+
     private func ownLXMFAddress(in app: XCUIApplication) -> XCUIElement {
         // This identifier belongs to exactly one native header, before WebKit.
         // Stop there instead of asking WebKit to snapshot the whole restored
@@ -67,7 +107,7 @@ final class ProbeUITests: XCTestCase {
 
     func testIdentityBackupUsesTheRunningIdentityWithoutChangingIt() throws {
         let app = XCUIApplication()
-        app.launch()
+        launchReady(app)
         let address = ownLXMFAddress(in: app)
         XCTAssertTrue(address.waitForExistence(timeout: 120), app.debugDescription)
         let original = address.label
@@ -107,7 +147,7 @@ final class ProbeUITests: XCTestCase {
         // The separate Files journey retains actual export/import and cold restore.
         executionTimeAllowance = 900
         continueAfterFailure = false
-        let app = XCUIApplication(); app.launch()
+        let app = XCUIApplication(); launchReady(app)
         let address = ownLXMFAddress(in: app)
         XCTAssertTrue(address.waitForExistence(timeout: 120), app.debugDescription)
         let original = address.label
@@ -182,7 +222,7 @@ final class ProbeUITests: XCTestCase {
         // without repeating the separate negative-password/visibility checks.
         executionTimeAllowance = 900
         continueAfterFailure = false
-        let app = XCUIApplication(); app.launch()
+        let app = XCUIApplication(); launchReady(app)
         let address = ownLXMFAddress(in: app)
         XCTAssertTrue(address.waitForExistence(timeout: 120), app.debugDescription)
         let original = address.label
@@ -268,7 +308,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(confirmationAlert.waitForExistence(timeout: 10))
         confirmationAlert.buttons["Prepare restore"].tap()
         XCTAssertTrue(app.staticTexts["next-profile-pending"].waitForExistence(timeout: 60), "The restore must be staged before restarting")
-        app.terminate(); app.launch()
+        app.terminate(); launchReady(app)
         XCTAssertTrue(address.waitForExistence(timeout: 120), "The restored runtime must reopen")
         XCTAssertEqual(address.label, original, "A full backup restore must retain the Reticulum identity")
         requireWebInterfaceReady(app)
@@ -346,6 +386,8 @@ final class ProbeUITests: XCTestCase {
         let locationReceipt: String?
         let nomadAddress: String?
         let nomadPage: String?
+        let startupReadyPort: Int?
+        let startupReadyToken: String?
         let captureDialogue: [CaptureExchange]?
     }
     private struct CaptureExchange: Decodable { let message: String; let reply: String }
@@ -359,7 +401,7 @@ final class ProbeUITests: XCTestCase {
         let file = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "peer", withExtension: "json"))
         let fixture = try JSONDecoder().decode(EchoFixture.self, from: Data(contentsOf: file))
         let app = XCUIApplication()
-        app.terminate(); app.launchArguments = []; app.launch()
+        app.terminate(); app.launchArguments = []; launchReady(app)
         XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 60), app.debugDescription)
         requireWebInterfaceReady(app)
         let own = ownLXMFAddress(in: app).label
@@ -420,7 +462,7 @@ final class ProbeUITests: XCTestCase {
         let address = try XCTUnwrap(fixture.nomadAddress)
         let text = try XCTUnwrap(fixture.nomadPage)
         let app = XCUIApplication()
-        app.terminate(); app.launchArguments = []; app.launch()
+        app.terminate(); app.launchArguments = []; launchReady(app)
         XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 60), app.debugDescription)
         requireWebInterfaceReady(app)
         let own = ownLXMFAddress(in: app).label
@@ -463,7 +505,7 @@ final class ProbeUITests: XCTestCase {
         executionTimeAllowance = 600
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.terminate(); app.launchArguments = []; app.launch()
+        app.terminate(); app.launchArguments = []; launchReady(app)
         defer { app.terminate() }
         let connections = app.buttons["tcp-connections"]
         XCTAssertTrue(connections.waitForExistence(timeout: 60), app.debugDescription)
@@ -476,13 +518,13 @@ final class ProbeUITests: XCTestCase {
         executionTimeAllowance = 600
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.terminate(); app.launchArguments = []; app.launch()
+        app.terminate(); app.launchArguments = []; launchReady(app)
         defer { app.terminate() }
         let connections = app.buttons["tcp-connections"]
         XCTAssertTrue(connections.waitForExistence(timeout: 60), app.debugDescription)
         verifyRNodeEditor(app)
         verifyMeshCoreSettings(app)
-        app.terminate(); app.launch()
+        app.terminate(); launchReady(app)
         XCTAssertTrue(connections.waitForExistence(timeout: 60), app.debugDescription)
         verifySavedRNodeEditor(app)
     }
@@ -493,7 +535,7 @@ final class ProbeUITests: XCTestCase {
         executionTimeAllowance = 600
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.terminate(); app.launchArguments = []; app.launch()
+        app.terminate(); app.launchArguments = []; launchReady(app)
         defer { app.terminate() }
         let connections = app.buttons["tcp-connections"]
         XCTAssertTrue(connections.waitForExistence(timeout: 60), app.debugDescription)
@@ -531,7 +573,7 @@ final class ProbeUITests: XCTestCase {
         saveConnections(app, form: form)
         app.navigationBars["TCP connections"].buttons["Done"].tap()
         app.terminate()
-        app.launch()
+        launchReady(app)
         XCTAssertTrue(app.buttons["tcp-connections"].waitForExistence(timeout: 60), app.debugDescription)
         app.buttons["tcp-connections"].tap()
         let restoredForm = app.collectionViews["next-tcp-form"]
@@ -554,7 +596,7 @@ final class ProbeUITests: XCTestCase {
         executionTimeAllowance = 900
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.terminate(); app.launchArguments = []; app.launch()
+        app.terminate(); app.launchArguments = []; launchReady(app)
         defer { app.terminate() }
         let connections = app.buttons["tcp-connections"]
         XCTAssertTrue(connections.waitForExistence(timeout: 60), app.debugDescription)
@@ -608,7 +650,7 @@ final class ProbeUITests: XCTestCase {
         executionTimeAllowance = 180
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.terminate(); app.launchArguments = []; app.launch()
+        app.terminate(); app.launchArguments = []; launchReady(app)
         XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 60), app.debugDescription)
         requireWebInterfaceReady(app)
         let address = ownLXMFAddress(in: app).label
@@ -635,7 +677,7 @@ final class ProbeUITests: XCTestCase {
         executionTimeAllowance = 180
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.terminate(); app.launchArguments = []; app.launch()
+        app.terminate(); app.launchArguments = []; launchReady(app)
         XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 60), app.debugDescription)
         requireWebInterfaceReady(app)
         let address = ownLXMFAddress(in: app).label
@@ -666,7 +708,7 @@ final class ProbeUITests: XCTestCase {
         app.resetAuthorizationStatus(for: .location)
         app.launchArguments = []
         app.launchEnvironment["NEXT_PROBE_LOCATION_FIXTURE"] = "1"
-        app.launch()
+        launchReady(app)
         XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 60), app.debugDescription)
         requireWebInterfaceReady(app)
         app.buttons["next-location-settings"].tap()
@@ -721,7 +763,7 @@ final class ProbeUITests: XCTestCase {
         let app = XCUIApplication()
         app.terminate()
         app.launchArguments = []
-        app.terminate(); app.launch()
+        app.terminate(); launchReady(app)
         XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 60), app.debugDescription)
         requireWebInterfaceReady(app)
         let ownAddress = ownLXMFAddress(in: app).label
@@ -780,7 +822,7 @@ final class ProbeUITests: XCTestCase {
         web.buttons["Confirm"].firstMatch.tap()
         XCTAssertTrue(contact.waitForNonExistence(timeout: 15), app.debugDescription)
         app.terminate()
-        app.launch()
+        launchReady(app)
         XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 60), app.debugDescription)
         requireWebInterfaceReady(app)
         XCTAssertEqual(ownLXMFAddress(in: app).label, ownAddress)
@@ -791,7 +833,7 @@ final class ProbeUITests: XCTestCase {
         let freshReply = sendPrivateMessage(try XCTUnwrap(fixture.freshMessage))
         XCTAssertTrue(web.staticTexts[deletedReply].waitForNonExistence(timeout: 15), app.debugDescription)
         app.terminate()
-        app.launch()
+        launchReady(app)
         XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 60), app.debugDescription)
         requireWebInterfaceReady(app)
         XCTAssertEqual(ownLXMFAddress(in: app).label, ownAddress)
@@ -1003,7 +1045,7 @@ final class ProbeUITests: XCTestCase {
         executionTimeAllowance = 600
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.terminate(); app.launchArguments = []; app.launch()
+        app.terminate(); app.launchArguments = []; launchReady(app)
         XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 60), app.debugDescription)
         requireWebInterfaceReady(app)
         let address = ownLXMFAddress(in: app).label
@@ -1167,7 +1209,7 @@ final class ProbeUITests: XCTestCase {
         // snapshots can exceed the wait even after the theme has applied.
         waitForNativeTheme("dark", in: app)
         app.terminate()
-        app.launch()
+        launchReady(app)
         XCTAssertTrue(app.buttons["tcp-connections"].waitForExistence(timeout: 60), app.debugDescription)
         requireWebInterfaceReady(app)
         XCTAssertEqual(ownLXMFAddress(in: app).label, ownAddress)

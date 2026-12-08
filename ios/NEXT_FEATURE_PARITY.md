@@ -1,5 +1,28 @@
 # neXt iOS completion status
 
+## Test startup handoff — December 8, 2026 (UTC)
+
+The iPad run on source `7300654` passed all 433 native cases, the complete real
+Files export/import/cold-restore journey, and contact import. It then failed
+conversation deletion at the first native header query after a genuine restart.
+The original result ZIP and its SHA-256 are retained. The system log places the
+accessibility query on the app's main thread before startup finished; the
+listener-ready callback ran only after the query timed out. No running-app stack
+was captured, so the underlying Apple accessibility stall is not confirmed.
+
+A loopback-only test observer now waits for each launch's live process, fresh
+painted page and authenticated backend before XCTest requests the UI tree.
+It cannot launch or stop the app, change data or permissions, target a physical
+device, or return session credentials. Only the disposable test bundle receives
+its random local endpoint token. The setup-only permissions case retains its
+original launch. Every original UI line and assertion is unchanged after
+undoing the launch wrapper; the 180-second startup ceiling and existing case
+and individual assertion deadlines are retained. Nine focused observer checks
+and thirteen test-runner checks pass locally. Xcode and every native/interface
+journey on all three displays remain required. Regular Family is unchanged,
+neXt 654.1 stays installed, and Apple enrollment remains on hold.
+
+
 ## Native chat-route regression — December 8, 2026 (UTC)
 
 The actual native WebKit view reproduced two failures on both iPhone and iPad

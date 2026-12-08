@@ -1,5 +1,163 @@
 # Public-launch readiness
 
+## Current status — December 8, 2026
+
+The public GitHub releases are **neXt 0.1.44** and **Family 0.6.34**. Both
+Android updates are available in their approved Google Play internal and closed
+tests. On December 8, Google required another fourteen days of closed testing
+for both production-access applications. No public Apple release has been
+submitted; Apple enrollment remains on hold.
+
+| Product | Available build | Current status |
+| --- | --- | --- |
+| neXt Android, Windows, macOS and Linux | 0.1.44; Android code 49 | Published on GitHub; matching desktop versions and updater selections verified |
+| Family Android | 0.6.34; code 48 | Published on GitHub; regular updater and frozen legacy transfer feed verified |
+| neXt iPhone/iPad | Separate development install 654.1 / 0.1.44 | Upgrade and normal restart passed; the notification repair is still being qualified |
+| Family iPhone/iPad | Separate Mailbox Test 637.1 / 0.6.34 | Simulator and incoming-message checks passed; remaining current-build hardware tests are required |
+
+[neXt downloads](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.44)
+· [Family downloads](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.34)
+
+## Android and desktop qualification
+
+The exact signed neXt Play APK completed eight hours on the OnePlus 9:
+97 bidirectional private Relay Chat rounds, all expected Android notification
+records and four saved-password rejoins after private-server restarts passed.
+The test used screen-off traffic through ADB reverse. Eight hours of radio
+operation, incoming delivery during deep idle and physical network handover
+remain separate checks.
+
+The same signed APK passed three final visible cold starts. Tapping its actual
+Android notification opened the correct private room and message. Settings,
+identity, contacts, messages, interfaces and regular Family were preserved.
+GitHub → Play → GitHub upgrades also preserved populated profiles, attachments
+and Android UID. The isolated Android 16 startup/hourly-announce and recovery
+checks passed within their recorded scope.
+
+The published neXt packages include DOMPurify 3.5.0 and Vue I18n 11.4.25.
+All 25 original packages, 22 provenance subjects, packaged source/native
+libraries and updater selections verified. Windows, macOS ARM/Intel and Ubuntu
+26.04 runtime and visual checks passed. The documented Ubuntu AppImage setup
+retains Chromium sandboxing. Windows Authenticode and macOS Developer ID
+signing/notarization remain unavailable and are disclosed in the setup guides.
+
+Family's same-key Android packages and populated cross-edition upgrades
+preserved settings, contacts, messages, identity, SIP credentials and boot
+choices. GitHub editions retain guardian-approved rooms and Relay Chat; store
+editions exclude them. The legacy preview transfer feed stays frozen at its
+original migration release. The regular Java updater path, stable metadata and
+exact public signed APK download verified.
+
+Both repositories' current main push checks pass, with no open dependency
+advisories at the latest check. The active iOS interface qualification below is
+separate and has not passed yet.
+
+## Current iPhone/iPad qualification
+
+Regular Family **47.6** remains unchanged. Family Mailbox Test **637.1** and
+neXt **654.1** are separate development apps. Their results do not qualify a
+replacement package automatically.
+
+The neXt 639.1 → 654.1 upgrade preserved all 6,878 saved files byte-identically
+before first launch. Its thirteen original Reticulum messages, two contacts,
+identity, native/web preferences and map survived normal startup and restart.
+Only the expected automatic-announce timestamp advanced. Both Family apps'
+checked state, identity and preferences remained byte-identical.
+
+The replacement's app code fixes native chat routing and isolates
+contact-provider cleanup from the UI thread. Both focused native suites and
+one complete compact-iPhone run passed in their recorded scopes. The larger
+phone's old combined backup journey exceeded its test budget; its password
+checks and complete real Files export/import/restore now run as separate cases.
+Every original assertion and individual wait remains. All 433 native and sixteen
+actual interface cases are required on each of three displays: 1,347 records.
+
+The source `7300654` iPad run passed its real Files backup/restore journey and
+contact import, then stalled during the conversation-deletion test's restart.
+The failure is retained. A test-only observer is being qualified to wait for a
+fresh live process, painted screen and authenticated backend before querying
+accessibility. Every existing assertion remains. No replacement has qualified
+the complete interface suite yet.
+
+Packaging source `3888135` changes only the unsigned App Store job budget and
+documentation. That repaired App Store archive job passed; the other fresh
+packages and independent archive integrity checks are still pending. The
+current intended development package is 675.1; it must still be tied to complete
+same-application test evidence before signing or installing.
+
+That replacement has **not** been signed or installed. Complete simulator and
+archive qualification must precede its preserving upgrade. A fresh locked-screen
+notification trial must then show timely submission, the real visible alert,
+the correct conversation and a responsive page. Native tests or an OS
+acceptance record alone do not prove that entire path.
+
+Family 637.1 passed 206 actual cases across its two live and two preview
+simulator suites. Its approved incoming MeshCore trial saved the private message
+once and recorded its native notification ID while preserving original data.
+Current-build locked-screen display, radios, location and interruption checks
+remain outstanding. Earlier 588.1 locked-radio and location results retain their
+original source/build scope.
+
+The remaining physical matrix includes an iPhone, real Wi-Fi/cellular changes,
+long idle and reconnects, calls and acoustic levels, headset/interruption
+handling, file/photo boundary and picker checks, location movement/expiry/Stop,
+and recovery. The present personal development identifiers differ from the
+unsigned store identifiers. The preserving transition to the final registered
+Apple apps must be qualified after signing is available; keep existing apps and
+their backups installed until that path is proven. A radio receipt does not prove app reception, an awake result
+does not prove suspended delivery, and an older-build result does not qualify a
+new runtime.
+
+## Distribution gates
+
+Both Play dashboards were reloaded on December 8 and now say more testing is
+required before production access. Both mark at least twelve opted-in testers
+complete and require another fourteen days of closed testing from the review
+date. Apply for production is disabled. Existing internal and closed tests stay
+available; neither production track is published. The [closed-testing guide](CLOSED_TESTING.md)
+contains the join links, practical checks and private feedback instructions.
+The original applications were submitted December 6 at 10:14 PM Pacific for
+neXt and 10:17 PM for Family. Keep real tester feedback and fix/retest records
+for the next application; automated qualification alone does not prove engagement.
+
+For Apple, reliable suspended internet message/call alerts still require
+Apple-enabled APNs/PushKit signing, a configured provider and real-device
+verification. The opt-in controls and mock-provider results are development
+evidence. A connected TCP socket or personal development IPA does not establish
+always-available incoming TCP or SIP calls.
+
+After the software and hardware gates pass, Apple enrollment, distribution
+signing, TestFlight, final listing captures and App Store review remain. Keep
+existing setup intact during test upgrades, and keep Apple enrollment on hold
+until the owner changes that instruction.
+
+## Release and recovery
+
+1. Pin the source and exact packages; verify actual executed cases, original
+   artifact digests, packaged modules and native signatures/seals.
+2. Verify the exact signed upgrades and built-in updater paths over populated
+   installs. Preserve identities and settings; keep every stable neXt platform
+   on the same version.
+3. Publish only qualified versioned packages and feeds, then independently
+   download and verify their hashes, versions and signatures.
+4. Check post-release workflows and store reviews. Complete each store's
+   distribution gates separately; personal development installs are not public
+   Apple releases.
+
+Setup and recovery: [iPhone/iPad](IOS_SETUP_AND_RECOVERY.md),
+[Family initial setup](INITIAL_SETUP.md), [building](BUILDING.md).
+Detailed evidence and remaining checks: [Family audit](../ios/FEATURE-PARITY.md)
+and [neXt audit](../ios/NEXT_FEATURE_PARITY.md).
+
+<details>
+<summary>Retained earlier qualification records — original dates and scopes</summary>
+
+The records below are preserved in full. Their older installed versions,
+pending checks and release statements are historical; the current status above
+supersedes them. Failed, canceled or unavailable runs are not passing evidence.
+
+# Public-launch readiness
+
 ## Current status — December 8, 2026 (UTC)
 
 Public GitHub releases are now **neXt 0.1.44** and **Family 0.6.34**. The
@@ -975,5 +1133,7 @@ Setup/recovery: [Family on iPhone/iPad](IOS_SETUP_AND_RECOVERY.md),
 [Family initial setup](INITIAL_SETUP.md), [build instructions](BUILDING.md).
 Detailed evidence: [Family iOS audit](../ios/FEATURE-PARITY.md) and
 [neXt iOS audit](../ios/NEXT_FEATURE_PARITY.md).
+
+</details>
 
 </details>

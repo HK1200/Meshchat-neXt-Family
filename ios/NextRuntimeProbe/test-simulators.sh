@@ -37,6 +37,7 @@ if [[ "${NEXT_PROBE_PHONE_CLASS:-default}" == large && "${NEXT_PROBE_DEVICE:-}" 
 fi
 probe="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 python3 "$probe/test-run-ui-cases.py"
+python3 "$probe/test-ui-startup-fixture.py"
 python3 "$family_ios/test-stop-test-processes.py"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/next-runtime-probe.XXXXXXXX")"
 peer_pid=
@@ -44,6 +45,7 @@ sip_pid=
 sip_incoming_pid=
 sip_outgoing_pid=
 location_pid=
+startup_fixture_pid=
 owned_simulators=("")
 cleanup() {
     # A Reticulum fixture can ignore TERM during shutdown. Never wait on it
@@ -52,10 +54,10 @@ cleanup() {
     if [[ -n "${result_set:-}" ]]; then
         python3 "$family_ios/stop-test-processes.py" --parent "$$" \
             --report "$result_set/process-cleanup.json" \
-            "$location_pid" "$sip_incoming_pid" "$sip_outgoing_pid" "$peer_pid" "$sip_pid" || true
+            "$startup_fixture_pid" "$location_pid" "$sip_incoming_pid" "$sip_outgoing_pid" "$peer_pid" "$sip_pid" || true
     else
         python3 "$family_ios/stop-test-processes.py" --parent "$$" \
-            "$location_pid" "$sip_incoming_pid" "$sip_outgoing_pid" "$peer_pid" "$sip_pid" || true
+            "$startup_fixture_pid" "$location_pid" "$sip_incoming_pid" "$sip_outgoing_pid" "$peer_pid" "$sip_pid" || true
     fi
     for simulator in "${owned_simulators[@]}"; do
         [[ -n "$simulator" ]] || continue
@@ -259,7 +261,23 @@ for ((i=0; i<200; i++)); do
 done
 [[ -f "$scratch/echo/peer.json" ]] || { cat "$scratch/echo.log"; exit 1; }
 cp "$scratch/echo/peer.json" staged/
-cp "$scratch/echo/peer.json" Tests/peer.json
+# Only the test bundle receives the readiness endpoint. The application fixture
+# and every device/App Store package remain unchanged.
+python3 "$probe/ui-startup-fixture.py" "$scratch/startup-ready" > "$scratch/startup-ready.log" 2>&1 &
+startup_fixture_pid=$!
+for ((i=0; i<100; i++)); do
+    [[ ! -f "$scratch/startup-ready/fixture.json" ]] || break
+    kill -0 "$startup_fixture_pid" 2>/dev/null || { cat "$scratch/startup-ready.log"; exit 1; }
+    sleep 0.1
+done
+[[ -f "$scratch/startup-ready/fixture.json" ]] || { cat "$scratch/startup-ready.log"; exit 1; }
+python3 - "$scratch/echo/peer.json" "$scratch/startup-ready/fixture.json" Tests/peer.json <<'PYTHON'
+import json,sys
+from pathlib import Path
+peer=json.loads(Path(sys.argv[1]).read_text());ready=json.loads(Path(sys.argv[2]).read_text())
+assert peer['host']=='127.0.0.1' and set(ready)=={'startupReadyPort','startupReadyToken'}
+Path(sys.argv[3]).write_text(json.dumps({**peer,**ready})+'\n')
+PYTHON
 python3 "$family_ios/sip-simulator-registrar.py" "$scratch/sip" > "$scratch/sip.log" 2>&1 &
 sip_pid=$!
 for ((i=0; i<100; i++)); do
@@ -355,6 +373,15 @@ run_device_tests() {
     # The app is stopped again before the unchanged XCTest UI sequence.
     python3 "$probe/prepare-simulator-app.py" "$destination" \
         "$result_set/$device-ui-normal-start-proof.json" || return $?
+    # Bind the read-only observer to exactly this owned simulator after its normal
+    # preflight. It never launches the app or performs an accessibility query.
+    python3 - "$destination" "$scratch/startup-ready/binding.json" <<'PYTHON'
+import json,subprocess,sys
+from pathlib import Path
+inventory=json.loads(subprocess.check_output(['xcrun','simctl','list','devices','available','--json']))
+container=subprocess.check_output(['xcrun','simctl','get_app_container',sys.argv[1],'org.meshchat.next.ios.runtimeprobe','data'],text=True).strip()
+Path(sys.argv[2]).write_text(json.dumps(dict(inventory=inventory,simulator=sys.argv[1],container=container))+'\n')
+PYTHON
     # Only the disposable simulator receives this private fixture's public code.
     # The native import test uses Apple's explicit Paste button, never the host's
     # clipboard or a physical device, and must not overwrite the existing contact.
@@ -385,11 +412,21 @@ PYTHON
         :
     else
         local ui_status=$?
+        mkdir -p "$result_set/$device-startup-readiness"
+        for proof in "$scratch/startup-ready/"*.json; do
+            case "$(basename -- "$proof")" in fixture.json|binding.json) continue ;; esac
+            [[ ! -f "$proof" ]] || cp "$proof" "$result_set/$device-startup-readiness/"
+        done
         if [[ -s "$result_set/$device-ui-failed-path.txt" ]]; then
             failed_result_bundle="$(cat "$result_set/$device-ui-failed-path.txt")"
         fi
         return "$ui_status"
     fi
+    mkdir -p "$result_set/$device-startup-readiness"
+    for proof in "$scratch/startup-ready/"*.json; do
+        case "$(basename -- "$proof")" in fixture.json|binding.json) continue ;; esac
+        [[ ! -f "$proof" ]] || cp "$proof" "$result_set/$device-startup-readiness/"
+    done
     python3 "$probe/verify-test-results.py" \
         "$result_set/$device-native-summary.json" "$result_set/$device-native-tests.json" "$scratch/Tests" \
         --ui-summary "$result_set/$device-ui-summary.json" --ui-tree "$result_set/$device-ui-tests.json" \
