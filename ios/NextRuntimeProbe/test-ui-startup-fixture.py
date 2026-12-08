@@ -68,6 +68,13 @@ class StartupFixtureTests(unittest.TestCase):
         self.assertEqual(before,{p:p.read_bytes() for p in self.folder.iterdir()})
 
 class LoopbackTransportTests(unittest.TestCase):
+    def test_numeric_loopback_listener_never_performs_hostname_resolution(self):
+        with tempfile.TemporaryDirectory(dir=HERE) as d:
+            with patch('socket.getfqdn',side_effect=AssertionError('Unexpected hostname lookup')):
+                with m.make_server(Path(d)) as server:
+                    self.assertEqual(server.server_address[0],'127.0.0.1')
+                    self.assertEqual(server.server_name,'127.0.0.1')
+
     def test_real_loopback_request_is_authenticated_and_returns_no_session_secrets(self):
         import threading
         from urllib.request import build_opener, ProxyHandler, Request

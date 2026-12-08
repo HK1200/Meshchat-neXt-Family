@@ -6,6 +6,7 @@ profile, grants permission, returns session credentials, or targets a device.
 import argparse
 import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from socketserver import TCPServer
 import importlib.util
 import json
 import math
@@ -76,6 +77,15 @@ def wait_ready(binding_file, since, *, clock=time.time, sleep=time.sleep,
     return False
 
 
+class NumericLoopbackServer(ThreadingHTTPServer):
+    def server_bind(self):
+        # HTTPServer normally resolves its server name after binding. This
+        # literal loopback fixture needs no DNS; hosted Mac lookups can stall.
+        TCPServer.server_bind(self)
+        self.server_name = '127.0.0.1'
+        self.server_port = self.server_address[1]
+
+
 def make_server(folder):
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     token = secrets.token_urlsafe(32)
@@ -100,7 +110,7 @@ def make_server(folder):
                 self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
             except (OSError, ValueError, TypeError):
                 self.send_error(400)
-    server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    server = NumericLoopbackServer(('127.0.0.1', 0), Handler)
     (folder/'fixture.json').write_text(json.dumps(dict(startupReadyPort=server.server_address[1], startupReadyToken=token))+'\n')
     os.chmod(folder/'fixture.json', 0o600)
     return server

@@ -2,6 +2,14 @@
 
 ## Test startup handoff — December 8, 2026 (UTC)
 
+The first observer run stopped before Xcode: Python's HTTP server performed a
+hostname lookup for its literal loopback address, exceeding the fixture's
+existing ten-second startup bound on hosted Macs. The original logs show the
+same loopback test taking about 35 seconds. A regression that rejects hostname
+resolution fails on that server and passes with a numeric loopback server. The
+fixture retains the ten-second bound; no app or XCTest deadline is increased.
+
+
 The iPad run on source `7300654` passed all 433 native cases, the complete real
 Files export/import/cold-restore journey, and contact import. It then failed
 conversation deletion at the first native header query after a genuine restart.
@@ -17,7 +25,7 @@ device, or return session credentials. Only the disposable test bundle receives
 its random local endpoint token. The setup-only permissions case retains its
 original launch. Every original UI line and assertion is unchanged after
 undoing the launch wrapper; the 180-second startup ceiling and existing case
-and individual assertion deadlines are retained. Nine focused observer checks
+and individual assertion deadlines are retained. Ten focused observer checks
 and thirteen test-runner checks pass locally. Xcode and every native/interface
 journey on all three displays remain required. Regular Family is unchanged,
 neXt 654.1 stays installed, and Apple enrollment remains on hold.
