@@ -12,7 +12,7 @@ transfer feed remains frozen at its original migration release.
 | neXt Android, Windows, macOS and Linux | 0.1.44; Android code 49 | Published on GitHub; matching desktop versions and updater selections verified; Play internal and closed testing active |
 | Family Android | 0.6.35; code 49 | Published on GitHub and available to Play internal testers; the same bundle is published to closed testers |
 | neXt iPhone/iPad | Separate development install 654.1 / 0.1.44 | Existing personal signing renewed without changing saved data; the replacement's full verification is pending |
-| Family iPhone/iPad | Separate Mailbox Test 693.1 / 0.6.35 | Upgraded with saved data intact; own-contact QR decoded on the actual iPad; 208 actual simulator cases and both unsigned archives verified |
+| Family iPhone/iPad | Separate Mailbox Test 743.1 / 0.6.35 | Upgraded with identity and saved data intact; current 208-case native/interface suites and both archives verified; real iPad typing and private TCP reconnect passed |
 
 [neXt downloads](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.44)
 · [Family downloads](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.35)
@@ -66,6 +66,26 @@ reported no newly excluded devices; its remaining R8 mapping warning applies
 to obfuscation, which this Family build does not enable.
 
 ## Current iPhone/iPad qualification
+
+Regular Family **47.6** and neXt **654.1** remain unchanged. The separate
+Family Mailbox Test is now **743.1 / 0.6.35**, upgraded through normal iLoader
+with the same account, team and certificate. All **2,554 checked saved files**
+were byte-identical after installation. The test process had already started;
+this is an after-installation comparison, not a pre-launch claim.
+
+On the actual iPad, the saved photo, seven contacts, forty messages and identity
+remained intact. Day and night typing stayed readable above the keyboard with
+Send visible. An unsent draft survived loss and automatic reconnection of the
+existing private TCP peer. No message was sent. The draft was cleared, the
+original automatic device-theme setting was restored and verified after a cold
+start, and the test app and private endpoints were stopped. The final snapshot
+retained every regular Family and neXt saved file byte-for-byte and all test-app
+state and preferences; only five test transport-cache paths differed. Existing
+radio profiles and pairings were unchanged. This trial does not qualify fresh
+radio delivery, SIP speech or suspended Apple push on 743.1.
+
+The earlier preserving-upgrade and radio records below retain their original
+build scope.
 
 Regular Family **47.6** and the separate neXt **654.1** remain intact.
 Family Mailbox Test was upgraded from **637.1 to 693.1 / 0.6.35** through normal

@@ -2,6 +2,17 @@
 
 ## Latest verified state — December 8, 2026 (UTC)
 
+The installed separate test app is now **743.1 / 0.6.35**. Its current-source
+full suites passed **208 actual case records**, both normal/Store archives passed
+integrity checks, and the Store screenshot suites passed **306 compiled cases**
+with six visually reviewed original images. The actual iPad preserving upgrade,
+day/night keyboard checks and private TCP reconnect retained all seven contacts,
+forty messages, identity and preferences. Original automatic appearance was
+restored after the UI test and verified across a cold start. Regular Family
+47.6 and neXt 654.1 remain untouched. The test app and temporary endpoints are
+stopped; no messages were sent in these composer checks. Hardware results below
+retain their original build scope.
+
 Family Android **0.6.35 / code 49** is published, its regular updater download
 is verified, and the same Play bundle is available to internal testers and
 published to closed testers. The old preview transfer feed is unchanged.
