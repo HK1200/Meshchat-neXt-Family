@@ -58,7 +58,11 @@ final class FilesPickerChecks: XCTestCase {
             // The retained iOS 26 tree identifies the real collection as
             // "File View". A nonexistent "FileView" exercised no grid touch.
             let grid = app.collectionViews["File View"].firstMatch
-            XCTAssertTrue(grid.waitForExistence(timeout: 10) && grid.isHittable, app.debugDescription)
+            XCTAssertTrue(grid.waitForExistence(timeout: 10), app.debugDescription)
+            // Files exposes this as a container, not a touch receiver. On
+            // iOS 18 its isHittable is false while its real empty area is
+            // visible. Touch the validated point and require the actual
+            // rename and native export callback to complete below.
             let frame = grid.frame
             let offset = CGVector(dx: 0.85, dy: 0.45)
             let point = CGPoint(x: frame.minX + frame.width * offset.dx,
