@@ -10,7 +10,8 @@ struct FamilyCallAlertRouteEditor: View {
     @State private var saved = false
     @State private var busy = true
     @State private var error = ""
-    @FocusState private var typing: Bool
+    private enum Field: Hashable { case provider, audience }
+    @FocusState private var typing: Field?
 
     var body: some View {
         Form {
@@ -19,9 +20,12 @@ struct FamilyCallAlertRouteEditor: View {
                     Text("Optional. Use the provider and audience supplied by this person’s call-alert setup. The saved, verified contact supplies its identity key automatically. Save any contact-address changes before editing this route.")
                         .font(.footnote).foregroundStyle(.secondary)
                     TextField("HTTPS call-alert provider", text: $provider)
-                        .keyboardType(.URL).focused($typing)
+                        .keyboardType(.URL).focused($typing, equals: .provider)
+                        .submitLabel(.next).onSubmit { typing = .audience }
                         .accessibilityIdentifier("contact-call-alert-provider")
-                    TextField("Provider audience", text: $audience).focused($typing)
+                    TextField("Provider audience", text: $audience)
+                        .focused($typing, equals: .audience)
+                        .submitLabel(.done).onSubmit { typing = nil; FamilyKeyboard.dismiss() }
                         .accessibilityIdentifier("contact-call-alert-audience")
                     Button("Save call-alert route") { save(FamilyCallAlertRoute(
                         provider: provider.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -42,7 +46,7 @@ struct FamilyCallAlertRouteEditor: View {
         }
         .accessibilityIdentifier("contact-call-alert-route-form")
         .navigationTitle("Contact call alerts")
-        .toolbar { if typing { Button("Done typing") { typing = false; FamilyKeyboard.dismiss() } } }
+        .toolbar { if typing != nil { Button("Done typing") { typing = nil; FamilyKeyboard.dismiss() } } }
         .task {
             defer { busy = false }
             guard family.unlocked else { return }
@@ -55,7 +59,7 @@ struct FamilyCallAlertRouteEditor: View {
     }
     private func save(_ route: FamilyCallAlertRoute?) {
         guard family.unlocked, !busy else { return }
-        typing = false; FamilyKeyboard.dismiss(); busy = true
+        typing = nil; FamilyKeyboard.dismiss(); busy = true
         Task {
             defer { busy = false }
             do { try await family.saveCallAlertRoute(contactID: contactID, route: route); dismiss() }

@@ -89,7 +89,10 @@ def test_actual_private_fixture_echoes_all_three_native_ui_challenges(tmp_path, 
             challenges += [(row["message"], row["reply"], False) for row in fixture["captureDialogue"]]
         else:
             assert "captureDialogue" not in fixture
-        if capture_mode is None:
+        # Store captures run the complete Family message journey too. They
+        # must retain its signed long-history proof; neXt's separate capture
+        # protocol remains unchanged.
+        if not next_capture:
             assert fixture["historyMessage"] == "Long conversation: " + fixture["message"]
             assert len(fixture["historyReply"].splitlines()) == 48
             challenges.append((fixture["historyMessage"], fixture["historyReply"], False))

@@ -76,7 +76,10 @@ def main(folder, public, drop_test=False, attachment_echo=False, location_echo=F
     delete_message = "Delete proof: " + challenge if not public else None
     fresh_message = "Fresh after delete: " + challenge if not public else None
     location_receipt = "Location receipt: " + challenge if location_echo else None
-    history_message = "Long conversation: " + challenge if not public and not (store_capture or next_capture) else None
+    # Store screenshots run the ordinary Family message journey as well as
+    # the clean listing journey. Keep its private signed long-history reply;
+    # neXt's separate capture protocol and public peers remain unchanged.
+    history_message = "Long conversation: " + challenge if not public and not next_capture else None
     history_reply = "\n".join(f"Private history row {i:02d}: {challenge}" for i in range(1, 49)) if history_message else None
 
     def drop_client(_):

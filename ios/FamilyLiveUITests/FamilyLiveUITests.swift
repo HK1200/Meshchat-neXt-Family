@@ -494,7 +494,13 @@ final class FamilyLiveUITests: XCTestCase {
         XCTAssertTrue(form.waitForExistence(timeout: 10))
         let provider = app.textFields["contact-call-alert-provider"]
         fill(provider, "https://example.invalid", in: app)
-        fill(app.textFields["contact-call-alert-audience"], "private-calls", in: app)
+        XCTAssertEqual(provider.value as? String, "https://example.invalid")
+        let audience = app.textFields["contact-call-alert-audience"]
+        fill(audience, "private-calls", in: app)
+        // The failed iPad recording appended the audience to the provider.
+        // Require a genuine field-to-field focus change before any save.
+        XCTAssertEqual(audience.value as? String, "private-calls")
+        XCTAssertEqual(provider.value as? String, "https://example.invalid")
         let done = app.buttons["Done typing"]
         XCTAssertTrue(done.waitForExistence(timeout: 10)); done.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
