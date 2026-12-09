@@ -1,6 +1,36 @@
 # Family iOS / Android parity audit
 
-## Current physical attachment verification — December 9, 2026 (UTC)
+## Verified separate 777.1 attachment controls — December 9, 2026 (UTC)
+
+Family Mailbox Test **777.1 / 0.6.35** passed **208 actual native/interface
+records** across both phone/tablet live and preview suites. Its normal and
+Store archives passed their integrity checks. The same-account iLoader upgrade
+from 743.1 preserved all **2,556 checked saved files** across the three apps.
+
+On the actual iPad, selecting a received text attachment prepared only that
+file. Its Share button opened the native share sheet, and Save to Files opened
+the normal picker, which was cancelled without saving. The received photo
+opened independently while the PDF remained unopened. The real Photos picker
+then selected only Family's public icon. High-quality preparation produced a
+1024-square JPEG without GPS metadata. The private cost-8-stamped exchange
+passed signature validation and both delivery receipts; the returned colour
+photo preview and native image share sheet worked too. The message field and
+Send remained visible above the software keyboard.
+
+Cleanup removed only the temporary approval and imported public icon, preserved
+the original three Safari tabs, left Recently Deleted untouched and stopped
+the private receiver and test process. All **2,536 checked regular Family and
+neXt saved files** remained byte-identical. The test app retained its original
+seven contacts, 42 messages, identity and saved radio, TCP and location settings;
+two new labelled private messages remain in unapproved history. Its notification
+ledger gained the new message IDs. The earlier test-only night appearance was
+unchanged; restoration of system appearance is not claimed for this trial.
+Regular Family **47.6** and neXt **654.1** were not updated or launched. This
+attachment trial does not extend older radio or suspended-delivery evidence.
+Apple enrollment remains on hold.
+
+
+## Earlier 743.1 physical attachment investigation — December 9, 2026 (UTC)
 
 The actual iPad **743.1** test app selected a public privacy PDF through Files,
 sent it through the saved private LAN peer and received a signed reply containing
@@ -15,11 +45,11 @@ the test app and private receiver stopped.
 This found a native control issue: tapping one attachment prepared all buttons
 in its Form row. Explicit independent button styles now keep each file/photo
 separate. A private signed-reply interface check requires that selecting the
-file leaves the image unopened. Fresh native suites and archives are pending;
+file leaves the image unopened. The subsequent 777.1 qualification above verifies this repair;
 the earlier 743.1 results below retain their original scope. No public release
 or Apple enrollment is included in this follow-up.
 
-## Latest verified state — December 8, 2026 (UTC)
+## Earlier verified state — December 8, 2026 (UTC)
 
 The installed separate test app is now **743.1 / 0.6.35**. Its current-source
 full suites passed **208 actual case records**, both normal/Store archives passed

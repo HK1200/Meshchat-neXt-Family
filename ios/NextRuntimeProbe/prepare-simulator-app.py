@@ -22,6 +22,8 @@ BUNDLE = "org.meshchat.next.ios.runtimeprobe"
 MAX_SECONDS = 180
 LAUNCH_COMMAND_SECONDS = 90
 CLEANUP_COMMAND_SECONDS = 90
+READ_ONLY_COMMAND_SECONDS = 60
+READ_ONLY_ATTEMPTS = 2
 
 
 def native_process_path(pid):
@@ -130,16 +132,6 @@ def prepare(
     executable = native_process_path if executable is None else executable
     # Parse before any command; a physical iPad UDID cannot reach simctl.
     identifier = str(uuid.UUID(identifier))
-    inventory = json.loads(
-        run(
-            ["xcrun", "simctl", "list", "devices", "available", "--json"],
-            capture_output=True,
-            text=True,
-            timeout=15,
-            check=True,
-        ).stdout
-    )
-    identifier = owned(inventory, identifier)
     report = Path(report)
     report.parent.mkdir(parents=True, exist_ok=True)
     value = dict(
@@ -155,15 +147,49 @@ def prepare(
     attempted = False
     started = epoch()
     deadline = clock() + timeout
+
+    def read_only_control(command, stage):
+        # Cold CoreSimulator services can time out even after bootstatus succeeds.
+        # Retry only these read-only queries, never launch/terminate or XCTest.
+        # Every attempt consumes the original startup budget; nothing gains an
+        # unbounded retry and successful inventory still must prove ownership.
+        for attempt in range(READ_ONLY_ATTEMPTS):
+            remaining = deadline - clock()
+            if remaining <= 0:
+                raise TimeoutError("No startup time remains for simulator inspection")
+            budget = min(READ_ONLY_COMMAND_SECONDS, remaining)
+            observation = dict(stage=stage, attempt=attempt + 1, deadline_seconds=budget)
+            value.setdefault("read_only_control_attempts", []).append(observation)
+            query_started = clock()
+            try:
+                result = run(
+                    command, capture_output=True, text=True, timeout=budget, check=True
+                )
+            except subprocess.TimeoutExpired:
+                observation.update(
+                    outcome="timeout", elapsed_seconds=clock() - query_started
+                )
+                if attempt + 1 == READ_ONLY_ATTEMPTS:
+                    raise
+            else:
+                observation.update(
+                    outcome="success", elapsed_seconds=clock() - query_started
+                )
+                return result.stdout
+
     try:
+        inventory = json.loads(
+            read_only_control(
+                ["xcrun", "simctl", "list", "devices", "available", "--json"],
+                "owned-simulator-inventory",
+            )
+        )
+        identifier = owned(inventory, identifier)
         container = Path(
-            run(
+            read_only_control(
                 ["xcrun", "simctl", "get_app_container", identifier, BUNDLE, "data"],
-                capture_output=True,
-                text=True,
-                timeout=15,
-                check=True,
-            ).stdout.strip()
+                "owned-app-container",
+            ).strip()
         ).resolve()
         parts = [part.lower() for part in container.parts]
         if not any(
@@ -171,12 +197,12 @@ def prepare(
             for i in range(len(parts) - 2)
         ):
             raise ValueError("Only the owned simulator container may be read")
-        attempted = True
         remaining = deadline - clock()
         if remaining <= 0:
             raise TimeoutError("No startup time remains for the owned simulator launch")
         # CoreSimulator can acknowledge a cold launch slowly after OS boot.
         # Its command still shares the original 180-second startup deadline.
+        attempted = True
         launch_timeout = min(LAUNCH_COMMAND_SECONDS, remaining)
         value["normal_launch_command_deadline_seconds"] = launch_timeout
         pid, acknowledgement_error = None, None

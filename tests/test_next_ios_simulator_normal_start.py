@@ -460,3 +460,139 @@ def test_launch_timeout_cannot_pass_without_independent_fresh_app_evidence(
     assert result.get("last_condition", {}).get("stage") == expected[broken]
     assert "a" * 43 not in report.read_text()
     assert "http://127.0.0.1:27199" not in report.read_text()
+
+
+def slow_read_queries(fixture, *, inventory=(), container=(), launch=0):
+    delays = {"list": iter(inventory), "get_app_container": iter(container)}
+
+    def run(command, **options):
+        operation = command[2]
+        delay = next(delays[operation], 0) if operation in delays else launch if operation == "launch" else 0
+        budget = options["timeout"]
+        fixture.elapsed += min(delay, budget)
+        if delay > budget:
+            fixture.calls.append(command)
+            raise subprocess.TimeoutExpired(command, budget)
+        return fixture.run(command, **options)
+
+    return run
+
+
+def prepare_with_queries(fixture, report, *, timeout=180, **delays):
+    return MODULE["prepare"](
+        IDENTIFIER, report, timeout=timeout,
+        run=slow_read_queries(fixture, **delays),
+        request_status=fixture.request, clock=lambda: fixture.elapsed,
+        epoch=lambda: 1000, sleep=fixture.sleep,
+        executable=lambda pid: kernel_path(fixture),
+    )
+
+
+def test_transient_inventory_timeout_still_requires_the_fresh_owned_app(tmp_path):
+    fixture = PrivateSimulator(tmp_path)
+    report = tmp_path / "proof.json"
+    result = prepare_with_queries(fixture, report, inventory=[61, 0])
+    assert result["ok"] and fixture.elapsed == 60
+    assert [c[2] for c in fixture.calls] == ["list", "list", "get_app_container", "launch", "terminate"]
+    assert [r["outcome"] for r in result["read_only_control_attempts"]] == ["timeout", "success", "success"]
+    assert result["fresh_kernel_executable_verified"] and result["freshly_painted_page_observed"]
+    assert result["authenticated_backend_status_200"] and result["normal_app_terminated_before_XCTest"]
+    assert result["all_XCTest_UI_journeys_still_required"] and not result["interactive_UI_qualification"]
+    assert MODULE["MAX_SECONDS"] == 180
+    assert "a" * 43 not in report.read_text()
+
+
+def test_slow_container_inspection_uses_the_same_original_startup_budget(tmp_path):
+    fixture = PrivateSimulator(tmp_path)
+    result = prepare_with_queries(fixture, tmp_path / "proof.json", container=[35])
+    assert result["ok"] and fixture.elapsed == 35
+    assert result["normal_launch_command_deadline_seconds"] == 90
+    assert [c[2] for c in fixture.calls] == ["list", "get_app_container", "launch", "terminate"]
+    assert result["read_only_control_attempts"][-1]["elapsed_seconds"] == 35
+
+
+def test_repeated_inventory_timeouts_keep_a_failed_report_without_launching(tmp_path):
+    fixture = PrivateSimulator(tmp_path)
+    report = tmp_path / "proof.json"
+    with pytest.raises(subprocess.TimeoutExpired):
+        prepare_with_queries(fixture, report, inventory=[61, 61])
+    result = json.loads(report.read_text())
+    assert not result["ok"] and result["error_kind"] == "TimeoutExpired"
+    assert fixture.elapsed == 120 and [c[2] for c in fixture.calls] == ["list", "list"]
+    assert [r["outcome"] for r in result["read_only_control_attempts"]] == ["timeout", "timeout"]
+    assert result["all_XCTest_UI_journeys_still_required"] and fixture.requests == []
+    assert not result.get("normal_app_terminated_before_XCTest", False)
+
+
+def test_retry_never_trusts_foreign_or_unready_inventory(tmp_path):
+    fixture = PrivateSimulator(tmp_path)
+    fixture.row["name"] = "owner preserved simulator"
+    report = tmp_path / "proof.json"
+    with pytest.raises(ValueError):
+        prepare_with_queries(fixture, report, inventory=[61, 0])
+    result = json.loads(report.read_text())
+    assert not result["ok"] and result["error_kind"] == "ValueError"
+    assert [c[2] for c in fixture.calls] == ["list", "list"] and fixture.requests == []
+    assert result["all_XCTest_UI_journeys_still_required"]
+
+
+def test_query_time_is_subtracted_from_the_single_launch_budget(tmp_path):
+    fixture = PrivateSimulator(tmp_path)
+    report = tmp_path / "proof.json"
+    with pytest.raises(subprocess.TimeoutExpired):
+        prepare_with_queries(fixture, report, timeout=100, inventory=[61, 25], launch=20)
+    result = json.loads(report.read_text())
+    assert not result["ok"] and result["normal_launch_command_deadline_seconds"] == 15
+    assert fixture.elapsed == 100 and fixture.requests == []
+    assert [c[2] for c in fixture.calls].count("launch") == 1
+    assert result["normal_app_terminated_before_XCTest"]
+
+
+def test_non_timeout_inventory_error_is_reported_without_retry(tmp_path):
+    fixture = PrivateSimulator(tmp_path)
+    report = tmp_path / "proof.json"
+
+    def rejected(command, **options):
+        fixture.calls.append(command)
+        raise subprocess.CalledProcessError(1, command)
+
+    with pytest.raises(subprocess.CalledProcessError):
+        MODULE["prepare"](IDENTIFIER, report, run=rejected)
+    result = json.loads(report.read_text())
+    assert not result["ok"] and result["error_kind"] == "CalledProcessError"
+    assert [c[2] for c in fixture.calls] == ["list"]
+    assert result["all_XCTest_UI_journeys_still_required"]
+
+
+def test_invalid_inventory_data_never_launches_or_retries(tmp_path):
+    fixture = PrivateSimulator(tmp_path)
+    report = tmp_path / "proof.json"
+
+    def invalid(command, **options):
+        fixture.calls.append(command)
+        return subprocess.CompletedProcess(command, 0, "not JSON")
+
+    with pytest.raises(json.JSONDecodeError):
+        MODULE["prepare"](IDENTIFIER, report, run=invalid)
+    assert not json.loads(report.read_text())["ok"]
+    assert [c[2] for c in fixture.calls] == ["list"]
+
+
+def test_expired_inspection_budget_cannot_start_a_second_query(tmp_path):
+    fixture = PrivateSimulator(tmp_path)
+    report = tmp_path / "proof.json"
+
+    def stalled(command, **options):
+        fixture.calls.append(command)
+        fixture.elapsed += 181
+        raise subprocess.TimeoutExpired(command, options["timeout"])
+
+    with pytest.raises(TimeoutError):
+        MODULE["prepare"](
+            IDENTIFIER, report, run=stalled, clock=lambda: fixture.elapsed,
+        )
+    result = json.loads(report.read_text())
+    assert not result["ok"] and result["error_kind"] == "TimeoutError"
+    assert [c[2] for c in fixture.calls] == ["list"] and fixture.requests == []
+    assert len(result["read_only_control_attempts"]) == 1
+    assert result["all_XCTest_UI_journeys_still_required"]

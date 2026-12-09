@@ -4,7 +4,8 @@
 
 The installed separate neXt preview remains **654.1 / 0.1.44**, with renewed
 personal signing and its saved data intact. Regular Family **47.6** is unchanged.
-The separate Family Mailbox Test remains **743.1 / 0.6.35**.
+The separate Family Mailbox Test is now **777.1 / 0.6.35**; its attachment
+controls and preserving upgrade passed independently.
 
 All three `455bf0c` archives passed their five integrity stages. The subsequent
 `a6cb92d` iPad suite passed all **445 native cases** and identity export
@@ -53,6 +54,19 @@ actual Confirm target, requires the question to close and waits for the real
 identity, retained-contact and fresh signed-reply checks all remain. This
 boundary runs immediately after identity cancellation so failures are found
 before the longer service and backup journeys. No application inputs change.
+
+The subsequent Intel compact-phone and iPad jobs at `18a306a` each passed all
+445 native cases, then failed before any interface case started: the read-only
+`simctl list devices available` query exceeded its 15-second limit after OS
+boot. Both original artifact archives and logs are retained. Read-only inventory
+and container queries now allow at most two bounded attempts, consume the
+existing 180-second startup budget and record failures even before app launch.
+Ownership checks, the independent fresh kernel/backend/render checks, mandatory
+termination and every actual interface journey remain required. Non-timeout
+errors and invalid/foreign inventory never gain retries. All 32 local startup
+checks passed, including a regression that reproduces the exact prior timeout.
+The app/runtime/dependency/archive inputs remain unchanged; this is a runner
+repair, not a passing interface qualification or public release.
 
 No replacement has been installed. See [Public-launch readiness](../docs/RELEASE_READINESS.md)
 for distribution and physical-device gates. Apple enrollment remains on hold.
