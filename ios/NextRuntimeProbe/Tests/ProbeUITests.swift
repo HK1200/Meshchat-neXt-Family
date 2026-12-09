@@ -364,9 +364,8 @@ final class ProbeUITests: XCTestCase {
             // retained failure has this focused TextView, not a UIAlert.
             if inlineName.exists {
                 typeFilesFolderName(name, into: inlineName, in: app)
-                // Both remote-keyboard Done and Return left this editor open
-                // in the retained recordings. Deselect it through a verified
-                // empty point in Files, just as a user can, to commit the name.
+                // Use the actual Files keyboard commit action and require its
+                // editor to close before entering the real destination folder.
                 finishFilesFolderRename(inlineName, in: app)
                 XCTAssertTrue(inlineName.waitForNonExistence(timeout: 10),
                               "Files must finish the real inline rename: \(app.debugDescription)")
@@ -392,48 +391,35 @@ final class ProbeUITests: XCTestCase {
     }
 
     private func finishFilesFolderRename(_ editor: XCUIElement, in app: XCUIApplication) {
-        // This is a layout ancestor, whose own hit-test can be false while
-        // its visible controls work. Select only the actual editor's ancestor
-        // and validate its visible geometry and the real Files Save control.
-        let content = app.collectionViews.matching(identifier: "File View")
-            .containing(.textView, identifier: "DOC.inlineRenameField").firstMatch
-        XCTAssertTrue(content.waitForExistence(timeout: 10), "Files must publish the current editor's content")
-        let frame = content.frame
-        let visible = frame.intersection(app.frame)
-        XCTAssertTrue(frame.width > 0 && frame.height > 0 && visible.width > 0 && visible.height > 0
-                      && frame.intersects(editor.frame), "The editor and Files content must have real visible geometry")
-        let save = app.navigationBars.buttons["Save"].firstMatch
-        // Files can publish a visible Save button with no activation point
-        // while its inline name editor owns input. That unrelated hit test
-        // must not block tapping empty content to finish the edit. Require
-        // the real enabled/hittable Save immediately before its actual tap,
-        // after the name is committed and the destination entered, above.
-        XCTAssertTrue(save.waitForExistence(timeout: 10), "Files must publish its actual save control")
-        let saveVisible = save.frame.intersection(app.frame)
-        XCTAssertTrue(saveVisible.width > 0 && saveVisible.height > 0,
-                      "The Files save control must have visible geometry")
+        // The original iPad and phone hierarchies expose the system keyboard's
+        // Done action. Empty-content events leave this editor focused; use its
+        // semantic commit control, with an explicit settled press instead of
+        // XCTest's inferred activation point. Never tap a backup sheet's Done.
         let keyboard = app.keyboards.firstMatch
-        // Include the keyboard's suggestion/accessory area in the exclusion.
-        let keyboardTop = keyboard.exists ? keyboard.frame.minY - 60 : app.frame.maxY
-        let occupied = content.cells.allElementsBoundByIndex.map { $0.frame } + [editor.frame]
-        let offsets = [CGVector(dx: 0.8, dy: 0.25), CGVector(dx: 0.8, dy: 0.4),
-                       CGVector(dx: 0.65, dy: 0.25), CGVector(dx: 0.65, dy: 0.4),
-                       CGVector(dx: 0.8, dy: 0.55), CGVector(dx: 0.5, dy: 0.4)]
-        guard let vacant = offsets.first(where: { offset in
-            let point = CGPoint(x: frame.minX + frame.width * offset.dx,
-                                y: frame.minY + frame.height * offset.dy)
-            return visible.contains(point) && point.y < keyboardTop
-                && !occupied.contains(where: { $0.contains(point) })
-        }) else {
-            XCTFail("Files must expose an empty visible content point outside its editor and keyboard")
-            return
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 10))
+        let done = keyboard.buttons.matching(identifier: "Done").firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 10), "Files must expose the real keyboard Done action")
+        var previous = CGRect.zero
+        var stable = 0
+        let deadline = Date().addingTimeInterval(15)
+        while Date() < deadline {
+            let frame = done.frame
+            stable = frame == previous && !frame.isEmpty ? stable + 1 : 0
+            previous = frame
+            if stable >= 3 && done.isEnabled && done.isHittable { break }
+            Thread.sleep(forTimeInterval: 0.15)
         }
+        let visible = done.frame.intersection(keyboard.frame).intersection(app.frame)
+        let center = CGPoint(x: done.frame.midX, y: done.frame.midY)
+        XCTAssertTrue(stable >= 3 && done.isEnabled && done.isHittable,
+                      "The actual keyboard commit control must settle before its one press")
+        // Apple's edge key extends half a point beyond the screen in the
+        // original hierarchy. Its visible key area and center must be usable.
+        XCTAssertTrue(visible.width >= 30 && visible.height >= 30 && visible.contains(center))
+        XCTAssertTrue(editor.exists, "Commit only the still-active Files name editor")
         let before = XCTAttachment(screenshot: app.screenshot())
-        before.name = "Files before committing inline rename"; before.lifetime = .keepAlways; add(before)
-        // An inferred tap left the real editor focused in the retained iPad
-        // recording. Press this single verified empty point explicitly, just
-        // as for the settled native export control. Never retry navigation.
-        content.coordinate(withNormalizedOffset: vacant).press(forDuration: 0.1)
+        before.name = "Files keyboard before committing inline rename"; before.lifetime = .keepAlways; add(before)
+        done.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1)
     }
 
     private func dismissFilesTypingHint(in app: XCUIApplication) {
