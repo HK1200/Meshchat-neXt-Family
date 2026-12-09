@@ -62,7 +62,7 @@ def capture_failed_app(destination, prefix):
 
 def run_cases(source, test_run, destination, prefix, *, run=subprocess.run,
               read=subprocess.check_output, capture=capture_failed_app,
-              watcher_factory=threading.Timer, sample_inflight=False):
+              watcher_factory=threading.Timer, sample_inflight=False, prepare_case=None):
     names = ordered_case_names(source)
     plan = {'source_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
             'cases': names, 'verified': [], 'inflight_samples_enabled': sample_inflight}
@@ -73,6 +73,15 @@ def run_cases(source, test_run, destination, prefix, *, run=subprocess.run,
         result = Path(str(prefix) + f'-{index:02d}-{name}.xcresult')
         # Preserve the actual failed bundle for the existing diagnostic export.
         Path(str(prefix) + '-failed-path.txt').write_text(str(result) + '\n')
+        if prepare_case is not None:
+            try:
+                prepare_case(name, result)
+            except (OSError, ValueError, subprocess.SubprocessError, RuntimeError):
+                # A missing private input is a fixture failure, never a passing
+                # app result. Keep all earlier cases and stop before this one.
+                plan['failure'] = {'case': name, 'kind': 'private_input_preparation_failed'}
+                plan_path.write_text(json.dumps(plan, indent=2) + '\n')
+                return 1
         command = ['xcodebuild', 'test-without-building', '-xctestrun', str(test_run),
                    '-only-testing:NextRuntimeProbeUITests/ProbeUITests/' + name,
                    '-destination', destination, '-resultBundlePath', str(result),
@@ -130,6 +139,33 @@ def run_cases(source, test_run, destination, prefix, *, run=subprocess.run,
     return 0
 
 
+CONTACT_IMPORT_CASE = 'testContactCodeImportReviewsExistingContactWithoutRequestingCamera'
+
+
+def contact_input_preparer(binding_path, peer_path, destination):
+    # Every test-without-building invocation is a separate process. Seed the
+    # private contact immediately before its own case rather than depending on
+    # clipboard state surviving earlier backup/restore and runner teardown.
+    spec = importlib.util.spec_from_file_location('case_input_services',
+            Path(__file__).with_name('simulator-input-services.py'))
+    module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+    binding = json.loads(binding_path.read_text())
+    peer = json.loads(peer_path.read_text())
+    match = re.fullmatch(r'platform=iOS Simulator,arch=(?:arm64|x86_64),id=([A-Fa-f0-9-]{36})', destination)
+    if not match or match.group(1).lower() != binding['simulator'].lower():
+        raise ValueError('The contact fixture must target this exact owned simulator')
+    # Validate ownership and private fixture again in configure before simctl.
+    def prepare(name, result):
+        if name != CONTACT_IMPORT_CASE:
+            return
+        report = dict(ok=False)
+        try:
+            module.configure(binding, peer, report, clipboard_only=True)
+        finally:
+            Path(str(result) + '-private-input.json').write_text(json.dumps(report, indent=2) + '\n')
+    return prepare
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', required=True, type=Path)
@@ -138,5 +174,15 @@ if __name__ == '__main__':
     parser.add_argument('--prefix', required=True, type=Path)
     parser.add_argument('--sample-inflight', action='store_true',
                         help='Explicit intrusive stack diagnosis; off during normal qualification')
+    parser.add_argument('--input-binding', type=Path)
+    parser.add_argument('--input-peer', type=Path)
     args = parser.parse_args()
-    raise SystemExit(run_cases(args.source, args.xctestrun, args.destination, args.prefix, sample_inflight=args.sample_inflight))
+    if (args.input_binding is None) != (args.input_peer is None):
+        parser.error('Both owned simulator binding and private peer are required')
+    prepare = None
+    if args.input_binding is not None:
+        if CONTACT_IMPORT_CASE not in case_names(args.source):
+            parser.error('The complete source must include the actual contact import journey')
+        prepare = contact_input_preparer(args.input_binding, args.input_peer, args.destination)
+    raise SystemExit(run_cases(args.source, args.xctestrun, args.destination, args.prefix,
+                               sample_inflight=args.sample_inflight, prepare_case=prepare))

@@ -2055,3 +2055,30 @@ Every other native and interface journey remains mandatory. This is an
 application change, so the earlier 755.1 archives cannot qualify it: new normal,
 inspection and Store archives and complete checks on all three displays are
 required. Regular Family stays intact and Apple enrollment remains on hold.
+
+## Native field replacement correction — December 8, 2026
+
+The compact-phone `455bf0c` job passed all 445 native cases and the explicit
+identity-cancellation journey. The next journey failed while clearing the
+prefilled SIP hostname: the normal field tap placed the caret inside the value,
+and repeated Backspace left the suffix `com` after the caret. The original
+hierarchy confirms that the intended hostname field had keyboard focus. This
+failed workflow and its original result bundle remain retained.
+
+The test now uses Apple's native Select All keyboard action before one Delete.
+The empty-value wait, exact replacement value, all draft checks and both
+unavailable-service Save protections remain required. No account is saved and
+no SIP command is sent. Application and archive inputs are unchanged; the
+fresh 769.1 normal, inspection and Store archives retain their five verified
+integrity stages. Full interface qualification remains required. Regular Family
+and Apple enrollment remain untouched.
+
+The same caller audit found the RNode journey entering its first field without
+using the shared keyboard-dismissal helper, then trying to tap Done typing
+again after its later replacements. It now uses the helper consistently and
+requires the keyboard to be absent before Save. Endpoint, frequency, bandwidth,
+Save, disabled-radio and restart-preservation assertions are unchanged. This
+additional test-only correction prevents the already diagnosed duplicate-action
+pattern from blocking the later radio-profile journey.
+
+The same source's iPad and large iPhone runs passed all 445 native cases, identity cancellation, unavailable-account preservation, and the real encrypted Files export/import/cold restore. Both then stopped at the contact-import Paste action: the expected address did not appear. These are retained failures, not full passes. The harness now refreshes only the owned simulator's private contact code immediately before that separate XCTest invocation and checks the actual Paste control is enabled, hittable and settled. The unchanged UI must still display the exact signed fixture address, recognize the existing contact, offer no overwrite, request no camera access and preserve the current identity. The earlier single clipboard seed does not prove it survived other runners or backup/restore; this isolation is not yet proof of the failure's cause. No runtime, dependency or archive-build input changes are part of this repair.

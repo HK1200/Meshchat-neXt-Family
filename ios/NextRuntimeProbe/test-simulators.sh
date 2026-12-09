@@ -411,7 +411,8 @@ PYTHON
     if python3 "$probe/run-ui-cases.py" --source "$scratch/Tests/ProbeUITests.swift" \
         --xctestrun "${test_runs[0]}" \
         --destination "platform=iOS Simulator,arch=$simulator_arch,id=$destination" \
-        --prefix "$result_set/$device-ui"; then
+        --prefix "$result_set/$device-ui" \
+        --input-binding "$scratch/startup-ready/binding.json" --input-peer "$scratch/echo/peer.json"; then
         :
     else
         local ui_status=$?

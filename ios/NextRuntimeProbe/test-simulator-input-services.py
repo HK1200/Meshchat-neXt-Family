@@ -44,6 +44,19 @@ class InputServicesTests(unittest.TestCase):
         self.assertEqual(self.report['contact_verification'],'required_native_Paste_button_UI_case')
         self.assertEqual([kw['timeout'] for _,kw in self.events],[15,m.MAX_SECONDS])
 
+    def test_contact_only_refresh_never_changes_location_or_claims_an_import(self):
+        result = m.configure(self.binding, self.peer, self.report, run=self.run_command,
+                             clock=lambda: self.now, sleep=self.advance, clipboard_only=True)
+        self.assertTrue(result['ok'])
+        self.assertTrue(result['clipboard_only'])
+        self.assertEqual([a[2] for a, _ in self.events], ['pbcopy'])
+        self.assertEqual(self.events[0][0][3], DEVICE)
+        self.assertEqual(self.events[0][1]['input'], 'lxmf://' + ADDRESS)
+        self.assertFalse(result['exact_public_contact_read_back'])
+        self.assertFalse(result['physical_device_touched'])
+        self.assertFalse(result['host_clipboard_touched'])
+        self.assertEqual(result['contact_verification'], 'required_native_Paste_button_UI_case')
+
     def test_transient_CoreSimulator_timeout_retries_only_the_owned_copy(self):
         def command(args,**kwargs):
             if not self.events:

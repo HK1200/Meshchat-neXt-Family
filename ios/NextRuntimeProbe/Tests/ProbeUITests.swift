@@ -471,7 +471,9 @@ final class ProbeUITests: XCTestCase {
         XCTAssertFalse(XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch.exists)
         let paste = app.buttons["next-contact-import-paste"]
         XCTAssertTrue(paste.waitForExistence(timeout: 15), app.debugDescription)
-        paste.tap()
+        XCTAssertTrue(paste.isEnabled && paste.isHittable, app.debugDescription)
+        tapSettledButton(paste, in: app.collectionViews["next-contact-import-form"],
+                         app: app, native: true, explicitCenter: true)
         let address = app.staticTexts["next-contact-import-address"]
         XCTAssertTrue(address.waitForExistence(timeout: 30), app.debugDescription)
         XCTAssertEqual(address.label, fixture.address)
@@ -1086,17 +1088,16 @@ final class ProbeUITests: XCTestCase {
         transport.buttons["Wi-Fi"].tap()
         let endpoint = app.textFields["next-rnode-endpoint"]
         XCTAssertTrue(endpoint.waitForExistence(timeout: 10))
-        endpoint.tap()
-        endpoint.typeText("127.0.0.1")
+        replace(endpoint, with: "127.0.0.1", in: app)
         let frequency = app.textFields["next-rnode-frequency"]
         reveal(frequency, in: form); replace(frequency, with: "915", in: app)
         let bandwidth = app.textFields["next-rnode-bandwidth"]
         reveal(bandwidth, in: form); replace(bandwidth, with: "250", in: app)
         XCTAssertEqual(endpoint.value as? String, "127.0.0.1")
         XCTAssertEqual(frequency.value as? String, "915")
-        let typingDone = app.buttons["Done typing"]
-        XCTAssertTrue(typingDone.waitForExistence(timeout: 10))
-        typingDone.tap()
+        // The shared typing helper already dismissed the actual keyboard.
+        // Check its absence before Save rather than tapping that accessory twice.
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
         let save = app.buttons["next-rnode-save"]
         reveal(save, in: form)
         XCTAssertTrue(save.isEnabled)
@@ -1532,7 +1533,13 @@ final class ProbeUITests: XCTestCase {
         if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { field.tap() }
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), app.debugDescription)
         if !previous.isEmpty {
-            app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: previous.count))
+            // A normal tap can place the caret inside a prefilled hostname.
+            // Backspacing its full length then leaves the suffix after the
+            // caret. Select this entire native input with the documented
+            // keyboard action before deleting; keep the exact empty-value
+            // and full replacement assertions below.
+            field.typeKey("a", modifierFlags: .command)
+            app.typeText(XCUIKeyboardKey.delete.rawValue)
             let cleared = app.textFields.matching(NSPredicate(
                 format: "identifier == %@ AND (value == nil OR value == '' OR value == %@)",
                 field.identifier, placeholder

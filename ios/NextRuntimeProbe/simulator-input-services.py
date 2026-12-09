@@ -16,7 +16,7 @@ MAX_SECONDS = 60
 
 
 def configure(binding, peer, report, *, run=subprocess.run,
-              clock=time.monotonic, sleep=time.sleep):
+              clock=time.monotonic, sleep=time.sleep, clipboard_only=False):
     identifier = normal.owned(binding['inventory'], binding['simulator'])
     parts = [part.lower() for part in Path(binding['container']).parts]
     if not any(parts[i:i+3] == ['coresimulator', 'devices', identifier]
@@ -78,10 +78,11 @@ def configure(binding, peer, report, *, run=subprocess.run,
     # single acknowledgement use the remaining ORIGINAL setup budget rather
     # than repeatedly killing it after 15 seconds. Zero exit status and the
     # unchanged signed-location UI receipt are still required; no extra time.
-    command('set_synthetic_simulator_location',
-            ['location', identifier, 'set', '48.7500000,-122.4800000'],
-            maximum_command_seconds=MAX_SECONDS)
-    report.update(ok=True, phase='owned_simulator_inputs_seeded',
+    if not clipboard_only:
+        command('set_synthetic_simulator_location',
+                ['location', identifier, 'set', '48.7500000,-122.4800000'],
+                maximum_command_seconds=MAX_SECONDS)
+    report.update(ok=True, clipboard_only=clipboard_only, phase='owned_simulator_inputs_seeded',
                   elapsed_seconds=round(clock()-started, 3))
     return report
 

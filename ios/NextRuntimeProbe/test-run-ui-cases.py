@@ -179,6 +179,51 @@ class UICaseRunnerTests(unittest.TestCase):
         with self.assertRaises(ValueError):m.passed_case(summary(),tree('testB'),'testA',['testA','testB'])
         with self.assertRaises(ValueError):m.passed_case(summary(),{},'testA',['testA'])
 
+    def test_contact_input_is_prepared_immediately_before_its_actual_case(self):
+        with tempfile.TemporaryDirectory(dir=HERE) as d:
+            root = Path(d); source = root/'ProbeUITests.swift'
+            contact = m.CONTACT_IMPORT_CASE
+            source.write_text('func testA() {} func ' + contact + '() {} func testZ() {}')
+            events = []
+            def prepare(name, result): events.append(('prepare', name))
+            def run(command, **kwargs):
+                selected = next(x for x in command if x.startswith('-only-testing:')).rsplit('/', 1)[1]
+                events.append(('run', selected)); return SimpleNamespace(returncode=0)
+            def read(command):
+                name = next(n for n in ['testA', contact, 'testZ'] if n in command[-1])
+                return json.dumps(summary() if 'summary' in command else tree(name)).encode()
+            self.assertEqual(m.run_cases(source, root/'test.xctestrun', 'disposable', root/'ui',
+                run=run, read=read, prepare_case=prepare), 0)
+            self.assertEqual(events, [pair for name in ['testA', contact, 'testZ']
+                                     for pair in [('prepare', name), ('run', name)]])
+            plan = json.loads((root/'ui-plan.json').read_text())
+            self.assertEqual(plan['verified'], plan['cases'])
+
+    def test_contact_fixture_failure_stops_before_the_case_and_never_qualifies(self):
+        with tempfile.TemporaryDirectory(dir=HERE) as d:
+            root = Path(d); source = root/'ProbeUITests.swift'
+            source.write_text('func ' + m.CONTACT_IMPORT_CASE + '() {} func testZ() {}')
+            calls = []
+            def prepare(*args): raise RuntimeError('Synthetic fixture unavailable')
+            self.assertEqual(m.run_cases(source, root/'test.xctestrun', 'disposable', root/'ui',
+                run=lambda *a, **k: calls.append(a), prepare_case=prepare), 1)
+            self.assertEqual(calls, [])
+            plan = json.loads((root/'ui-plan.json').read_text())
+            self.assertEqual(plan['verified'], [])
+            self.assertEqual(plan['failure'], {'case': m.CONTACT_IMPORT_CASE,
+                                              'kind': 'private_input_preparation_failed'})
+            self.assertFalse((root/'ui-summary.json').exists())
+
+    def test_contact_fixture_rejects_physical_or_mismatched_destination(self):
+        with tempfile.TemporaryDirectory(dir=HERE) as d:
+            root = Path(d); binding = root/'binding.json'; peer = root/'peer.json'
+            binding.write_text(json.dumps({'simulator': '01234567-1234-4234-9234-123456789abc'}))
+            peer.write_text('{}')
+            for destination in ['platform=iOS,id=00008020-0005055136E9402E',
+                                'platform=iOS Simulator,arch=arm64,id=11234567-1234-4234-9234-123456789abc']:
+                with self.subTest(destination=destination), self.assertRaises(ValueError):
+                    m.contact_input_preparer(binding, peer, destination)
+
     def test_actual_ui_inventory_and_duplicate_source_rejection(self):
         names=m.case_names(HERE/'Tests/ProbeUITests.swift')
         self.assertEqual(len(names),16)
