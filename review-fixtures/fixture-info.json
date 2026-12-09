@@ -1,0 +1,17 @@
+{
+  "purpose": "Temporary synthetic files for stock-iPad native Files selection and size-boundary testing. No personal data.",
+  "files": [
+    {
+      "file": "Family-review-valid-20261209.bin",
+      "size": 45,
+      "sha256": "611e2699b679e77325b61bf0efff05cca691b13586998ccd03b14d6c82c90416",
+      "synthetic_only": true
+    },
+    {
+      "file": "Family-review-oversize-20261209.bin",
+      "size": 9950001,
+      "sha256": "4d57b3bb80bad51f792301aa07600a49ce9fdead9a015a36a148fd5029a485e2",
+      "synthetic_only": true
+    }
+  ]
+}
