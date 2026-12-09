@@ -12,3 +12,7 @@ Original failures are retained. Each action records its actual Files hierarchy;
 only navigation into the exact named folder followed by the real native export
 callback qualifies the diagnostic. An inline rename view remaining in the tree
 is recorded separately from whether the folder actually opens.
+
+The focused rerun matches the production backup type declaration and records
+the actual destination, Save availability and bounded document-provider logs.
+The fixture remains synthetic; encrypted backup qualification is separate.

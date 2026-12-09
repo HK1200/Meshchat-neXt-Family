@@ -14,11 +14,21 @@ targets:
     sources:
       - App.swift
       - ../NextRuntimeProbe/App/NextProfileBackupPicker.swift
+    info:
+      path: FilesCheckInfo.plist
+      properties:
+        CFBundleDisplayName: Files Picker Check
+        UILaunchScreen: {}
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: org.meshchat.next.private-profile-backup
+            UTTypeDescription: Meshchat neXt encrypted app backup
+            UTTypeConformsTo: [public.data, public.content]
+            UTTypeTagSpecification:
+              public.filename-extension: [nxtbackup]
+              public.mime-type: application/vnd.meshchat.next.private-profile-backup
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.meshchat.next.files-picker-checks
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_CFBundleDisplayName: Files Picker Check
   FilesPickerUITests:
     type: bundle.ui-testing

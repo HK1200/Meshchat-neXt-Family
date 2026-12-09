@@ -17,4 +17,13 @@ if [[ -d Results/FilesPicker.xcresult ]]; then
  xcrun xcresulttool get test-results summary --path Results/FilesPicker.xcresult > Results/summary.json || true
  xcrun xcresulttool export attachments --path Results/FilesPicker.xcresult --output-path Results/attachments || true
 fi
+python3 - "$destination" "$PWD/Results/files-provider.log" <<'PYTHON'
+import subprocess,sys
+from pathlib import Path
+try:
+    result=subprocess.run(['xcrun','simctl','spawn',sys.argv[1],'log','show','--last','20m','--style','compact','--predicate','process == "fileproviderd" OR subsystem BEGINSWITH "com.apple.DocumentManager"'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=30)
+    Path(sys.argv[2]).write_bytes(result.stdout[-8*1024*1024:])
+except subprocess.TimeoutExpired as error:
+    Path(sys.argv[2]).write_bytes(b'Bounded diagnostic log query timed out\n'+(error.stdout or b'')[-1024*1024:])
+PYTHON
 exit "$status"

@@ -20,7 +20,7 @@ final class FilesPickerChecks: XCTestCase {
                 print(String(decoding: data, as: UTF8.self))
             }
         }
-        for (index, method) in ["icon-double-tap", "content-tap", "save-toolbar"].enumerated() {
+        for (index, method) in ["icon-double-tap"].enumerated() {
             let app = XCUIApplication()
             app.launchEnvironment["FILES_CHECK_METHOD"] = method
             app.launch()
@@ -87,10 +87,14 @@ final class FilesPickerChecks: XCTestCase {
                     opened = directory.waitForExistence(timeout: 10)
                 }
             }
-            if opened && save.exists && save.isEnabled && save.isHittable { save.tap() }
+            let writable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND enabled == true"), object: save)
+            let destinationReady = opened && XCTWaiter.wait(for: [writable], timeout: 15) == .completed
+            let saveEnabled = save.exists && save.isEnabled
+            let saveHittable = save.exists && save.isHittable
+            if destinationReady && saveHittable { save.tap() }
             let exported = app.staticTexts["fixture-saved"].waitForExistence(timeout: 15)
             capture(app, method + " after action")
-            let observation: [String: Any] = ["method": method, "folder": name, "action_available": available, "actual_named_folder_opened": opened, "followup_named_folder_double_tap": followedNamedFolder, "inline_editor_still_in_tree": editor.exists, "real_export_callback": exported]
+            let observation: [String: Any] = ["method": method, "folder": name, "action_available": available, "actual_named_folder_opened": opened, "followup_named_folder_double_tap": followedNamedFolder, "inline_editor_still_in_tree": editor.exists, "save_enabled": saveEnabled, "save_hittable": saveHittable, "real_export_callback": exported]
             observations.append(observation)
             print("Files diagnostic observation: \(observation)")
             app.terminate()

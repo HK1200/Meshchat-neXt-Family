@@ -27,3 +27,4 @@ ios/ProfileBackupChecks/ProfileBackupChecks.xcodeproj/
 ios/FilesPickerChecks/Results/
 ios/FilesPickerChecks/DerivedData/
 ios/FilesPickerChecks/FilesPickerChecks.xcodeproj/
+ios/FilesPickerChecks/FilesCheckInfo.plist
