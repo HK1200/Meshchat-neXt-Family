@@ -10,9 +10,12 @@ forty messages and preferences; actual day/night typing and private TCP
 reconnection passed. The test app is closed. Earlier QR and radio results keep
 their original build scope.
 
-The newer neXt **743.1** unsigned normal, inspection and App Store archives
-passed all five integrity stages from source `1bdcbfd`. This candidate includes
-native system Paste and distinct field focus in account, radio and push forms.
+The earlier neXt **743.1** unsigned normal, inspection and App Store archives
+passed all five integrity stages from source `1bdcbfd`. They include native
+system Paste and distinct field focus in account, radio and push forms. They
+predate the SIP draft-availability repair and no longer qualify the replacement.
+Fresh normal, inspection and Store archives are required from the repaired
+application source, alongside all three complete simulator suites.
 Full interface qualification is still pending. The prior test incorrectly
 required new-folder creation before exporting. The independent production
 export-picker diagnostic now passes on **iOS 18.6 and 26.5** at the real
@@ -31,6 +34,16 @@ export confirmation remained open after the test's screen-edge tap. The
 follow-up targets its actual native dismissal surface and tests that boundary
 first. Every full journey remains required; partial results do not qualify an
 installation or listing export. No application input changed.
+
+The same full iPad attempt also passed all 445 native cases and ten interface
+journeys, including the complete backup round trip, signed messaging, location
+consent controls and Nomad save/restart. It failed in the SIP form because the
+isolated account service correctly denies management and the view hid the draft
+fields. The repair keeps draft fields visible after status loads, while Save,
+Connect, Remove and Disconnect remain disabled without account-management
+capability. The existing incomplete-password check remains; an additional
+complete dummy draft must also remain unable to save in the isolated profile.
+No SIP command is sent by that UI check.
 
 The new qualification requires **445 native and 16 interface cases per display**
 on compact iPhone, large iPhone and iPad: **1,383 actual passing records**.

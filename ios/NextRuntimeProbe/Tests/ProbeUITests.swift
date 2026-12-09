@@ -917,6 +917,16 @@ final class ProbeUITests: XCTestCase {
         let save = app.buttons["next-sip-save"]
         reveal(save, in: form)
         XCTAssertFalse(save.isEnabled, "A new account still needs its password")
+        let show = app.switches["Show password"]
+        reveal(show, in: form, up: false)
+        XCTAssertEqual(show.value as? String, "0")
+        show.tap()
+        let password = app.textFields["next-sip-password"]
+        reveal(password, in: form, up: false)
+        replace(password, with: "fixture-only", in: app)
+        XCTAssertEqual(password.value as? String, "fixture-only")
+        reveal(save, in: form)
+        XCTAssertFalse(save.isEnabled, "Even a complete draft must not save credentials or connect in the isolated profile")
         // No Save or Call action: an invalid test provider must receive nothing.
         app.navigationBars["SIP accounts"].buttons["Done"].tap()
         XCTAssertTrue(app.buttons["next-calling-menu"].waitForExistence(timeout: 15))

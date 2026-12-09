@@ -18,9 +18,10 @@ def case_names(source):
 
 def ordered_case_names(source):
     names = case_names(source)
-    # Exercise the actual failed cancellation boundary first, then the complete
-    # encrypted Files journey. Every other source case still runs exactly once.
+    # Exercise the known cancellation and unavailable-service boundaries first,
+    # then the complete encrypted Files journey. Every source case still runs once.
     priority = ['testIdentityBackupUsesTheRunningIdentityWithoutChangingIt',
+                'testPrivateServiceEditorsKeepOptionalAccountsDisabled',
                 'testPrivateBackupFilesExportImportAndColdRestorePreservesIdentity']
     return [name for name in priority if name in names] + [name for name in names if name not in priority]
 

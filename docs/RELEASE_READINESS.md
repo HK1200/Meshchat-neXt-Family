@@ -135,8 +135,11 @@ screen retained the saved contacts and photo. This verifies the upgrade and
 contact-card repair; current-build radio, call and background trials remain
 separate requirements.
 
-neXt's **743.1** normal and inspection device packages and unsigned App Store
-archive passed all five independent integrity stages from source `1bdcbfd`.
+neXt's earlier **743.1** normal and inspection device packages and unsigned
+App Store archive passed all five independent integrity stages from source
+`1bdcbfd`. The SIP draft-availability repair changes the app, so those packages
+are not eligible for the replacement; all three archive variants must be
+rebuilt and verified from the new source.
 The earlier complete interface runs failed an incidental new-folder setup.
 A separate native export-picker diagnostic now passes on iOS 18.6 and 26.5
 using the actual local Files destination. The full backup test now uses that
@@ -149,6 +152,13 @@ encrypted backup round trip, contact import, conversation deletion and signed
 messaging. Its fifth journey failed while dismissing the identity-export
 confirmation. Original failed evidence is retained. The test repair targets the
 system dismissal surface; the complete qualification gate remains unchanged.
+
+The iPad reached ten passing interface journeys and all 445 native checks,
+then failed the optional SIP form: its isolated account service disabled
+management and the view hid the fields the draft test needs. The repaired form
+keeps drafts visible while Save and connection/account actions require the
+account service. A complete dummy draft must stay unsavable in the isolated
+profile. This changes the application and requires fresh archive checks.
 
 The complete qualification still requires **445 native + 16 interface cases
 on each of three displays: 1,383 actual passing records**. Earlier native

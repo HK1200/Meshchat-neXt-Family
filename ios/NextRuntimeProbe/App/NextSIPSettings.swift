@@ -67,14 +67,16 @@ struct NextSIPSettings: View {
                         }
                     }.disabled(busy)
                 }
-                if state?.account_management_available == true {
+                // Keep the unsaved draft available while the service is
+                // unavailable. Only the ready account service may commit it.
+                if state != nil {
                     ForEach(state?.accounts ?? []) { account in
                         Section(account.label) {
                             LabeledContent("Address", value: "\(account.extension)@\(account.host):\(account.port)")
                             Button("Edit account") { edit(account) }
                             Button("Connect account") { command(["op": "connect", "id": account.id]) }
                             Button("Remove account", role: .destructive) { command(["op": "remove", "id": account.id]) }
-                        }.disabled(busy)
+                        }.disabled(busy || state?.account_management_available != true)
                     }
                     Section(draft.id.isEmpty ? "Add account" : "Edit account") {
                         TextField("Account label", text: $draft.label).focused($typing, equals: .label)
@@ -98,11 +100,12 @@ struct NextSIPSettings: View {
                         Button("Save account") {
                             guard let payload = draft.payload else { return }
                             command(payload, saved: true)
-                        }.disabled(busy || draft.payload == nil).accessibilityIdentifier("next-sip-save")
+                        }.disabled(busy || state?.account_management_available != true || draft.payload == nil).accessibilityIdentifier("next-sip-save")
                         if !draft.id.isEmpty { Button("Add another account") { draft = NextSIPAccountDraft() } }
                     }.textInputAutocapitalization(.never).autocorrectionDisabled()
                     Section {
-                        Button("Disconnect SIP") { command(["op": "disconnect"]) }.disabled(busy)
+                        Button("Disconnect SIP") { command(["op": "disconnect"]) }
+                            .disabled(busy || state?.account_management_available != true)
                         Text("Passwords are stored only in this app’s Keychain when saving is enabled. Choose the connections this account may use.")
                             .foregroundStyle(.secondary)
                     }
