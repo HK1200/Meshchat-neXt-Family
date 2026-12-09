@@ -332,6 +332,9 @@ final class ProbeUITests: XCTestCase {
         openLocalFilesRoot(in: app)
         let name = "neXt Private Test Backups"
         let current = app.navigationBars[name]
+        // iPad exposes the active local directory through the document
+        // browser root; its toolbar retains a controller identifier.
+        let localRoot = app.otherElements["DOC.browsingRoot Source: com.apple.FileProvider.LocalStorage, Title: " + name].firstMatch
         let folder = app.cells.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", name, name + ",")).firstMatch
         if create && !folder.waitForExistence(timeout: 3) {
             // iPad's actual Files toolbar exposes New Folder directly. Its
@@ -361,10 +364,10 @@ final class ProbeUITests: XCTestCase {
             // retained failure has this focused TextView, not a UIAlert.
             if inlineName.exists {
                 typeFilesFolderName(name, into: inlineName, in: app)
-                // The retained large-phone failure typed the exact name but
-                // tapping the remote keyboard's Done left its editor focused.
-                // Send the return key to the focused editor to commit it.
-                inlineName.typeText("\n")
+                // Both remote-keyboard Done and Return left this editor open
+                // in the retained recordings. Deselect it through a verified
+                // empty point in Files, just as a user can, to commit the name.
+                finishFilesFolderRename(inlineName, in: app)
                 XCTAssertTrue(inlineName.waitForNonExistence(timeout: 10),
                               "Files must finish the real inline rename")
             } else {
@@ -373,11 +376,43 @@ final class ProbeUITests: XCTestCase {
                 XCTAssertTrue(createFolder.exists && createFolder.isEnabled); createFolder.tap()
             }
         }
-        if !current.exists {
+        if !current.exists && !localRoot.exists {
             XCTAssertTrue(folder.waitForExistence(timeout: 15) && folder.isHittable, "The actual Files folder must exist before saving or importing")
-            folder.tap()
+            // In the grid, the cell center can lie in its editable filename.
+            // Its actual visible folder icon opens the directory instead.
+            let icon = folder.images.firstMatch
+            XCTAssertTrue(icon.waitForExistence(timeout: 10) && icon.isHittable, "The real backup folder must have a visible icon")
+            icon.tap()
         }
-        XCTAssertTrue(current.waitForExistence(timeout: 15), "The native picker must enter the same real local backup folder")
+        let entered = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            current.exists || localRoot.exists
+        }, object: app)
+        XCTAssertEqual(XCTWaiter.wait(for: [entered], timeout: 15), .completed,
+                       "The native picker must enter the same real local backup folder")
+    }
+
+    private func finishFilesFolderRename(_ editor: XCUIElement, in app: XCUIApplication) {
+        let content = app.collectionViews["File View"].firstMatch
+        XCTAssertTrue(content.waitForExistence(timeout: 10) && content.isHittable)
+        let frame = content.frame
+        let visible = frame.intersection(app.frame)
+        let keyboard = app.keyboards.firstMatch
+        // Include the keyboard's suggestion/accessory area in the exclusion.
+        let keyboardTop = keyboard.exists ? keyboard.frame.minY - 60 : app.frame.maxY
+        let occupied = content.cells.allElementsBoundByIndex.map { $0.frame } + [editor.frame]
+        let offsets = [CGVector(dx: 0.8, dy: 0.25), CGVector(dx: 0.8, dy: 0.4),
+                       CGVector(dx: 0.65, dy: 0.25), CGVector(dx: 0.65, dy: 0.4),
+                       CGVector(dx: 0.8, dy: 0.55), CGVector(dx: 0.5, dy: 0.4)]
+        guard let vacant = offsets.first(where: { offset in
+            let point = CGPoint(x: frame.minX + frame.width * offset.dx,
+                                y: frame.minY + frame.height * offset.dy)
+            return visible.contains(point) && point.y < keyboardTop
+                && !occupied.contains(where: { $0.contains(point) })
+        }) else {
+            XCTFail("Files must expose an empty visible content point outside its editor and keyboard")
+            return
+        }
+        content.coordinate(withNormalizedOffset: vacant).tap()
     }
 
     private func dismissFilesTypingHint(in app: XCUIApplication) {
