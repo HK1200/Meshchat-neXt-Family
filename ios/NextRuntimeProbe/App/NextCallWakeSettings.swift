@@ -15,7 +15,8 @@ struct NextCallWakeSettings: View {
     @State private var loading = false
     @State private var visible = true
     @State private var showCode = false
-    @FocusState private var typing: Bool
+    private enum Field: Hashable { case provider, audience, code }
+    @FocusState private var typing: Field?
 
     var body: some View {
         NavigationStack {
@@ -32,9 +33,9 @@ struct NextCallWakeSettings: View {
                     if !registration.configured {
                         TextField("HTTPS call-alert provider", text: $provider)
                             .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-                            .focused($typing).accessibilityIdentifier("next-call-alert-provider")
+                            .focused($typing, equals: .provider).accessibilityIdentifier("next-call-alert-provider")
                         TextField("Provider audience", text: $audience)
-                            .textInputAutocapitalization(.never).autocorrectionDisabled().focused($typing)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled().focused($typing, equals: .audience)
                             .accessibilityIdentifier("next-call-alert-audience")
                         codeField
                         Button("Enable call alerts") { enable(resuming: false) }
@@ -104,7 +105,7 @@ struct NextCallWakeSettings: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
                 ToolbarItem(placement: .topBarLeading) {
-                    if typing { Button("Done typing") { doneTyping() } }
+                    if typing != nil { Button("Done typing") { doneTyping() } }
                 }
             }
             .task { await load(initial: true) }
@@ -118,7 +119,7 @@ struct NextCallWakeSettings: View {
                 Group {
                     if showCode { TextField("Enrollment code", text: $secret) }
                     else { SecureField("Enrollment code", text: $secret) }
-                }.textInputAutocapitalization(.never).autocorrectionDisabled().focused($typing)
+                }.textInputAutocapitalization(.never).autocorrectionDisabled().focused($typing, equals: .code)
                     .accessibilityIdentifier("next-call-alert-code")
                 Button { showCode.toggle() } label: {
                     Label(showCode ? "Hide code" : "Show code", systemImage: showCode ? "eye.slash" : "eye").labelStyle(.iconOnly)
@@ -135,7 +136,7 @@ struct NextCallWakeSettings: View {
         NextCallWakeOwner.eligible && FamilySystemCalls.shared.enabled && !loading && !registration.busy &&
             policy?.enabled == true && !selected.isEmpty && selected.count <= 256
     }
-    private func doneTyping() { typing = false; FamilyKeyboard.dismiss() }
+    private func doneTyping() { typing = nil; FamilyKeyboard.dismiss() }
     @MainActor private func load(initial: Bool) async {
         guard !loading else { return }
         loading = true; defer { loading = false }

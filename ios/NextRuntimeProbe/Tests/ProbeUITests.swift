@@ -384,9 +384,7 @@ final class ProbeUITests: XCTestCase {
             XCTAssertTrue(folder.waitForExistence(timeout: 15) && folder.isHittable, "The actual Files folder must exist before saving or importing")
             // In the grid, the cell center can lie in its editable filename.
             // Its actual visible folder icon opens the directory instead.
-            let icon = folder.images.firstMatch
-            XCTAssertTrue(icon.waitForExistence(timeout: 10) && icon.isHittable, "The real backup folder must have a visible icon")
-            icon.tap()
+            pressFilesFolderIcon(in: folder, app: app)
         }
         let entered = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             current.exists || localRoot.exists
@@ -396,13 +394,19 @@ final class ProbeUITests: XCTestCase {
     }
 
     private func finishFilesFolderRename(_ editor: XCUIElement, in app: XCUIApplication) {
-        // The original iPad and large-phone recordings show Done pressed but
-        // the name still focused. The edited cell is identified by its real
-        // inline editor, not the label that Files updates only after commit.
         let cell = app.cells.containing(.textView, identifier: "DOC.inlineRenameField").firstMatch
+        XCTAssertTrue(editor.exists, "Commit only the still-active Files name editor")
+        pressFilesFolderIcon(in: cell, app: app)
+    }
+
+    private func pressFilesFolderIcon(in cell: XCUIElement, app: XCUIApplication) {
+        // The folder image decorates a cell; the cell receives the touch.
+        // Files is a remote controller and can hide the host app's window.
+        // Validate the actual cell and its icon instead of the hidden host
+        // frame or requiring a decorative image to be a touch receiver.
         let icon = cell.images.firstMatch
         XCTAssertTrue(cell.waitForExistence(timeout: 10) && icon.waitForExistence(timeout: 10),
-                      "The active Files name editor must belong to a visible folder icon")
+                      "The actual Files folder cell and its icon must exist")
         var previous = CGRect.zero
         var stable = 0
         let deadline = Date().addingTimeInterval(15)
@@ -410,19 +414,23 @@ final class ProbeUITests: XCTestCase {
             let frame = icon.frame
             stable = frame == previous && !frame.isEmpty ? stable + 1 : 0
             previous = frame
-            if stable >= 3 && icon.isHittable { break }
+            if stable >= 3 && cell.isHittable { break }
             Thread.sleep(forTimeInterval: 0.15)
         }
-        let frame = icon.frame
-        XCTAssertTrue(stable >= 3 && icon.isHittable && app.frame.contains(frame),
-                      "The actual edited folder icon must settle before its one press")
+        let frame = icon.frame, owner = cell.frame
+        XCTAssertTrue(stable >= 3 && cell.isHittable && owner.contains(frame),
+                      "Files folder cell must receive its icon's visible touch: stable=\(stable), cell=\(owner), icon=\(frame), hittable=\(cell.isHittable)")
+        XCTAssertTrue(frame.minX.isFinite && frame.minY.isFinite && frame.maxX.isFinite && frame.maxY.isFinite)
         XCTAssertGreaterThanOrEqual(frame.width, 30)
         XCTAssertGreaterThanOrEqual(frame.height, 30)
-        XCTAssertFalse(frame.intersects(editor.frame), "Never press the filename to finish its own edit")
-        XCTAssertTrue(editor.exists, "Commit only the still-active Files name editor")
+        let editor = cell.textViews["DOC.inlineRenameField"]
+        if editor.exists { XCTAssertFalse(frame.intersects(editor.frame), "Never touch the editable filename to finish its own edit") }
         let before = XCTAttachment(screenshot: app.screenshot())
-        before.name = "Files folder icon before committing inline rename"; before.lifetime = .keepAlways; add(before)
-        icon.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1)
+        before.name = "Files real folder cell before icon touch"; before.lifetime = .keepAlways; add(before)
+        let center = CGVector(dx: (frame.midX - owner.minX) / owner.width,
+                              dy: (frame.midY - owner.minY) / owner.height)
+        XCTAssertTrue((0...1).contains(center.dx) && (0...1).contains(center.dy))
+        cell.coordinate(withNormalizedOffset: center).press(forDuration: 0.1)
     }
 
     private func dismissFilesTypingHint(in app: XCUIApplication) {
@@ -655,6 +663,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(connections.waitForExistence(timeout: 60), app.debugDescription)
         verifyMailboxSettings(app)
         verifyMessageAlertSettings(app)
+        verifySIPDraftFieldsWithoutSaving(app)
         verifyReticulumCallingOff(app)
     }
 
@@ -988,6 +997,38 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(web.staticTexts[deletedReply].waitForNonExistence(timeout: 15), app.debugDescription)
     }
 
+    private func verifySIPDraftFieldsWithoutSaving(_ app: XCUIApplication) {
+        app.buttons["next-calling-menu"].tap()
+        let open = app.buttons["next-sip-settings"]
+        XCTAssertTrue(open.waitForExistence(timeout: 10)); open.tap()
+        let form = app.collectionViews["next-sip-form"]
+        XCTAssertTrue(form.waitForExistence(timeout: 15))
+        let entries = [("next-sip-label", "Private SIP test"), ("next-sip-extension", "9001"),
+                       ("next-sip-host", "example.invalid"), ("next-sip-port", "55162")]
+        for (identifier, value) in entries {
+            let field = app.textFields[identifier]
+            reveal(field, in: form)
+            replace(field, with: value, in: app)
+        }
+        let done = app.buttons["Done typing"]
+        XCTAssertTrue(done.waitForExistence(timeout: 10)); done.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
+        // SwiftUI can virtualize earlier rows. Reveal each actual field before
+        // requiring its complete retained value; do not mistake off-screen
+        // accessibility for lost input.
+        for (identifier, expected) in entries {
+            let field = app.textFields[identifier]
+            reveal(field, in: form, up: false)
+            XCTAssertEqual(field.value as? String, expected)
+        }
+        let save = app.buttons["next-sip-save"]
+        reveal(save, in: form)
+        XCTAssertFalse(save.isEnabled, "A new account still needs its password")
+        // No Save or Call action: an invalid test provider must receive nothing.
+        app.navigationBars["SIP accounts"].buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["next-calling-menu"].waitForExistence(timeout: 15))
+    }
+
     private func verifyReticulumCallingOff(_ app: XCUIApplication) {
         app.buttons["next-calling-menu"].tap()
         XCTAssertTrue(app.buttons["next-sip-settings"].waitForExistence(timeout: 10))
@@ -1143,6 +1184,12 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(endpoint.waitForExistence(timeout: 10))
         endpoint.tap()
         endpoint.typeText("127.0.0.1")
+        let frequency = app.textFields["next-rnode-frequency"]
+        reveal(frequency, in: form); replace(frequency, with: "915", in: app)
+        let bandwidth = app.textFields["next-rnode-bandwidth"]
+        reveal(bandwidth, in: form); replace(bandwidth, with: "250", in: app)
+        XCTAssertEqual(endpoint.value as? String, "127.0.0.1")
+        XCTAssertEqual(frequency.value as? String, "915")
         let typingDone = app.buttons["Done typing"]
         XCTAssertTrue(typingDone.waitForExistence(timeout: 10))
         typingDone.tap()
@@ -1162,6 +1209,8 @@ final class ProbeUITests: XCTestCase {
         let endpoint = app.textFields["next-rnode-endpoint"]
         XCTAssertTrue(endpoint.waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertEqual(endpoint.value as? String, "127.0.0.1")
+        XCTAssertEqual(app.textFields["next-rnode-frequency"].value as? String, "915")
+        XCTAssertEqual(app.textFields["next-rnode-bandwidth"].value as? String, "250")
         XCTAssertEqual(app.switches["next-rnode-enabled"].value as? String, "0")
         app.navigationBars["RNode"].buttons["Done"].tap()
     }

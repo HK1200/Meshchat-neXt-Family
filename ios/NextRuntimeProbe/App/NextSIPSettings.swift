@@ -11,7 +11,8 @@ struct NextSIPSettings: View {
     @State private var busy = false
     @State private var error = ""
     @State private var message = ""
-    @FocusState private var typing: Bool
+    private enum Field: Hashable { case target, label, user, host, port, password }
+    @FocusState private var typing: Field?
 
     private struct Account: Decodable, Identifiable {
         let id: String; let label: String; let `extension`: String
@@ -44,7 +45,7 @@ struct NextSIPSettings: View {
                     Section("SIP call") {
                         if state.call_state == "idle" {
                             TextField("Extension or sip:user@provider", text: $target)
-                                .textInputAutocapitalization(.never).autocorrectionDisabled().focused($typing)
+                                .textInputAutocapitalization(.never).autocorrectionDisabled().focused($typing, equals: .target)
                                 .accessibilityIdentifier("next-sip-target")
                             Button("Call via SIP") { command(["op": "call", "target": target]) }
                                 .disabled(busy || !state.registered || target.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -76,15 +77,19 @@ struct NextSIPSettings: View {
                         }.disabled(busy)
                     }
                     Section(draft.id.isEmpty ? "Add account" : "Edit account") {
-                        TextField("Account label", text: $draft.label).focused($typing)
-                        TextField("Extension", text: $draft.user).focused($typing)
+                        TextField("Account label", text: $draft.label).focused($typing, equals: .label)
+                            .accessibilityIdentifier("next-sip-label")
+                        TextField("Extension", text: $draft.user).focused($typing, equals: .user)
                             .accessibilityIdentifier("next-sip-extension")
-                        TextField("Provider hostname", text: $draft.host).focused($typing)
-                        TextField("Port", text: $draft.port).keyboardType(.numberPad).focused($typing)
+                        TextField("Provider hostname", text: $draft.host).focused($typing, equals: .host)
+                            .accessibilityIdentifier("next-sip-host")
+                        TextField("Port", text: $draft.port).keyboardType(.numberPad).focused($typing, equals: .port)
+                            .accessibilityIdentifier("next-sip-port")
                         Group {
                             if showPassword { TextField("Password", text: $draft.password) }
                             else { SecureField("Password", text: $draft.password) }
-                        }.focused($typing).textContentType(.password)
+                        }.focused($typing, equals: .password).textContentType(.password)
+                            .accessibilityIdentifier("next-sip-password")
                         Toggle("Show password", isOn: $showPassword)
                         Toggle("Save password securely", isOn: $draft.savePassword)
                         Toggle("Wi-Fi", isOn: $draft.wifi)
@@ -103,12 +108,13 @@ struct NextSIPSettings: View {
                     }
                 }
             }
+            .accessibilityIdentifier("next-sip-form")
             .navigationTitle("SIP accounts")
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { draft.password = ""; dismiss() } }
                 ToolbarItemGroup(placement: .keyboard) {
-                    Spacer(); Button("Done typing") { typing = false; FamilyKeyboard.dismiss() }
+                    Spacer(); Button("Done typing") { typing = nil; FamilyKeyboard.dismiss() }
                 }
             }
             .task {
@@ -132,7 +138,7 @@ struct NextSIPSettings: View {
     }
     private func command(_ payload: [String: Any], saved: Bool = false) {
         guard !busy else { return }
-        typing = false; FamilyKeyboard.dismiss(); busy = true; error = ""; message = ""
+        typing = nil; FamilyKeyboard.dismiss(); busy = true; error = ""; message = ""
         let submitted = draft
         var request = payload
         if let operation = payload["op"] as? String,

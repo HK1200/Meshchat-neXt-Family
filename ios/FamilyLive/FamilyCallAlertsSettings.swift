@@ -12,7 +12,8 @@ struct FamilyCallAlertsSettings: View {
     @State private var audience = ""
     @State private var code = ""
     @State private var showCode = false
-    @FocusState private var typing: Bool
+    private enum Field: Hashable { case provider, audience, code }
+    @FocusState private var typing: Field?
 
     var body: some View {
         Form {
@@ -29,11 +30,11 @@ struct FamilyCallAlertsSettings: View {
                     if !registration.configured {
                         TextField("HTTPS call-alert provider", text: $provider)
                             .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-                            .focused($typing).accessibilityIdentifier("family-call-alert-provider")
+                            .focused($typing, equals: .provider).accessibilityIdentifier("family-call-alert-provider")
                             .disabled(!owner.eligible)
                         TextField("Provider audience", text: $audience)
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
-                            .focused($typing).accessibilityIdentifier("family-call-alert-audience")
+                            .focused($typing, equals: .audience).accessibilityIdentifier("family-call-alert-audience")
                             .disabled(!owner.eligible)
                         enrollmentCode
                         Button("Enable call alerts") {
@@ -114,7 +115,7 @@ struct FamilyCallAlertsSettings: View {
         .navigationTitle("Incoming call alerts")
         .accessibilityIdentifier("family-call-alert-form")
         .toolbar {
-            if typing { Button("Done typing") { doneTyping() } }
+            if typing != nil { Button("Done typing") { doneTyping() } }
         }
         .onAppear { load(initial: true) }
         .onChange(of: family.unlocked) {
@@ -130,7 +131,7 @@ struct FamilyCallAlertsSettings: View {
             Group {
                 if showCode { TextField("Enrollment code", text: $code) }
                 else { SecureField("Enrollment code", text: $code) }
-            }.textInputAutocapitalization(.never).autocorrectionDisabled().focused($typing)
+            }.textInputAutocapitalization(.never).autocorrectionDisabled().focused($typing, equals: .code)
                 .privacySensitive().accessibilityIdentifier("family-call-alert-code")
             Button { showCode.toggle() } label: {
                 Image(systemName: showCode ? "eye.slash" : "eye")
@@ -142,7 +143,7 @@ struct FamilyCallAlertsSettings: View {
         family.unlocked && owner.eligible && owner.permissionsReady && FamilySystemCalls.shared.enabled &&
             family.state?.voice?.enabled == true && !registration.busy && !selected.isEmpty
     }
-    private func doneTyping() { typing = false; FamilyKeyboard.dismiss() }
+    private func doneTyping() { typing = nil; FamilyKeyboard.dismiss() }
     private func load(initial: Bool) {
         guard family.unlocked else { return }
         owner.refreshPolicy(); callers = owner.availableCallers()

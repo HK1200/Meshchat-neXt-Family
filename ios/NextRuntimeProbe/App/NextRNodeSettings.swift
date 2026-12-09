@@ -10,7 +10,8 @@ struct NextRNodeSettings: View {
     @State private var saving = false
     @State private var message = ""
     @State private var failure = ""
-    @FocusState private var editing: Bool
+    private enum Field: Hashable { case endpoint, frequency, bandwidth }
+    @FocusState private var editing: Field?
 
     private struct Battery: Decodable { let percent: Double; let state: String }
     private struct Runtime: Decodable {
@@ -49,7 +50,7 @@ struct NextRNodeSettings: View {
                     } else {
                         TextField("RNode hostname or IPv4 address", text: $profile.endpoint)
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
-                            .focused($editing).accessibilityIdentifier("next-rnode-endpoint")
+                            .focused($editing, equals: .endpoint).accessibilityIdentifier("next-rnode-endpoint")
                     }
                 } header: {
                     Text("RNode connection")
@@ -58,9 +59,10 @@ struct NextRNodeSettings: View {
                 }
                 Section("Radio settings") {
                     TextField("Frequency in MHz", value: $profile.frequency, format: .number)
-                        .keyboardType(.decimalPad).focused($editing).accessibilityIdentifier("next-rnode-frequency")
+                        .keyboardType(.decimalPad).focused($editing, equals: .frequency).accessibilityIdentifier("next-rnode-frequency")
                     TextField("Bandwidth in kHz", value: $profile.bandwidth, format: .number)
-                        .keyboardType(.decimalPad).focused($editing)
+                        .keyboardType(.decimalPad).focused($editing, equals: .bandwidth)
+                        .accessibilityIdentifier("next-rnode-bandwidth")
                     Stepper("Spreading factor: \(profile.sf)", value: $profile.sf, in: 5...12)
                     Stepper("Coding rate: 4/\(profile.cr)", value: $profile.cr, in: 5...8)
                     Stepper("TX power: \(profile.power) dBm", value: $profile.power, in: 0...30)
@@ -83,7 +85,7 @@ struct NextRNodeSettings: View {
                         .disabled(!loaded || saving || !profile.canSave)
                         .accessibilityIdentifier("next-rnode-save")
                 }
-                ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done typing") { editing = false; FamilyKeyboard.dismiss() } }
+                ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done typing") { editing = nil; FamilyKeyboard.dismiss() } }
             }
             .task {
                 while !Task.isCancelled {
@@ -99,7 +101,7 @@ struct NextRNodeSettings: View {
     }
 
     private func save() {
-        editing = false; saving = true; message = ""; failure = ""
+        editing = nil; saving = true; message = ""; failure = ""
         let submitted = profile
         Task {
             defer { saving = false }
