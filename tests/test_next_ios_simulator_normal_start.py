@@ -1,4 +1,5 @@
 """Owned normal-start preparation must fail closed before XCTest qualification."""
+
 from contextlib import ExitStack
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -10,40 +11,87 @@ from urllib.error import HTTPError
 
 import pytest
 
-MODULE = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'ios/NextRuntimeProbe/prepare-simulator-app.py'))
-IDENTIFIER = '1c372ab4-52b2-42db-b5bd-1f53e8709a12'
-BUNDLE = MODULE['BUNDLE']
+MODULE = runpy.run_path(
+    str(
+        Path(__file__).resolve().parents[1]
+        / "ios/NextRuntimeProbe/prepare-simulator-app.py"
+    )
+)
+IDENTIFIER = "1c372ab4-52b2-42db-b5bd-1f53e8709a12"
+BUNDLE = MODULE["BUNDLE"]
 
 
 class PrivateSimulator:
     def __init__(self, folder, *, painted=True, pid=27100, stop=0):
-        self.container = folder / 'CoreSimulator/Devices' / IDENTIFIER / 'data/Containers/Data/Application/fixture'
+        self.container = (
+            folder
+            / "CoreSimulator/Devices"
+            / IDENTIFIER
+            / "data/Containers/Data/Application/fixture"
+        )
         self.calls = []
         self.elapsed = 0
         self.rendered, self.pid, self.stop = painted, pid, stop
-        self.row = dict(udid=IDENTIFIER, name='neXt-UI-iPad-123456789abc', state='Booted', isAvailable=True)
+        self.row = dict(
+            udid=IDENTIFIER,
+            name="neXt-UI-iPad-123456789abc",
+            state="Booted",
+            isAvailable=True,
+        )
         self.requests = []
 
     def run(self, command, **kwargs):
         self.calls.append(command)
-        assert command[:2] == ['xcrun', 'simctl']
+        assert command[:2] == ["xcrun", "simctl"]
         operation = command[2]
-        if operation == 'list':
-            return subprocess.CompletedProcess(command, 0, json.dumps({'devices': {'com.apple.CoreSimulator.SimRuntime.iOS-26-5': [self.row]}}))
+        if operation == "list":
+            return subprocess.CompletedProcess(
+                command,
+                0,
+                json.dumps(
+                    {
+                        "devices": {
+                            "com.apple.CoreSimulator.SimRuntime.iOS-26-5": [self.row]
+                        }
+                    }
+                ),
+            )
         assert command[3] == IDENTIFIER and command[4] == BUNDLE
-        if operation == 'get_app_container':
+        if operation == "get_app_container":
             return subprocess.CompletedProcess(command, 0, str(self.container))
-        if operation == 'launch':
-            support = self.container / 'Library/Application Support'
+        if operation == "launch":
+            support = self.container / "Library/Application Support"
             support.mkdir(parents=True)
-            (support / 'next-runtime-info.json').write_text(json.dumps(dict(version=1, pid=self.pid,
-                origin='http://127.0.0.1:27199', capability='a'*43)))
-            (support / 'next-interface-state.json').write_text(json.dumps([dict(recordedAt=1001,
-                evaluationPending=False, evaluationFailed=False,
-                snapshot=dict(ready='complete', appVisible=self.rendered, visibleControls=5, splashVisible=False))]))
-            return subprocess.CompletedProcess(command, 0, BUNDLE + ': 27100\n')
-        assert operation == 'terminate'
-        return subprocess.CompletedProcess(command, self.stop, '')
+            (support / "next-runtime-info.json").write_text(
+                json.dumps(
+                    dict(
+                        version=1,
+                        pid=self.pid,
+                        origin="http://127.0.0.1:27199",
+                        capability="a" * 43,
+                    )
+                )
+            )
+            (support / "next-interface-state.json").write_text(
+                json.dumps(
+                    [
+                        dict(
+                            recordedAt=1001,
+                            evaluationPending=False,
+                            evaluationFailed=False,
+                            snapshot=dict(
+                                ready="complete",
+                                appVisible=self.rendered,
+                                visibleControls=5,
+                                splashVisible=False,
+                            ),
+                        )
+                    ]
+                )
+            )
+            return subprocess.CompletedProcess(command, 0, BUNDLE + ": 27100\n")
+        assert operation == "terminate"
+        return subprocess.CompletedProcess(command, self.stop, "")
 
     def sleep(self, seconds):
         self.elapsed += seconds
@@ -53,167 +101,355 @@ class PrivateSimulator:
         return True
 
     def prepare(self, report):
-        return MODULE['prepare'](IDENTIFIER, report, timeout=0.5, run=self.run,
-            request_status=self.request, clock=lambda: self.elapsed, epoch=lambda: 1000, sleep=self.sleep)
+        return MODULE["prepare"](
+            IDENTIFIER,
+            report,
+            timeout=0.5,
+            run=self.run,
+            request_status=self.request,
+            clock=lambda: self.elapsed,
+            epoch=lambda: 1000,
+            sleep=self.sleep,
+            executable=lambda pid: kernel_path(self),
+        )
 
 
 def test_real_device_identifier_never_reaches_a_command(tmp_path):
     fixture = PrivateSimulator(tmp_path)
     with pytest.raises(ValueError):
-        MODULE['prepare']('00008020-0005055136E9402E', tmp_path/'proof.json', run=fixture.run)
+        MODULE["prepare"](
+            "00008020-0005055136E9402E", tmp_path / "proof.json", run=fixture.run
+        )
     assert fixture.calls == []
 
 
-@pytest.mark.parametrize('change', [dict(name='iPad template'), dict(state='Shutdown'), dict(isAvailable=False)])
+@pytest.mark.parametrize(
+    "change",
+    [dict(name="iPad template"), dict(state="Shutdown"), dict(isAvailable=False)],
+)
 def test_preserved_or_unready_simulator_is_never_launched(tmp_path, change):
-    fixture = PrivateSimulator(tmp_path); fixture.row.update(change)
+    fixture = PrivateSimulator(tmp_path)
+    fixture.row.update(change)
     with pytest.raises(ValueError):
-        fixture.prepare(tmp_path/'proof.json')
-    assert [command[2] for command in fixture.calls] == ['list']
+        fixture.prepare(tmp_path / "proof.json")
+    assert [command[2] for command in fixture.calls] == ["list"]
 
 
 def test_fresh_backend_and_painted_page_stop_normally_before_unchanged_tests(tmp_path):
-    fixture = PrivateSimulator(tmp_path); report = tmp_path/'proof.json'
+    fixture = PrivateSimulator(tmp_path)
+    report = tmp_path / "proof.json"
     result = fixture.prepare(report)
-    assert result['ok'] and result['authenticated_backend_status_200']
-    assert result['freshly_painted_page_observed'] and result['normal_app_terminated_before_XCTest']
-    assert result['all_XCTest_UI_journeys_still_required'] and not result['interactive_UI_qualification']
-    assert not result['physical_device_touched'] and not result['permissions_changed']
-    assert [command[2] for command in fixture.calls] == ['list', 'get_app_container', 'launch', 'terminate']
-    assert fixture.requests == [('http://127.0.0.1:27199', 'a'*43)]
-    assert 'a'*43 not in report.read_text()
-    assert (fixture.container/'Library/Application Support/next-runtime-info.json').exists()
+    assert result["ok"] and result["authenticated_backend_status_200"]
+    assert (
+        result["freshly_painted_page_observed"]
+        and result["normal_app_terminated_before_XCTest"]
+    )
+    assert (
+        result["all_XCTest_UI_journeys_still_required"]
+        and not result["interactive_UI_qualification"]
+    )
+    assert not result["physical_device_touched"] and not result["permissions_changed"]
+    assert [command[2] for command in fixture.calls] == [
+        "list",
+        "get_app_container",
+        "launch",
+        "terminate",
+    ]
+    assert fixture.requests == [("http://127.0.0.1:27199", "a" * 43)]
+    assert "a" * 43 not in report.read_text()
+    assert (
+        fixture.container / "Library/Application Support/next-runtime-info.json"
+    ).exists()
 
 
 def test_unpainted_startup_fails_and_still_stops_only_the_owned_app(tmp_path):
-    fixture = PrivateSimulator(tmp_path, painted=False); report = tmp_path/'proof.json'
+    fixture = PrivateSimulator(tmp_path, painted=False)
+    report = tmp_path / "proof.json"
     with pytest.raises(TimeoutError):
         fixture.prepare(report)
     result = json.loads(report.read_text())
-    assert not result['ok'] and result['error_kind'] == 'TimeoutError'
-    assert result['normal_app_terminated_before_XCTest'] and fixture.requests == []
-    assert fixture.calls[-1] == ['xcrun', 'simctl', 'terminate', IDENTIFIER, BUNDLE]
+    assert not result["ok"] and result["error_kind"] == "TimeoutError"
+    assert result["normal_app_terminated_before_XCTest"] and fixture.requests == []
+    assert fixture.calls[-1] == ["xcrun", "simctl", "terminate", IDENTIFIER, BUNDLE]
 
 
 def test_stale_process_cannot_authorize_backend_access(tmp_path):
-    fixture = PrivateSimulator(tmp_path, pid=27101); report = tmp_path/'proof.json'
+    fixture = PrivateSimulator(tmp_path, pid=27101)
+    report = tmp_path / "proof.json"
     with pytest.raises(ValueError):
         fixture.prepare(report)
-    assert fixture.requests == [] and not json.loads(report.read_text())['ok']
-    assert fixture.calls[-1][2] == 'terminate'
+    assert fixture.requests == [] and not json.loads(report.read_text())["ok"]
+    assert fixture.calls[-1][2] == "terminate"
 
 
 def test_failed_termination_cannot_qualify_startup(tmp_path):
-    fixture = PrivateSimulator(tmp_path, stop=1); report = tmp_path/'proof.json'
+    fixture = PrivateSimulator(tmp_path, stop=1)
+    report = tmp_path / "proof.json"
     with pytest.raises(RuntimeError):
         fixture.prepare(report)
     result = json.loads(report.read_text())
-    assert not result['ok'] and result['cleanup_failed']
-    assert result['normal_app_terminated_before_XCTest'] is False
+    assert not result["ok"] and result["cleanup_failed"]
+    assert result["normal_app_terminated_before_XCTest"] is False
 
 
 def test_cleanup_command_error_keeps_a_failed_proof(tmp_path):
-    fixture = PrivateSimulator(tmp_path); report = tmp_path/'proof.json'
+    fixture = PrivateSimulator(tmp_path)
+    report = tmp_path / "proof.json"
     original_run = fixture.run
+
     def run(command, **options):
-        if command[2] == 'terminate':
-            raise OSError('Synthetic simulator management failure')
+        if command[2] == "terminate":
+            raise OSError("Synthetic simulator management failure")
         return original_run(command, **options)
+
     fixture.run = run
     with pytest.raises(RuntimeError):
         fixture.prepare(report)
     result = json.loads(report.read_text())
-    assert not result['ok'] and result['cleanup_failed']
-    assert result['cleanup_error_kind'] == 'OSError'
-    assert result['all_XCTest_UI_journeys_still_required']
+    assert not result["ok"] and result["cleanup_failed"]
+    assert result["cleanup_error_kind"] == "OSError"
+    assert result["all_XCTest_UI_journeys_still_required"]
 
 
-@pytest.mark.parametrize('origin', ['https://127.0.0.1:27199', 'http://localhost:27199',
-    'http://127.0.0.1:27199/path', 'http://127.0.0.1:27199@elsewhere.invalid'])
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "https://127.0.0.1:27199",
+        "http://localhost:27199",
+        "http://127.0.0.1:27199/path",
+        "http://127.0.0.1:27199@elsewhere.invalid",
+    ],
+)
 def test_session_rejects_nonliteral_private_authority(origin):
     with pytest.raises(ValueError):
-        MODULE['session'](dict(version=1, pid=27100, origin=origin, capability='a'*43), 27100)
+        MODULE["session"](
+            dict(version=1, pid=27100, origin=origin, capability="a" * 43), 27100
+        )
 
 
 def test_actual_http_redirect_never_forwards_the_private_capability():
     seen = []
+
     class Destination(BaseHTTPRequestHandler):
         def do_GET(self):
-            seen.append(self.headers.get('X-neXt-Session')); self.send_response(200); self.end_headers()
+            seen.append(self.headers.get("X-neXt-Session"))
+            self.send_response(200)
+            self.end_headers()
+
         def log_message(self, *args):
             pass
+
     with ExitStack() as stack:
-        destination = ThreadingHTTPServer(('127.0.0.1', 0), Destination)
-        thread = threading.Thread(target=destination.serve_forever, daemon=True); thread.start()
-        stack.callback(thread.join, 2); stack.callback(destination.server_close); stack.callback(destination.shutdown)
+        destination = ThreadingHTTPServer(("127.0.0.1", 0), Destination)
+        thread = threading.Thread(target=destination.serve_forever, daemon=True)
+        thread.start()
+        stack.callback(thread.join, 2)
+        stack.callback(destination.server_close)
+        stack.callback(destination.shutdown)
+
         class Redirect(Destination):
             def do_GET(self):
                 self.send_response(302)
-                self.send_header('Location', f'http://127.0.0.1:{destination.server_port}/foreign')
+                self.send_header(
+                    "Location", f"http://127.0.0.1:{destination.server_port}/foreign"
+                )
                 self.end_headers()
-        source = ThreadingHTTPServer(('127.0.0.1', 0), Redirect)
-        other = threading.Thread(target=source.serve_forever, daemon=True); other.start()
-        stack.callback(other.join, 2); stack.callback(source.server_close); stack.callback(source.shutdown)
+
+        source = ThreadingHTTPServer(("127.0.0.1", 0), Redirect)
+        other = threading.Thread(target=source.serve_forever, daemon=True)
+        other.start()
+        stack.callback(other.join, 2)
+        stack.callback(source.server_close)
+        stack.callback(source.shutdown)
         with pytest.raises(HTTPError) as error:
-            MODULE['fetch'](f'http://127.0.0.1:{source.server_port}', 'private-test-capability')
+            MODULE["fetch"](
+                f"http://127.0.0.1:{source.server_port}", "private-test-capability"
+            )
         assert error.value.code == 302
         assert seen == []
 
 
 def slow_control(fixture, *, launch=0, stop=0):
     def run(command, **kwargs):
-        delay = launch if command[2] == 'launch' else stop if command[2] == 'terminate' else 0
-        budget = kwargs.get('timeout', 0)
+        delay = (
+            launch
+            if command[2] == "launch"
+            else stop
+            if command[2] == "terminate"
+            else 0
+        )
+        budget = kwargs.get("timeout", 0)
         if delay > budget:
             fixture.elapsed += budget
             fixture.calls.append(command)
             raise subprocess.TimeoutExpired(command, budget)
         fixture.elapsed += delay
         return fixture.run(command, **kwargs)
+
     return run
 
 
 def prepare_slow(fixture, report, *, launch=0, stop=0, timeout=180):
-    return MODULE['prepare'](IDENTIFIER, report, timeout=timeout,
+    return MODULE["prepare"](
+        IDENTIFIER,
+        report,
+        timeout=timeout,
         run=slow_control(fixture, launch=launch, stop=stop),
-        request_status=fixture.request, clock=lambda: fixture.elapsed,
-        epoch=lambda: 1000, sleep=fixture.sleep)
+        request_status=fixture.request,
+        clock=lambda: fixture.elapsed,
+        epoch=lambda: 1000,
+        sleep=fixture.sleep,
+        executable=lambda pid: kernel_path(fixture),
+    )
 
 
 def test_cold_launch_can_return_its_pid_inside_the_original_startup_budget(tmp_path):
     fixture = PrivateSimulator(tmp_path)
-    result = prepare_slow(fixture, tmp_path/'proof.json', launch=50)
-    assert result['ok'] and result['authenticated_backend_status_200']
-    assert result['normal_app_terminated_before_XCTest']
-    assert result['all_XCTest_UI_journeys_still_required']
-    assert [c[2] for c in fixture.calls].count('launch') == 1
-    assert MODULE['MAX_SECONDS'] == 180
+    result = prepare_slow(fixture, tmp_path / "proof.json", launch=50)
+    assert result["ok"] and result["authenticated_backend_status_200"]
+    assert result["normal_app_terminated_before_XCTest"]
+    assert result["all_XCTest_UI_journeys_still_required"]
+    assert [c[2] for c in fixture.calls].count("launch") == 1
+    assert MODULE["MAX_SECONDS"] == 180
 
 
 def test_slow_stop_must_finish_before_any_ui_qualification(tmp_path):
     fixture = PrivateSimulator(tmp_path)
-    result = prepare_slow(fixture, tmp_path/'proof.json', stop=35)
-    assert result['ok'] and result['normal_app_terminated_before_XCTest']
-    assert result['all_XCTest_UI_journeys_still_required']
-    assert not result['interactive_UI_qualification']
+    result = prepare_slow(fixture, tmp_path / "proof.json", stop=35)
+    assert result["ok"] and result["normal_app_terminated_before_XCTest"]
+    assert result["all_XCTest_UI_journeys_still_required"]
+    assert not result["interactive_UI_qualification"]
 
 
 def test_launch_command_cannot_exceed_the_remaining_startup_deadline(tmp_path):
-    fixture = PrivateSimulator(tmp_path); report = tmp_path/'proof.json'
+    fixture = PrivateSimulator(tmp_path)
+    report = tmp_path / "proof.json"
     with pytest.raises(subprocess.TimeoutExpired):
         prepare_slow(fixture, report, launch=50, timeout=20)
     result = json.loads(report.read_text())
-    assert not result['ok'] and result['error_kind'] == 'TimeoutExpired'
-    assert result['normal_app_terminated_before_XCTest']
+    assert not result["ok"] and result["error_kind"] == "TimeoutExpired"
+    assert result["normal_app_terminated_before_XCTest"]
     assert fixture.elapsed == 20 and fixture.requests == []
 
 
 def test_expired_stop_deadline_still_blocks_ui_qualification(tmp_path):
-    fixture = PrivateSimulator(tmp_path); report = tmp_path/'proof.json'
-    with pytest.raises(RuntimeError, match='could not be stopped safely'):
+    fixture = PrivateSimulator(tmp_path)
+    report = tmp_path / "proof.json"
+    with pytest.raises(RuntimeError, match="could not be stopped safely"):
         prepare_slow(fixture, report, stop=100)
     result = json.loads(report.read_text())
-    assert not result['ok'] and result['cleanup_failed']
-    assert result['cleanup_error_kind'] == 'TimeoutExpired'
-    assert not result.get('normal_app_terminated_before_XCTest', False)
+    assert not result["ok"] and result["cleanup_failed"]
+    assert result["cleanup_error_kind"] == "TimeoutExpired"
+    assert not result.get("normal_app_terminated_before_XCTest", False)
     assert fixture.elapsed == 90
+
+
+def delayed_launch_ack(fixture, *, stale=False):
+    """The real failed iPad rendered while simctl was still waiting for its ack."""
+
+    def run(command, **options):
+        if command[2] == "launch":
+            fixture.run(command, **options)
+            if stale:
+                import os
+
+                os.utime(
+                    fixture.container
+                    / "Library/Application Support/next-runtime-info.json",
+                    (999, 999),
+                )
+            fixture.elapsed += options["timeout"]
+            raise subprocess.TimeoutExpired(command, options["timeout"])
+        return fixture.run(command, **options)
+
+    return run
+
+
+def kernel_path(fixture):
+    return str(
+        fixture.container.parents[2]
+        / "Bundle/Application/fixture/NextRuntimeProbe.app/NextRuntimeProbe"
+    )
+
+
+def test_fresh_rendered_live_app_is_verified_when_only_the_launch_ack_times_out(
+    tmp_path, monkeypatch
+):
+    fixture = PrivateSimulator(tmp_path)
+    monkeypatch.setitem(
+        MODULE["prepare"].__globals__,
+        "native_process_path",
+        lambda pid: kernel_path(fixture),
+    )
+    report = tmp_path / "proof.json"
+    result = MODULE["prepare"](
+        IDENTIFIER,
+        report,
+        run=delayed_launch_ack(fixture),
+        request_status=fixture.request,
+        clock=lambda: fixture.elapsed,
+        epoch=lambda: 1000,
+        sleep=fixture.sleep,
+    )
+    assert result["ok"] and result["normal_launch_ack_timed_out"]
+    assert (
+        result["fresh_kernel_executable_verified"]
+        and result["fresh_runtime_file_verified"]
+    )
+    assert result["normal_launch_pid_source"] == "fresh-owned-runtime-and-kernel"
+    assert (
+        result["authenticated_backend_status_200"]
+        and result["freshly_painted_page_observed"]
+    )
+    assert result["normal_app_terminated_before_XCTest"]
+    assert (
+        result["all_XCTest_UI_journeys_still_required"]
+        and not result["interactive_UI_qualification"]
+    )
+    assert MODULE["MAX_SECONDS"] == 180 and MODULE["LAUNCH_COMMAND_SECONDS"] == 90
+    assert [c[2] for c in fixture.calls].count("launch") == 1
+    assert fixture.elapsed == 90 and fixture.requests == [
+        ("http://127.0.0.1:27199", "a" * 43)
+    ]
+    assert "a" * 43 not in report.read_text()
+
+
+@pytest.mark.parametrize(
+    "broken", ["stale", "wrong-process", "no-process", "unpainted", "backend"]
+)
+def test_launch_timeout_cannot_pass_without_independent_fresh_app_evidence(
+    tmp_path, monkeypatch, broken
+):
+    fixture = PrivateSimulator(tmp_path, painted=broken != "unpainted")
+    executable = (
+        (lambda pid: None)
+        if broken == "no-process"
+        else (
+            (lambda pid: "/unrelated/NextRuntimeProbe.app/NextRuntimeProbe")
+            if broken == "wrong-process"
+            else lambda pid: kernel_path(fixture)
+        )
+    )
+    monkeypatch.setitem(
+        MODULE["prepare"].__globals__, "native_process_path", executable
+    )
+    request = (
+        (lambda origin, capability: False) if broken == "backend" else fixture.request
+    )
+    report = tmp_path / "proof.json"
+    with pytest.raises(subprocess.TimeoutExpired):
+        MODULE["prepare"](
+            IDENTIFIER,
+            report,
+            run=delayed_launch_ack(fixture, stale=broken == "stale"),
+            request_status=request,
+            clock=lambda: fixture.elapsed,
+            epoch=lambda: 1000,
+            sleep=fixture.sleep,
+        )
+    result = json.loads(report.read_text())
+    assert not result["ok"] and result["normal_app_terminated_before_XCTest"]
+    assert result["all_XCTest_UI_journeys_still_required"]
+    assert fixture.elapsed == 180
+    if broken in ["stale", "wrong-process", "no-process", "unpainted"]:
+        assert fixture.requests == []
