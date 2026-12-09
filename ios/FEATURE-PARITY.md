@@ -1,5 +1,32 @@
 # Family iOS / Android parity audit
 
+## Store test startup and journey boundaries
+
+The fresh Store run at `6a9c49b` passed all 102 actual cases on each iPhone
+size, and all four original phone captures passed visual review. Its iPad
+listing case passed, but the whole job failed: the first case still displayed
+"Starting Family" at 110 seconds when it had already begun checking setup,
+and the main messaging case reached its 600-second allowance while actively
+navigating contact discovery, before it could finish the message checks. The
+recordings and original result archives remain failed evidence. The cause of
+the cold Intel startup latency is not established.
+
+The tests now give actual setup one bounded 180-second readiness wait and put
+own-contact QR and contact-discovery/draft editing in independent profiles.
+Every one of the original 149 guardian-journey assertion expressions remains;
+message receipts, notification/inbox signals, reconnect, long history, keyboard
+visibility and independent attachment actions retain their checks. Each journey
+keeps its 600-second limit. Store screenshot artifacts include the attempt number
+so retries retain earlier images instead of colliding with them.
+
+No app, runtime, dependency or archive input changes. The replacement Store
+qualification requires 104 actual cases per display (312 total); the normal
+Family suites require 105 live cases and one preview case on each simulator
+(212 total). Those native runs are pending. The 777.1 preserving upgrade and
+physical attachment evidence below keep their original scope. Regular Family
+remains unchanged, and Apple enrollment remains on hold.
+
+
 ## Verified separate 777.1 attachment controls — December 9, 2026 (UTC)
 
 Family Mailbox Test **777.1 / 0.6.35** passed **208 actual native/interface

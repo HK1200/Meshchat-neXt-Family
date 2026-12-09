@@ -16,7 +16,9 @@ final class FamilyAutomaticCallUITests: XCTestCase {
         // These are synthetic fixture credentials, not a user's password.
         // Verify the real text fields before hiding them and submitting setup.
         let visibility = app.buttons["setup-password-visibility"]
-        XCTAssertTrue(visibility.waitForExistence(timeout: 20))
+        // Require actual setup after a bounded cold runtime start, not only
+        // the appearance button which is present on the loading screen.
+        XCTAssertTrue(visibility.waitForExistence(timeout: 180), app.debugDescription)
         visibility.tap()
         fill(app.textFields["setup-password"], password)
         fill(app.textFields["setup-confirmation"], password)

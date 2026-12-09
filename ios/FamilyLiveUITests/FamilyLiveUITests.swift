@@ -14,10 +14,18 @@ final class FamilyLiveUITests: XCTestCase {
         let historyReply: String?
     }
 
-    private enum Journey: Equatable { case messages, callRoute, voiceAndMaps, listing }
+    private enum Journey: Equatable { case messages, contactCard, contactDiscovery, callRoute, voiceAndMaps, listing }
 
     func testGuardianApprovedMessageRoundTrip() throws {
         try exerciseGuardianJourney(.messages)
+    }
+
+    func testGuardianOwnContactCardMatchesCurrentIdentity() throws {
+        try exerciseGuardianJourney(.contactCard)
+    }
+
+    func testGuardianContactDiscoveryKeepsUnsavedEdits() throws {
+        try exerciseGuardianJourney(.contactDiscovery)
     }
 
     #if FAMILY_STORE_SCREENSHOTS
@@ -90,8 +98,9 @@ final class FamilyLiveUITests: XCTestCase {
     #endif
 
     private func exerciseGuardianJourney(_ journey: Journey) throws {
-        // Independent profiles keep every check without a ten-minute omnibus
-        // case or relying on XCTest method order. Operation deadlines remain.
+        // Independent profiles keep QR/discovery editing separate from signed
+        // delivery/reconnect checks. Every journey retains its ten-minute bound
+        // and does not rely on XCTest method order or a previous profile.
         executionTimeAllowance = 600
         continueAfterFailure = false
         let file = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "test-peer", withExtension: "json"))
@@ -117,6 +126,10 @@ final class FamilyLiveUITests: XCTestCase {
 
         let appearance = app.buttons["appearance-toggle"]
         XCTAssertTrue(appearance.waitForExistence(timeout: 20))
+        // The retained cold Intel recording is still on Starting Family at
+        // 110 seconds; setup appears in its later failure snapshot. Wait for
+        // actual setup once, without relaunching or changing operation bounds.
+        XCTAssertTrue(app.buttons["setup-password-visibility"].waitForExistence(timeout: 180), app.debugDescription)
         let previousAppearance = appearance.label
         appearance.tap()
         let changedAppearance = previousAppearance == "Day mode" ? "Night mode" : "Day mode"
@@ -187,7 +200,7 @@ final class FamilyLiveUITests: XCTestCase {
         app.buttons["Save device name"].tap()
         XCTAssertTrue(app.staticTexts["Device name saved"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
-        if localTest && journey == .messages {
+        if journey == .contactCard {
             // Exercise the displayed guardian card, rather than substituting
             // an API response or a pre-rendered test image for the real QR.
             let ownCard = peerForm.buttons["My contact QR"]
@@ -216,6 +229,9 @@ final class FamilyLiveUITests: XCTestCase {
             XCTAssertTrue(app.buttons["Share contact code"].exists)
             app.navigationBars["My contact QR"].buttons.element(boundBy: 0).tap()
             XCTAssertTrue(peerForm.waitForExistence(timeout: 10))
+            app.buttons["Done"].tap()
+            XCTAssertTrue(guardian.waitForExistence(timeout: 15), app.debugDescription)
+            return
         }
         let addContact = peerForm.buttons["Add approved contact"]
         // A row can be reported hittable while it is behind the sheet's
@@ -229,9 +245,9 @@ final class FamilyLiveUITests: XCTestCase {
         #if FAMILY_STORE_SCREENSHOTS
         let contactName = "Mom"
         #else
-        let contactName = localTest ? "Simulator echo peer" : "Echo peer"
+        let contactName = localTest || journey == .contactDiscovery ? "Simulator echo peer" : "Echo peer"
         #endif
-        if localTest && journey == .messages {
+        if journey == .contactDiscovery {
             let discovery = approvalForm.buttons["Find messaging client"]
             reveal(discovery, in: approvalForm, app: app)
             XCTAssertTrue(discovery.waitForExistence(timeout: 10))
@@ -276,7 +292,7 @@ final class FamilyLiveUITests: XCTestCase {
         saveContact.tap()
         XCTAssertTrue(app.buttons["Contact saved"].waitForExistence(timeout: 10))
         app.buttons["Back to settings"].tap()
-        if localTest && journey == .messages {
+        if journey == .contactDiscovery {
             let guardianForm = app.collectionViews["guardian-settings-form"]
             let edit = guardianForm.buttons[contactName]
             for _ in 0..<4 where !edit.isHittable { guardianForm.swipeDown() }
@@ -310,6 +326,7 @@ final class FamilyLiveUITests: XCTestCase {
         if localTest && journey == .messages { enableMessageNotifications(in: app) }
         let contact = app.buttons[contactName]
         XCTAssertTrue(contact.waitForExistence(timeout: 10))
+        if journey == .contactDiscovery { return }
         #if FAMILY_STORE_SCREENSHOTS
         if journey == .listing { captureListingScreen(app, named: "01-approved-contacts") }
         #endif
