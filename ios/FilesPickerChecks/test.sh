@@ -2,7 +2,19 @@
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 mkdir -p Results
-xcrun simctl list devices available --json | python3 ../select-family-simulator.py iPad --report Results/simulator.json > Results/selected-device.txt
+xcrun simctl list devices available --json > Results/available-devices.json
+python3 - "${FILES_CHECK_IOS_MAJOR:-}" <<'PYTHON'
+import json,re,sys
+from pathlib import Path
+major=sys.argv[1]
+assert not major or re.fullmatch(r"[0-9]{2}",major), 'Choose a two-digit installed iOS major version'
+value=json.loads(Path('Results/available-devices.json').read_text())
+if major:
+    value['devices']={k:v for k,v in value['devices'].items() if re.search(r'\.iOS-'+re.escape(major)+r'(?:-|$)',k)}
+    assert value['devices'], 'Requested iOS runtime is not installed; retained inventory does not qualify app tests'
+Path('Results/filtered-devices.json').write_text(json.dumps(value)+'\n')
+PYTHON
+python3 ../select-family-simulator.py iPad --report Results/simulator.json < Results/filtered-devices.json > Results/selected-device.txt
 IFS= read -r destination < Results/selected-device.txt
 [[ "$destination" =~ ^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$ ]]
 python3 ../NextRuntimeProbe/boot-simulator.py "$destination" "$PWD/Results/boot.json"

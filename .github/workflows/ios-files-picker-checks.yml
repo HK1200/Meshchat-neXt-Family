@@ -1,19 +1,47 @@
 name: Native Files picker diagnostics
 on:
   workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: Hosted Mac image for the isolated diagnostic
+        type: choice
+        options: [macos-26, macos-15]
+        default: macos-26
+      inventory_only:
+        description: Report installed SDKs and runtimes without executing app tests
+        type: boolean
+        default: false
+      ios_major:
+        description: Optional installed iOS major version; blank selects the latest
+        type: string
+        default: ""
 permissions:
   contents: read
 jobs:
   native-picker:
-    runs-on: macos-26
+    runs-on: ${{ inputs.macos_runner == 'macos-15' && 'macos-15' || 'macos-26' }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
         with:
           persist-credentials: false
+      - name: Retain installed Apple SDK and simulator inventory
+        env:
+          INVENTORY_ONLY: ${{ inputs.inventory_only }}
+        run: |
+          mkdir -p ios/FilesPickerChecks/Results
+          xcodebuild -version > ios/FilesPickerChecks/Results/xcode-version.txt
+          xcrun simctl list runtimes --json > ios/FilesPickerChecks/Results/runtimes.json
+          xcrun simctl list devices available --json > ios/FilesPickerChecks/Results/available-devices.json
+          ls -d /Applications/Xcode*.app > ios/FilesPickerChecks/Results/installed-xcodes.txt
+          python3 -c 'import json,os,pathlib; pathlib.Path("ios/FilesPickerChecks/Results/mode.json").write_text(json.dumps({"inventory_only":os.environ["INVENTORY_ONLY"]=="true","encrypted_backups_qualified":False})+"\n")'
       - name: Install XcodeGen
+        if: ${{ !inputs.inventory_only }}
         run: command -v xcodegen || brew install xcodegen
       - name: Observe real native folder actions without the messaging runtime
+        if: ${{ !inputs.inventory_only }}
+        env:
+          FILES_CHECK_IOS_MAJOR: ${{ inputs.ios_major }}
         run: bash ios/FilesPickerChecks/test.sh
       - name: Retain original observations and native recordings
         if: always()

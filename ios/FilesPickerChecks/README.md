@@ -16,3 +16,7 @@ is recorded separately from whether the folder actually opens.
 The focused rerun matches the production backup type declaration and records
 the actual destination, Save availability and bounded document-provider logs.
 The fixture remains synthetic; encrypted backup qualification is separate.
+
+An inventory-only run reports available Apple SDKs/runtimes and executes no app
+tests. The optional iOS-major input requires that exact installed runtime; it
+never substitutes another OS or qualifies missing tests.
