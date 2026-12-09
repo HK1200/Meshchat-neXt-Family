@@ -1564,7 +1564,8 @@ final class ProbeUITests: XCTestCase {
         let routeDone = app.buttons["next-recipient-alert-done-typing"]
         let mailboxDone = app.buttons["next-mailbox-done-typing"]
         let profileDone = app.buttons["next-profile-done-typing"]
-        let done = profileDone.exists ? profileDone : (routeDone.exists ? routeDone : (mailboxDone.exists ? mailboxDone : app.buttons["Done typing"]))
+        let sipDone = app.buttons["next-sip-done-typing"]
+        let done = sipDone.exists ? sipDone : (profileDone.exists ? profileDone : (routeDone.exists ? routeDone : (mailboxDone.exists ? mailboxDone : app.buttons["Done typing"])))
         XCTAssertTrue(done.waitForExistence(timeout: 5), app.debugDescription)
         done.tap()
         dismissSimulatorSystemNotice()

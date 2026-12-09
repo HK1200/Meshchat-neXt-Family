@@ -116,8 +116,13 @@ struct NextSIPSettings: View {
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { draft.password = ""; dismiss() } }
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer(); Button("Done typing") { typing = nil; FamilyKeyboard.dismiss() }
+                // The iPad keyboard accessory can live in a separate window.
+                // Keep dismissal in this sheet's navigation bar.
+                ToolbarItem(placement: .topBarLeading) {
+                    if typing != nil {
+                        Button("Done typing") { typing = nil; FamilyKeyboard.dismiss() }
+                            .accessibilityIdentifier("next-sip-done-typing")
+                    }
                 }
             }
             .task {

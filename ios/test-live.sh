@@ -34,7 +34,13 @@ peer_log="$PWD/RuntimeBuild/results/peer-${device_family}.log"
 # Public RMAP probing keeps its existing opt-in behavior and cannot use this
 # loopback-only fixture policy.
 peer_arguments=("$run/hub" "$mode")
-if [[ "$mode" == local ]]; then peer_arguments+=("" "" "" "require-stamps"); fi
+if [[ "$mode" == local ]]; then
+    # Native attachment actions use a signed synthetic file/image reply. Keep
+    # public and Store screenshot fixtures free of this extra test content.
+    attachment_mode=""
+    if [[ "${FAMILY_STORE_SCREENSHOTS:-0}" != 1 ]]; then attachment_mode="attachment-echo"; fi
+    peer_arguments+=("$attachment_mode" "" "" "require-stamps")
+fi
 PYTHONPATH="$PWD/RuntimeBuild/staged" python3 -u -S simulator-peer.py "${peer_arguments[@]}" > "$peer_log" 2>&1 &
 ln -s -- "$peer_log" "$run/peer.log"
 peer_pid=$!

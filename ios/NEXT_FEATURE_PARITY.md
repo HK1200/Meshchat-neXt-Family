@@ -1,56 +1,30 @@
 # neXt iOS completion status
 
-## Latest candidate — December 8, 2026 (UTC)
+## Latest candidate — December 9, 2026 (UTC)
 
-The installed separate neXt preview remains **654.1 / 0.1.44**. Personal signing
-was renewed with the same certificate and saved data unchanged. Regular Family
-**47.6** remains intact; the separate Family Mailbox Test is now
-**743.1 / 0.6.35**. Its preserving upgrade retained its identity, seven contacts,
-forty messages and preferences; actual day/night typing and private TCP
-reconnection passed. The test app is closed. Earlier QR and radio results keep
-their original build scope.
+The installed separate neXt preview remains **654.1 / 0.1.44**, with renewed
+personal signing and its saved data intact. Regular Family **47.6** is unchanged.
+The separate Family Mailbox Test remains **743.1 / 0.6.35**.
 
-The earlier neXt **743.1** unsigned normal, inspection and App Store archives
-passed all five integrity stages from source `1bdcbfd`. They include native
-system Paste and distinct field focus in account, radio and push forms. They
-predate the SIP draft-availability repair and no longer qualify the replacement.
-Fresh normal, inspection and Store archives are required from the repaired
-application source, alongside all three complete simulator suites.
-Full interface qualification is still pending. The prior test incorrectly
-required new-folder creation before exporting. The independent production
-export-picker diagnostic now passes on **iOS 18.6 and 26.5** at the real
-**On My iPad** destination. It uses a synthetic, unencrypted file and does not
-qualify backups. The full test uses that local destination while retaining all
-**43 encrypted backup journey assertions**, including export, import,
-decryption, cold restore and identity preservation. All sixteen interface
-journeys remain required. No application or archive inputs have changed, and
-the prior folder-rename failures remain retained.
+All three `455bf0c` archives passed their five integrity stages. The subsequent
+`a6cb92d` iPad suite passed all **445 native cases** and identity export
+cancellation, then failed to dismiss the SIP settings keyboard. The original
+recording shows the visible keyboard accessory while XCTest reports an invalid
+hit point. The SIP form now keeps its dismissal button in the navigation bar,
+following the mailbox and backup forms. Exact typed values, disabled Save for
+an unavailable account service and keyboard dismissal remain required.
 
-The first complete compact-iPhone attempt on `917a6b8` passed all **445 native
-cases** and four full interface journeys, including the actual encrypted Files
-export/import/cold restore and signed messaging. Its original bundle and every
-passing record were verified. The whole workflow still failed: a later identity
-export confirmation remained open after the test's screen-edge tap. The
-follow-up targets its actual native dismissal surface and tests that boundary
-first. Every full journey remains required; partial results do not qualify an
-installation or listing export. No application input changed.
+This is an application change. The earlier archives no longer qualify the new
+candidate. Fresh normal, inspection and Store archives and all **445 native +
+16 interface cases per display** are required on compact iPhone, large iPhone
+and iPad: **1,383 passing records**, with every whole workflow successful.
+Every full interface journey remains, including all **43 assertions** in the
+actual encrypted Files export/import/cold-restore journey. Failed originals are
+retained; partial successes do not qualify installation or listing exports.
 
-The same full iPad attempt also passed all 445 native cases and ten interface
-journeys, including the complete backup round trip, signed messaging, location
-consent controls and Nomad save/restart. It failed in the SIP form because the
-isolated account service correctly denies management and the view hid the draft
-fields. The repair keeps draft fields visible after status loads, while Save,
-Connect, Remove and Disconnect remain disabled without account-management
-capability. The existing incomplete-password check remains; an additional
-complete dummy draft must also remain unable to save in the isolated profile.
-No SIP command is sent by that UI check.
-
-The new qualification requires **445 native and 16 interface cases per display**
-on compact iPhone, large iPhone and iPad: **1,383 actual passing records**.
-All previous cases remain. An incomplete or failed run does not qualify an
-install. See [Public-launch readiness](../docs/RELEASE_READINESS.md) for current
-release and physical-device gates. Apple enrollment remains on hold. Dated
-entries below retain the earlier investigation and their original build scope.
+No replacement has been installed. See [Public-launch readiness](../docs/RELEASE_READINESS.md)
+for distribution and physical-device gates. Apple enrollment remains on hold.
+Dated investigations below retain their original source/build scope.
 
 ## Native settings verification follow-up — December 9, 2026 (UTC)
 

@@ -65,6 +65,17 @@ exclude them. The Play bundle has its matching native debug symbols. Play
 reported no newly excluded devices; its remaining R8 mapping warning applies
 to obfuscation, which this Family build does not enable.
 
+## Pending native control qualification
+
+The current follow-up fixes neXt's SIP keyboard dismissal and Family's
+independent received-attachment actions. The iPad attachment exchange verified
+signed private delivery and exact file contents on 743.1, while exposing the
+row-button issue. Regular Family and the separate neXt setup are unchanged.
+These application changes require fresh archives and complete simulator results
+before upgrading either separate preview. Prior successful archives and partial
+simulator results cannot qualify this replacement. The dated evidence below
+retains its original build scope. Apple enrollment remains on hold.
+
 ## Current iPhone/iPad qualification
 
 Regular Family **47.6** and neXt **654.1** remain unchanged. The separate

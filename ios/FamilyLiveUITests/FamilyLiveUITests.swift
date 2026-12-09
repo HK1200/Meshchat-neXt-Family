@@ -58,6 +58,37 @@ final class FamilyLiveUITests: XCTestCase {
         }
     }
 
+    #if !FAMILY_STORE_SCREENSHOTS
+    private func verifyIndependentAttachmentActions(in app: XCUIApplication) {
+        let form = app.collectionViews["private-conversation-form"]
+        let file = app.buttons["Open next-test.txt"]
+        reveal(file, in: form, app: app)
+        XCTAssertTrue(file.waitForExistence(timeout: 15) && file.isHittable, app.debugDescription)
+        file.tap()
+        let shareFile = app.buttons["Share next-test.txt"]
+        XCTAssertTrue(shareFile.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertFalse(file.exists)
+        // Preparing one attachment must not prepare another button in the
+        // same message row or open a photo the user did not select.
+        let photo = app.buttons["Open photo.png"]
+        reveal(photo, in: form, app: app)
+        XCTAssertTrue(photo.exists && photo.isHittable, app.debugDescription)
+        XCTAssertFalse(app.buttons["Share photo.png"].exists)
+        let previews = app.images.matching(NSPredicate(format: "identifier BEGINSWITH %@", "family-attachment-preview-"))
+        XCTAssertEqual(previews.count, 0)
+        photo.tap()
+        let sharePhoto = app.buttons["Share photo.png"]
+        reveal(sharePhoto, in: form, app: app)
+        XCTAssertTrue(sharePhoto.waitForExistence(timeout: 15) && sharePhoto.isHittable, app.debugDescription)
+        XCTAssertFalse(photo.exists)
+        XCTAssertEqual(previews.count, 1)
+        let proof = XCTAttachment(screenshot: app.screenshot())
+        proof.name = "Family independent signed attachment actions"
+        proof.lifetime = .keepAlways
+        add(proof)
+    }
+    #endif
+
     private func exerciseGuardianJourney(_ journey: Journey) throws {
         // Independent profiles keep every check without a ten-minute omnibus
         // case or relying on XCTest method order. Operation deadlines remain.
@@ -345,6 +376,9 @@ final class FamilyLiveUITests: XCTestCase {
             )
             XCTAssertTrue(app.staticTexts["Echo: " + peer.message].waitForExistence(timeout: 90))
             if localTest && journey == .messages {
+                #if !FAMILY_STORE_SCREENSHOTS
+                verifyIndependentAttachmentActions(in: app)
+                #endif
                 // The Store capture exchange adds rows to this lazy Form.
                 // Require each actual diagnostic after bringing its row into
                 // view; an off-screen row is not an absent native callback.

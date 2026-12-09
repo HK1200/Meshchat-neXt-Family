@@ -5,6 +5,9 @@ import sys
 import pytest
 import LXMF
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ios/NextRuntimeProbe"))
+# The probe also loads the shared signed-mailbox transport. Keep this module
+# independently runnable instead of depending on another test's sys.path.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app/src/main/python"))
 import attachment_fields as attachments
 
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=")

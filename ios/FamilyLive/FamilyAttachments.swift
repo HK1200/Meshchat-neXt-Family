@@ -121,9 +121,17 @@ struct FamilyReceivedAttachment: View {
     @State private var error = ""
 
     var body: some View {
-        if let preview { Image(uiImage: preview).resizable().scaledToFit().frame(maxHeight: 260) }
-        if let url { ShareLink(item: url) { Label(item.name, systemImage: "square.and.arrow.up") } }
-        else {
+        if let preview {
+            Image(uiImage: preview).resizable().scaledToFit().frame(maxHeight: 260)
+                .accessibilityLabel("Preview \(item.name)")
+                .accessibilityIdentifier("family-attachment-preview-\(messageID)-\(index)")
+        }
+        if let url {
+            ShareLink(item: url) { Label(item.name, systemImage: "square.and.arrow.up") }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Share \(item.name)")
+                .accessibilityIdentifier("family-attachment-share-\(messageID)-\(index)")
+        } else {
             Button(item.name, systemImage: item.image == nil ? "paperclip" : "photo") {
                 Task {
                     do {
@@ -142,6 +150,11 @@ struct FamilyReceivedAttachment: View {
                     } catch { self.error = error.localizedDescription }
                 }
             }
+            // A message is one Form row. Automatic row buttons would invoke
+            // every attachment when only one filename is tapped.
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Open \(item.name)")
+            .accessibilityIdentifier("family-attachment-open-\(messageID)-\(index)")
         }
         if !error.isEmpty { Text(error).font(.caption).foregroundStyle(.red) }
     }

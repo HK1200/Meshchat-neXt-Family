@@ -1,5 +1,24 @@
 # Family iOS / Android parity audit
 
+## Current physical attachment verification — December 9, 2026 (UTC)
+
+The actual iPad **743.1** test app selected a public privacy PDF through Files,
+sent it through the saved private LAN peer and received a signed reply containing
+the same PDF, a synthetic image and a text file. All four saved attachments
+matched their expected bytes and both delivery receipts passed. Original seven
+contacts, forty messages, identity and app settings remained intact; the two
+labeled test messages remain in unapproved history after the disposable contact
+was removed normally. Regular Family **47.6** and neXt **654.1** retained
+byte-identical checked data. The public PDF was removed from active Files and
+the test app and private receiver stopped.
+
+This found a native control issue: tapping one attachment prepared all buttons
+in its Form row. Explicit independent button styles now keep each file/photo
+separate. A private signed-reply interface check requires that selecting the
+file leaves the image unopened. Fresh native suites and archives are pending;
+the earlier 743.1 results below retain their original scope. No public release
+or Apple enrollment is included in this follow-up.
+
 ## Latest verified state — December 8, 2026 (UTC)
 
 The installed separate test app is now **743.1 / 0.6.35**. Its current-source
