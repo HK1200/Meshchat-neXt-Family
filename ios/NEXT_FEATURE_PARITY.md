@@ -2038,3 +2038,20 @@ lookup regression failed before the repair and now resolves the verified node's
 name, including after navigating from the hosting screen. This is a WebKit host
 check, not a physical iPad gesture test. The 81 focused checks and 1,064 broader
 Family regression cases passed locally; native Xcode qualification remains open.
+
+## Explicit identity-export cancellation — December 9, 2026 (UTC)
+
+The original large-iPhone `3279883` record passed all 445 native cases but failed
+its first interface journey: the identity export popover remained visible after
+its real outside-dismissal touch. The recording confirms that the popup offered
+no Cancel button. This is retained as a failed workflow, with no replacement
+installation attempted.
+
+The identity-export confirmation now uses a native alert with an explicit
+Cancel action on every display. The interface journey must find and operate
+that actual button, observe the whole alert disappear, and verify the unchanged
+messaging address, no pending restore and no error. It never saves a private key.
+Every other native and interface journey remains mandatory. This is an
+application change, so the earlier 755.1 archives cannot qualify it: new normal,
+inspection and Store archives and complete checks on all three displays are
+required. Regular Family stays intact and Apple enrollment remains on hold.

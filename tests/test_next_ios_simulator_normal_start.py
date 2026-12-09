@@ -453,3 +453,10 @@ def test_launch_timeout_cannot_pass_without_independent_fresh_app_evidence(
     assert fixture.elapsed == 180
     if broken in ["stale", "wrong-process", "no-process", "unpainted"]:
         assert fixture.requests == []
+
+    expected = {"stale": "fresh-runtime-file", "wrong-process": "owned-live-executable",
+                "no-process": "owned-live-executable", "unpainted": "fresh-painted-page",
+                "backend": "authenticated-backend"}
+    assert result.get("last_condition", {}).get("stage") == expected[broken]
+    assert "a" * 43 not in report.read_text()
+    assert "http://127.0.0.1:27199" not in report.read_text()

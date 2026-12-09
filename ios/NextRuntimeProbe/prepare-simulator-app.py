@@ -208,6 +208,9 @@ def prepare(
                 folder / "next-runtime-info.json",
                 folder / "next-interface-state.json",
             )
+            value["last_condition"] = {
+                "stage": "fresh-runtime-file", "present": info_file.is_file()
+            }
             if (
                 info_file.is_file()
                 and not info_file.is_symlink()
@@ -229,6 +232,9 @@ def prepare(
                     "/coresimulator/devices/" + identifier + "/" in path
                     and path.endswith("/nextruntimeprobe.app/nextruntimeprobe")
                 )
+                value["last_condition"] = {
+                    "stage": "owned-live-executable", "matched": owned_process
+                }
                 if (
                     owned_process
                     and render_file.is_file()
@@ -236,11 +242,16 @@ def prepare(
                     and render_file.stat().st_size <= 32768
                 ):
                     entries = json.loads(render_file.read_text())
+                    value["last_condition"] = {"stage": "fresh-painted-page"}
                     if isinstance(entries, list) and painted(entries, started):
                         try:
                             healthy = request_status(origin, capability)
                         except OSError:
                             healthy = False
+                        value["last_condition"] = {
+                            "stage": "authenticated-backend",
+                            "authenticated_status_200": bool(healthy),
+                        }
                         if healthy:
                             value.update(
                                 ok=True,

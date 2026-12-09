@@ -87,7 +87,7 @@ struct NextIdentitySettings: View {
             .navigationTitle("Identity backup")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .task { reload() }
-            .confirmationDialog("Save your private identity?", isPresented: $confirmExport, titleVisibility: .visible) {
+            .alert("Save your private identity?", isPresented: $confirmExport) {
                 Button("Save private identity file") {
                     perform {
                         guard let current = try NextIdentityRecovery.status(support: NextIdentityRecovery.support()).current else {
@@ -97,6 +97,7 @@ struct NextIdentitySettings: View {
                         exporting = true
                     }
                 }
+                Button("Cancel", role: .cancel) { }
             } message: {
                 Text("Anyone with this file can use your Reticulum identity. Save it somewhere private; do not send it as a contact card.")
             }

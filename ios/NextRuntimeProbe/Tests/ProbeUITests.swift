@@ -131,34 +131,15 @@ final class ProbeUITests: XCTestCase {
         app.buttons["next-identity-export"].tap()
         XCTAssertTrue(app.buttons["Save private identity file"].waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(app.staticTexts["Anyone with this file can use your Reticulum identity. Save it somewhere private; do not send it as a contact card."].exists)
-        let cancel = app.buttons["Cancel"].firstMatch
-        if cancel.exists {
-            cancel.tap()
-        } else {
-            // Current iOS also presents a popover on compact iPhone. Its real
-            // dismissal surface, rather than a screen-edge gesture, owns the
-            // cancellation touch. Never touch the private-key Save action.
-            let popup = app.popovers.containing(.button, identifier: "Save private identity file").firstMatch
-            let regions = app.otherElements.matching(identifier: "PopoverDismissRegion")
-            guard popup.waitForExistence(timeout: 10), regions.count > 0 else {
-                XCTFail("The actual identity confirmation and its dismissal surface must exist: \(app.debugDescription)"); return
-            }
-            let region = regions.element(boundBy: regions.count - 1)
-            let owner = region.frame
-            let visible = owner.intersection(app.windows.firstMatch.frame)
-            XCTAssertFalse(visible.isNull || visible.isEmpty)
-            let avoid = popup.frame.insetBy(dx: -16, dy: -16)
-            let candidates = [CGPoint(x: visible.midX, y: visible.maxY - 64),
-                              CGPoint(x: visible.midX, y: visible.minY + 64),
-                              CGPoint(x: visible.minX + 64, y: visible.midY),
-                              CGPoint(x: visible.maxX - 64, y: visible.midY)]
-            guard let point = candidates.first(where: { visible.contains($0) && !avoid.contains($0) }) else {
-                XCTFail("The real confirmation must offer visible outside space for cancellation"); return
-            }
-            XCTAssertTrue(point.x.isFinite && point.y.isFinite && owner.contains(point))
-            region.coordinate(withNormalizedOffset: .zero)
-                .withOffset(CGVector(dx: point.x - owner.minX, dy: point.y - owner.minY)).tap()
-        }
+        // A private-key export must offer an explicit, accessible way back
+        // on every display. Cancel the actual alert; never touch its Save action.
+        let confirmation = app.alerts["Save your private identity?"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 10), app.debugDescription)
+        let cancel = confirmation.buttons["Cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 10) && cancel.isEnabled && cancel.isHittable,
+                      app.debugDescription)
+        cancel.tap()
+        XCTAssertTrue(confirmation.waitForNonExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(app.buttons["Save private identity file"].waitForNonExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(current.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertEqual(current.label, original)
