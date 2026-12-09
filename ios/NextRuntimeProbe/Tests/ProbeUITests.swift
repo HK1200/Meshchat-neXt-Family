@@ -251,7 +251,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
         reveal(create, in: form)
         XCTAssertTrue(create.isHittable && create.isEnabled, app.debugDescription)
-        tapSettledButton(create, in: form, app: app, native: true)
+        tapSettledButton(create, in: form, app: app, native: true, explicitCenter: true)
         // This creates a real encrypted snapshot of the running disposable
         // simulator profile, including its open Python/SQLite databases.
         XCTAssertTrue(app.staticTexts["next-profile-backup-ready"].waitForExistence(timeout: 60), app.debugDescription)
@@ -1368,7 +1368,7 @@ final class ProbeUITests: XCTestCase {
         tapSettledButton(button, in: web, app: app)
     }
 
-    private func tapSettledButton(_ button: XCUIElement, in container: XCUIElement, app: XCUIApplication, native: Bool = false) {
+    private func tapSettledButton(_ button: XCUIElement, in container: XCUIElement, app: XCUIApplication, native: Bool = false, explicitCenter: Bool = false) {
         XCTAssertTrue(button.waitForExistence(timeout: 15), app.debugDescription)
         // A cold WebKit page can expose the button before the native header's
         // final geometry settles. Keep the real one-tap navigation assertion,
@@ -1407,6 +1407,15 @@ final class ProbeUITests: XCTestCase {
         }
         XCTAssertNotNil(target, app.debugDescription)
         guard let frame = target else { return }
+        if explicitCenter {
+            // The retained large-phone recording stayed on the enabled export
+            // row after XCTest's inferred activation point. Send exactly one
+            // short press to this control's verified visible center instead.
+            // The real encrypted result and every Files/restore assertion stay.
+            button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .press(forDuration: 0.1)
+            return
+        }
         if native {
             // The iPad recording shows the root-coordinate event missing an
             // otherwise stable native header control. Resolve the button's

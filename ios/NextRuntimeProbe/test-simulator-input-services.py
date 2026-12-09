@@ -42,7 +42,7 @@ class InputServicesTests(unittest.TestCase):
         self.assertNotIn(ADDRESS,str(self.report))
         self.assertFalse(self.report['exact_public_contact_read_back'])
         self.assertEqual(self.report['contact_verification'],'required_native_Paste_button_UI_case')
-        self.assertTrue(all(0 < kw['timeout'] <= 15 for _,kw in self.events))
+        self.assertEqual([kw['timeout'] for _,kw in self.events],[15,m.MAX_SECONDS])
 
     def test_transient_CoreSimulator_timeout_retries_only_the_owned_copy(self):
         def command(args,**kwargs):
@@ -89,7 +89,24 @@ class InputServicesTests(unittest.TestCase):
             return value
         with self.assertRaises((TimeoutError,RuntimeError)):self.configure(command)
         self.assertLessEqual(self.now,m.MAX_SECONDS)
-        self.assertEqual([args[2] for args,_ in self.events],['pbcopy','location','location','location'])
+        self.assertEqual([args[2] for args,_ in self.events],['pbcopy','location'])
+        self.assertEqual(self.now,m.MAX_SECONDS)
+        self.assertFalse(self.report['ok'])
+
+    def test_slow_location_ack_uses_remaining_original_budget_without_false_success(self):
+        def command(args,**kwargs):
+            self.events.append((args,kwargs))
+            delay=32 if args[2]=='location' else 2
+            self.advance(min(delay,kwargs['timeout']))
+            if kwargs['timeout']<delay:raise subprocess.TimeoutExpired(args,kwargs['timeout'])
+            return subprocess.CompletedProcess(args,0,'','')
+        self.assertTrue(self.configure(command)['ok'])
+        self.assertEqual([args[2] for args,_ in self.events],['pbcopy','location'])
+        self.assertEqual(self.events[-1][1]['timeout'],m.MAX_SECONDS-2)
+        self.assertEqual(self.now,34)
+        self.assertEqual(self.report['maximum_seconds'],60)
+        self.assertFalse(self.report['exact_public_contact_read_back'])
+
 
     def test_foreign_or_physical_identifier_cannot_reach_any_command(self):
         for change in ('physical','other_container','unowned_name','shutdown'):

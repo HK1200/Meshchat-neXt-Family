@@ -35,7 +35,7 @@ def configure(binding, peer, report, *, run=subprocess.run,
                   physical_device_touched=False, host_clipboard_touched=False,
                   app_profiles_changed=False, permissions_changed=False, commands=[])
 
-    def command(phase, arguments, *, data=None):
+    def command(phase, arguments, *, data=None, maximum_command_seconds=15):
         for attempt in range(1, 4):
             remaining = deadline-clock()
             if remaining <= 0:
@@ -46,7 +46,7 @@ def configure(binding, peer, report, *, run=subprocess.run,
             try:
                 result = run(['xcrun', 'simctl', *arguments], input=data,
                              capture_output=True, text=True,
-                             timeout=min(15, remaining), check=False)
+                             timeout=min(maximum_command_seconds, remaining), check=False)
                 record['returncode'] = result.returncode
                 if result.returncode == 0:
                     record['ok'] = True
@@ -74,8 +74,13 @@ def configure(binding, peer, report, *, run=subprocess.run,
     # Seeding success here is not an import or application qualification.
     report['exact_public_contact_read_back'] = False
     report['contact_verification'] = 'required_native_Paste_button_UI_case'
+    # A cold location service can outlive a short individual command. Let its
+    # single acknowledgement use the remaining ORIGINAL setup budget rather
+    # than repeatedly killing it after 15 seconds. Zero exit status and the
+    # unchanged signed-location UI receipt are still required; no extra time.
     command('set_synthetic_simulator_location',
-            ['location', identifier, 'set', '48.7500000,-122.4800000'])
+            ['location', identifier, 'set', '48.7500000,-122.4800000'],
+            maximum_command_seconds=MAX_SECONDS)
     report.update(ok=True, phase='owned_simulator_inputs_seeded',
                   elapsed_seconds=round(clock()-started, 3))
     return report
