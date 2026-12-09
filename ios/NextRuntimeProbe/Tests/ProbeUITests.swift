@@ -199,7 +199,19 @@ final class ProbeUITests: XCTestCase {
         XCTAssertEqual(visibility.label, "Hide password")
         reveal(editingPassword, in: form, up: false)
         XCTAssertEqual(editingPassword.value as? String, "abcdefghijkl")
-        replace(editingPassword, with: "abcdefghijklmnopqrst", in: app)
+        // The compact iPhone ignores Command-A in this password-trait
+        // input. Lengthen the short synthetic passphrase through its actual
+        // keyboard, retaining the exact short/long and visibility checks.
+        editingPassword.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        editingPassword.typeText("mnopqrst")
+        let longPassword = form.textFields.matching(NSPredicate(
+            format: "identifier == %@ AND value == %@", "next-profile-password", "abcdefghijklmnopqrst"
+        )).firstMatch
+        XCTAssertTrue(longPassword.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertEqual(editingPassword.value as? String, "abcdefghijklmnopqrst")
+        keyboardDone.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
         XCTAssertFalse(form.staticTexts["next-profile-password-guidance"].exists)
         reveal(visibility, in: form)
         tapSettledButton(visibility, in: form, app: app, native: true)

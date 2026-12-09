@@ -14,6 +14,14 @@ hit point. The SIP form now keeps its dismissal button in the navigation bar,
 following the mailbox and backup forms. Exact typed values, disabled Save for
 an unavailable account service and keyboard dismissal remain required.
 
+The same-source compact-iPhone attempt passed all native cases and ten complete
+interface journeys, including the real Files backup, signed messaging and native
+Paste contact import. Its separate password-controls case stopped because the
+system ignored Command-A in the visible password input. That test now lengthens
+the short synthetic passphrase using its actual keyboard and checks the entire
+20-character value. Password requirements and all visibility, disabled-action
+and identity-preservation assertions are retained.
+
 This is an application change. The earlier archives no longer qualify the new
 candidate. Fresh normal, inspection and Store archives and all **445 native +
 16 interface cases per display** are required on compact iPhone, large iPhone
