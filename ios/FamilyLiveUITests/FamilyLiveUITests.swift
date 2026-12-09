@@ -393,8 +393,15 @@ final class FamilyLiveUITests: XCTestCase {
                 XCTAssertTrue(send.isEnabled)
                 send.tap()
                 finishTyping("finish-message-entry", in: app)
-                XCTAssertTrue(app.staticTexts[historyReply].waitForExistence(timeout: 90),
+                // XCTest bounds identifier strings in this runner. Match
+                // a unique short prefix, then compare the entire signed text;
+                // do not shorten the actual screen-filling history regression.
+                let longHistory = app.staticTexts.matching(NSPredicate(
+                    format: "label BEGINSWITH %@", "Private history row 01: "
+                )).firstMatch
+                XCTAssertTrue(longHistory.waitForExistence(timeout: 90),
                               "The real private peer must deliver the complete long signed history entry")
+                XCTAssertEqual(longHistory.label, historyReply, "Every signed history line must be retained")
                 let draft = "Draft remains visible above the keyboard"
                 fill(app.textFields["message-draft"], draft, in: app)
                 requireMessageComposerVisible(in: app, keyboardVisible: true)

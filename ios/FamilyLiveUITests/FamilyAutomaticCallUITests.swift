@@ -87,7 +87,7 @@ final class FamilyAutomaticCallUITests: XCTestCase {
         XCTAssertTrue(messageMethod.waitForExistence(timeout: 10))
         XCTAssertTrue(messageMethod.label.contains("Automatic") || (messageMethod.value as? String)?.contains("Automatic") == true,
                       messageMethod.debugDescription)
-        let call = app.buttons["Call \(name)"]
+        let call = app.buttons["conversation-call"]
         XCTAssertTrue(call.waitForExistence(timeout: 10))
         call.tap()
         let start = app.buttons["start-approved-call"]
