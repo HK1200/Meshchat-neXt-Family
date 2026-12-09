@@ -7,3 +7,8 @@ which ones finish a real Files export of a synthetic, unencrypted file.
 A successful diagnostic does not qualify encrypted backups or restore. The
 complete neXt native and interface suites remain mandatory. This probe does
 not sign for, connect to, or install on any physical device.
+
+Original failures are retained. Each action records its actual Files hierarchy;
+only navigation into the exact named folder followed by the real native export
+callback qualifies the diagnostic. An inline rename view remaining in the tree
+is recorded separately from whether the folder actually opens.

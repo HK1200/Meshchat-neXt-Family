@@ -8,13 +8,15 @@ was renewed with the same certificate and saved data unchanged. Regular Family
 upgraded to **693.1 / 0.6.35** without changing its identity, seven contacts,
 38 messages or preferences. Its own QR passed a real-iPad decode check.
 
-The newer neXt **705.1** unsigned normal, inspection and App Store archives
-passed all five integrity stages. The source includes native system Paste.
-Full interface qualification is still pending: retained failed runs exposed
-Files-picker test interactions. The new same-source test cohort selects the
-edited folder's visible icon and recognizes the exact current directory title;
-it must still pass every export, import and cold-restore assertion.
-The production app and archive inputs are unchanged by these test repairs.
+The newer neXt **743.1** unsigned normal, inspection and App Store archives
+passed all five integrity stages from source `1bdcbfd`. This candidate includes
+native system Paste and distinct field focus in account, radio and push forms.
+Full interface qualification is still pending: retained failed runs stop when
+the real Files folder editor remains open after the test's touch action.
+A small native simulator diagnostic now compares keyboard and touch actions in
+the production export-picker wrapper. It uses a synthetic, unencrypted file and
+cannot qualify backups. Every real encrypted export, import and cold-restore
+assertion remains required. The diagnostic changes no application/archive input.
 
 The new qualification requires **445 native and 16 interface cases per display**
 on compact iPhone, large iPhone and iPad: **1,383 actual passing records**.

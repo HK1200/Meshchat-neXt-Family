@@ -92,12 +92,14 @@ restore remain part of the replacement build's full simulator qualification.
 
 A Family chat-layout repair keeps typing and Send above the keyboard regardless
 of history length, with attachments in a separate panel and calling in the chat
-toolbar. Its full native interface qualification is in progress. The current
-normal **736.1** and App Store **736.2** unsigned archives use the same source;
-the Store job needed a retry after a dependency download returned HTTP 503.
-Both original downloads passed their source, native seal, privacy and tamper
-checks. No replacement is signed or installed on the strength of a device build
-or native-only pass.
+toolbar. The same candidate fixes distinct text-field focus in native account
+and push-route forms. The current normal and App Store **743.1** unsigned
+archives both use source `1bdcbfd` and passed their original-package, runtime,
+native-seal, privacy and tamper checks. All **208 actual full-suite records** passed and were verified from the
+original iPhone/iPad result bundles. The three Store screenshot suites separately
+passed **102 compiled cases each**, and all six original images passed visual
+review. Their two normal-only journeys remain required in the full suite. No replacement is signed or installed on the
+strength of a device build or native-only pass.
 
 Family's QR-lifecycle repair now has **208 verified actual case records**:
 103 live and one preview case per device across iPhone and iPad. The original
@@ -113,10 +115,12 @@ screen retained the saved contacts and photo. This verifies the upgrade and
 contact-card repair; current-build radio, call and background trials remain
 separate requirements.
 
-neXt's **705.1** normal and inspection device packages and unsigned App Store
-archive passed all five independent integrity stages. Their application source
-is `7168646`. Later simulator-host and test-interaction repairs do not change
-the app, Python runtime, frontend or archive inputs.
+neXt's **743.1** normal and inspection device packages and unsigned App Store
+archive passed all five independent integrity stages from source `1bdcbfd`.
+The complete interface runs still fail the system Files folder-rename step.
+A separate, simulator-only native picker diagnostic compares actual keyboard
+and touch actions; it does not qualify encrypted export or restore. That
+isolated harness does not change the application or archive inputs.
 
 The complete qualification still requires **445 native + 16 interface cases
 on each of three displays: 1,383 actual passing records**. Earlier native
