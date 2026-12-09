@@ -28,3 +28,9 @@ ios/FilesPickerChecks/Results/
 ios/FilesPickerChecks/DerivedData/
 ios/FilesPickerChecks/FilesPickerChecks.xcodeproj/
 ios/FilesPickerChecks/FilesCheckInfo.plist
+
+# Disposable native text-entry diagnostics
+/ios/TextEntryChecks/DerivedData/
+/ios/TextEntryChecks/Results/
+/ios/TextEntryChecks/*.xcodeproj/
+/ios/TextEntryChecks/TextEntryInfo.plist

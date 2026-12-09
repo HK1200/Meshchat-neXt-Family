@@ -1,0 +1,30 @@
+name: Native text-entry checks
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-text-entry:
+    name: ${{ matrix.device }} native text entry
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone, iPad]
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          persist-credentials: false
+      - name: Install XcodeGen
+        run: command -v xcodegen || brew install xcodegen
+      - name: Exercise real native text selection without the messaging runtime
+        run: bash ios/TextEntryChecks/test.sh '${{ matrix.device }}'
+      - name: Retain actual results and synthetic recordings
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-text-entry-${{ matrix.device }}
+          path: ios/TextEntryChecks/Results
+          if-no-files-found: error
+          retention-days: 7
