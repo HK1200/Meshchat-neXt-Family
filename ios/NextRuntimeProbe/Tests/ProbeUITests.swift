@@ -967,7 +967,9 @@ final class ProbeUITests: XCTestCase {
         let qr = app.buttons["show-my-contact-qr"]
         XCTAssertGreaterThanOrEqual(qr.frame.width, minimumTouch)
         XCTAssertGreaterThanOrEqual(qr.frame.height, minimumTouch)
-        mailbox.tap()
+        // Wait for the actual native header geometry to settle. The retained
+        // large-phone run sent its inferred tap into the embedded page below.
+        tapSettledButton(mailbox, in: app, app: app, native: true, explicitCenter: true)
         let form = app.collectionViews["next-mailbox-form"]
         XCTAssertTrue(form.waitForExistence(timeout: 15), app.debugDescription)
         let off = app.staticTexts.matching(NSPredicate(format: "identifier == %@ AND label == %@", "next-mailbox-status", "Off")).firstMatch
@@ -998,7 +1000,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [mailboxDismissed], timeout: 10), .completed, app.debugDescription)
         XCTAssertTrue(tcpConnections(in: app).isHittable)
         XCTAssertTrue(app.buttons["next-mailbox-settings"].isHittable)
-        app.buttons["next-mailbox-settings"].tap()
+        tapSettledButton(mailbox, in: app, app: app, native: true, explicitCenter: true)
         XCTAssertTrue(off.waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertEqual(app.switches["next-mailbox-fallback"].value as? String, "0")
         XCTAssertFalse(app.buttons["next-mailbox-sync"].isEnabled)

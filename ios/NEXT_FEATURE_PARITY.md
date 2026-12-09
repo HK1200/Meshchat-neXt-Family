@@ -71,6 +71,14 @@ are unchanged by these follow-ups. Every full journey on all three displays
 must still pass before installation or listing export. The failed originals
 remain failed evidence; regular Family is unchanged.
 
+The completed large-iPhone run also passed all native checks and identity
+cancellation. Its first inferred mailbox tap left the native screen unchanged
+and opened the underlying web menu. Both mailbox entry taps now use the same
+settled, visible-center native activation already used by the alerts header.
+Each sends one touch only; the actual mailbox form and all settings assertions
+remain required. This additional test-only correction is included in the full
+rerun, with original failures retained.
+
 ## Current simulator setup repair — December 8, 2026 (UTC)
 
 Source `937313e` passed its iPad native phase, then stopped before interface
