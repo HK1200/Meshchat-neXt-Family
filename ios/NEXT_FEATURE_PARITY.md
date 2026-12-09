@@ -68,6 +68,18 @@ checks passed, including a regression that reproduces the exact prior timeout.
 The app/runtime/dependency/archive inputs remain unchanged; this is a runner
 repair, not a passing interface qualification or public release.
 
+The ARM iPad retry at `635d958` passed all 445 native cases, fresh normal
+startup, identity-export cancellation, and deletion followed by a new signed
+reply. Its optional-service case then failed keyboard dismissal. The original
+recording shows the SIP navigation button clearly visible while XCTest reports
+an inferred tap point of `{-1, -1}` without synthesizing an event. The repair
+uses the existing settled, fully visible center-press helper only for that SIP
+control. The exact typed values, keyboard dismissal and unavailable-account Save
+protections remain; the test additionally requires the focus-only Done control
+to disappear. No app/runtime/archive input changes. All 17 local runner checks
+and 22 applicable observer checks passed; one kernel-process check remains
+macOS-only. Every full three-display suite remains mandatory before installation.
+
 No replacement has been installed. See [Public-launch readiness](../docs/RELEASE_READINESS.md)
 for distribution and physical-device gates. Apple enrollment remains on hold.
 Dated investigations below retain their original source/build scope.

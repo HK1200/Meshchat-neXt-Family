@@ -78,7 +78,7 @@ and all six original captures must pass, followed by visual review. Earlier
 neXt's normal, inspection and Store **782.1** archives passed all five integrity
 stages from application source `faa43f0`. Its full replacement verification is
 still pending: **445 native + 16 interface cases on each of three displays**,
-with every whole workflow successful. Source `635d958` changes only test,
+with every whole workflow successful. The runner and SIP navigation-tap follow-ups change only test,
 runner and audit files; the application, runtime, dependency and archive inputs
 are verified byte-identical to those archives. The replacement remains
 uninstalled until all **1,383 actual case records** and same-source main checks

@@ -1584,9 +1584,23 @@ final class ProbeUITests: XCTestCase {
         let sipDone = app.buttons["next-sip-done-typing"]
         let done = sipDone.exists ? sipDone : (profileDone.exists ? profileDone : (routeDone.exists ? routeDone : (mailboxDone.exists ? mailboxDone : app.buttons["Done typing"])))
         XCTAssertTrue(done.waitForExistence(timeout: 5), app.debugDescription)
-        done.tap()
+        let dismissingSIP = sipDone.exists
+        if dismissingSIP {
+            // The retained iPad recording shows this visible navigation button,
+            // but XCTest's inferred tap reports {-1, -1} and emits no event.
+            // Use one short press at its settled, wholly visible center. Keep
+            // both the real keyboard and focus-control dismissal assertions.
+            tapSettledButton(sipDone, in: app.navigationBars["SIP accounts"],
+                             app: app, native: true, explicitCenter: true)
+        } else {
+            done.tap()
+        }
         dismissSimulatorSystemNotice()
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), app.debugDescription)
+        if dismissingSIP {
+            XCTAssertTrue(sipDone.waitForNonExistence(timeout: 5),
+                          "Done typing must clear the actual SIP field focus")
+        }
     }
 
     private func requireWebInterfaceReady(_ app: XCUIApplication) {
