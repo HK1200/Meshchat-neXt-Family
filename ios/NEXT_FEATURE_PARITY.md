@@ -11,8 +11,9 @@ upgraded to **693.1 / 0.6.35** without changing its identity, seven contacts,
 The newer neXt **705.1** unsigned normal, inspection and App Store archives
 passed all five integrity stages. The source includes native system Paste.
 Full interface qualification is still pending: retained failed runs exposed
-Files-picker test interactions, and the complete same-source retry uses the
-real iPad New Folder button and commits the phone's inline folder rename.
+Files-picker test interactions. The new same-source test cohort selects the
+edited folder's visible icon and recognizes the exact current directory title;
+it must still pass every export, import and cold-restore assertion.
 The production app and archive inputs are unchanged by these test repairs.
 
 The new qualification requires **445 native and 16 interface cases per display**

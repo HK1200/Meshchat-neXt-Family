@@ -103,10 +103,12 @@ restoration. This is a neXt profile backup, not an import into Family or a publi
 contact card.
 
 The iOS backup feature is still under verification. Encrypted creation and
-**Save backup to Files** completed on the actual iPad preview, build 619.1; the
-owner confirmed the file was saved and closed the backup screens. Build 628.1
-subsequently passed native password-boundary and full-profile encryption checks
-on the same iPad after an upgrade that preserved all 9,991 saved files. Other sharing
+**Save backup to Files** completed again on the actual iPad preview, build
+654.1, with its identity, contacts, messages and preferences preserved. Only the
+new test export and empty test folder were removed; the earlier private iCloud
+backup remained intact. Build 628.1 previously passed native password-boundary
+and full-profile encryption checks on the same iPad after an upgrade that
+preserved all 9,991 saved files. Other sharing
 destinations and physical import/restore still need verification. Recovery tests
 use disposable profiles; see the
 [current verification record](RELEASE_READINESS.md#current-iphoneipad-qualification).
@@ -162,12 +164,28 @@ radio and save. Keep approved private-message reception enabled if needed.
 Radio acknowledgement confirms delivery to a companion; the recipient's Family
 app still needs the sender approved before it admits the private message.
 
+## Messages, photos and files
+
+Open an approved contact to chat. **Automatic** chooses an available approved
+connection; use **Connection** when you want a particular service. The current
+development interface keeps the message box and **Send** above the keyboard,
+with conversation history scrolling separately.
+
+Tap the paperclip to choose photos or files, review the attachments and photo
+quality, then return to the message. Photos and files use Reticulum. A Reticulum
+message supports up to 9.95 MB; larger selections need separate messages. The
+screen explains an unavailable connection or attachment limit before sending,
+and keeps the unsent draft available.
+
 ## Calls and alerts
 
 For Reticulum, enable **Reticulum calling** and approve the contact's voice
 address. For SIP, open **SIP calling**, enter the provider account and password,
 save and wait for registration. Add the contact's SIP address or extension.
 The iPad uses its speaker unless a headset is connected.
+Open **Call** in the contact's chat to review Automatic or choose an available
+approved calling method. When no approved method is available, Call stays
+disabled.
 
 **Use iOS call screen** enables system Answer, Decline, End and Mute controls.
 It does not make a suspended Family app continuously reachable. Keep Family

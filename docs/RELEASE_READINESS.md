@@ -76,6 +76,29 @@ seven contacts, 38 messages, identity and preferences; every checked saved file
 in regular Family and neXt was unchanged. Guardian settings were closed and
 only the test app was stopped afterward.
 
+The subsequent 693.1 hardware check confirmed an outgoing private MeshCore
+receipt and one incoming signature-verified LoRa message with TCP offline. The
+native notification callback completed while the iPad was awake. All seven
+original contacts, 38 original messages, saved choices and identity remained
+intact; two labeled private test messages were added. The temporary radio
+contact was removed through Guardian settings, the test app was closed and
+both original test-phone apps resumed. Regular Family remained unchanged.
+
+The separate neXt 654.1 also created an encrypted backup and saved it through
+the actual local Files picker. Its identity, contacts, messages and user
+preferences were retained. The temporary export and its empty test folder were
+removed; the owner's earlier iCloud backup was preserved. Import and cold
+restore remain part of the replacement build's full simulator qualification.
+
+A Family chat-layout repair keeps typing and Send above the keyboard regardless
+of history length, with attachments in a separate panel and calling in the chat
+toolbar. Its full native interface qualification is in progress. The current
+normal **736.1** and App Store **736.2** unsigned archives use the same source;
+the Store job needed a retry after a dependency download returned HTTP 503.
+Both original downloads passed their source, native seal, privacy and tamper
+checks. No replacement is signed or installed on the strength of a device build
+or native-only pass.
+
 Family's QR-lifecycle repair now has **208 verified actual case records**:
 103 live and one preview case per device across iPhone and iPad. The original
 failed iPad result is retained. The successful iPad retry used source `6541752`;
@@ -98,9 +121,9 @@ the app, Python runtime, frontend or archive inputs.
 The complete qualification still requires **445 native + 16 interface cases
 on each of three displays: 1,383 actual passing records**. Earlier native
 phases passed all 445 cases, but their Files export/restore journeys did not
-finish and remain failed results. The latest retry uses the actual iPad New
-Folder control, commits the real inline rename and retains every export,
-import, decryption, cold-restore and identity assertion. All three full runs
+finish and remain failed results. The latest test repair selects the edited
+folder's real icon and recognizes the current directory title. Every export,
+import, decryption, cold-restore and identity assertion remains mandatory. All three full runs
 must pass from the same source before a replacement iPad install. Testing uses
 a private signed-message receiver with cost-8 stamps and reply tickets;
 native-only passes and incomplete journeys do not qualify the interface.

@@ -5,14 +5,39 @@
 Family Android **0.6.35 / code 49** is published, its regular updater download
 is verified, and the same Play bundle is available to internal testers and
 published to closed testers. The old preview transfer feed is unchanged.
-The current Family iOS runtime passed **208 actual cases** across the two live
+The QR-lifecycle Family iOS source passed **208 actual cases** across the two live
 and two preview suites. Both **693.1 / 0.6.35** unsigned archives passed their
 runtime, privacy, framework-seal and tamper checks. The successful iPad retry
 and earlier jobs have explicit source-equivalence evidence; original failures
-remain retained. Regular Family **47.6** and Mailbox Test **637.1** are unchanged.
+remain retained. Regular Family **47.6** is unchanged; only the separate
+Mailbox Test was upgraded to **693.1** with its data preserved.
 Apple enrollment remains on hold. See [Public-launch readiness](../docs/RELEASE_READINESS.md)
 for the current release gates and remaining physical verification. Dated
 entries below preserve the earlier investigation and their original scope.
+
+## Separate 693.1 hardware follow-up — December 8, 2026
+
+The actual iPad sent a private MeshCore test and received **Delivered · MeshCore
+receipt**. This establishes the radio acknowledgement; the receiving phone's
+application inbox was not checked in that trial.
+
+With TCP offline, a disposable private LoRa peer delivered one signed message
+through the confirmed RNode route. The iPad saved it exactly once and completed
+its native notification callback. This trial used an awake iPad. Earlier
+locked-screen visibility results retain their original build and scope.
+
+All seven original approved contacts, 38 original messages, radio/location
+preferences and the Reticulum identity remained unchanged. Two labeled private
+test messages were retained. The temporary contact was removed through Guardian
+settings, Guardian settings were closed, and the separate test app was stopped.
+Both original test-phone apps resumed without version or pairing changes.
+Regular Family was neither launched nor updated.
+
+The new chat composer stays separate from scrollable history, provides a
+visible Send control above the keyboard, and moves photo/file selection into
+its own panel. Automatic and manual transport selection remain available. The
+full signed long-history, call-menu and device/store archive checks are still
+being qualified. These new interface changes have not replaced the iPad app.
 
 ## Verified own-contact QR and preserving upgrade — December 8, 2026
 
