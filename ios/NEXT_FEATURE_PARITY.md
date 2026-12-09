@@ -43,6 +43,17 @@ now validates every PNG chunk and decompresses the synthetic pixel data.
 These are test-input repairs, not an application or release change. The fresh
 same-application archives remain subject to full three-display qualification.
 
+The earlier `faa43f0` compact-phone run passed four full interface journeys,
+then its deletion check found the old messages after restart. The retained
+recording shows the delete confirmation still present immediately before the
+app was terminated. Its earlier disappearance check could pass because the
+modal hid the conversation row from accessibility. The test now settles the
+actual Confirm target, requires the question to close and waits for the real
+"Conversations deleted" acknowledgment before restarting. The deleted-content,
+identity, retained-contact and fresh signed-reply checks all remain. This
+boundary runs immediately after identity cancellation so failures are found
+before the longer service and backup journeys. No application inputs change.
+
 No replacement has been installed. See [Public-launch readiness](../docs/RELEASE_READINESS.md)
 for distribution and physical-device gates. Apple enrollment remains on hold.
 Dated investigations below retain their original source/build scope.

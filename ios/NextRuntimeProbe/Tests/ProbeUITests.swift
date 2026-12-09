@@ -869,8 +869,14 @@ final class ProbeUITests: XCTestCase {
         let delete = web.buttons["Delete"].firstMatch
         XCTAssertTrue(delete.waitForExistence(timeout: 10), app.debugDescription)
         delete.tap()
-        XCTAssertTrue(web.staticTexts["Delete these conversations? All messages will be lost."].waitForExistence(timeout: 10), app.debugDescription)
-        web.buttons["Confirm"].firstMatch.tap()
+        let question = web.staticTexts["Delete these conversations? All messages will be lost."]
+        XCTAssertTrue(question.waitForExistence(timeout: 10), app.debugDescription)
+        tapSettledWebButton(web.buttons["Confirm"].firstMatch, in: web, app: app)
+        // The modal hides the underlying row from accessibility before the
+        // delete action completes. Require its dismissal and the actual
+        // server-acknowledged success notice before terminating the app.
+        XCTAssertTrue(question.waitForNonExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(web.staticTexts["Conversations deleted"].waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(conversation.waitForNonExistence(timeout: 15), app.debugDescription)
         app.terminate()
         launchReady(app)
