@@ -1,0 +1,9 @@
+# Native Files picker diagnostics
+
+This simulator-only probe uses the production export-picker wrapper in a small
+nested-sheet/WebKit host. It compares native folder-name actions and records
+which ones finish a real Files export of a synthetic, unencrypted file.
+
+A successful diagnostic does not qualify encrypted backups or restore. The
+complete neXt native and interface suites remain mandatory. This probe does
+not sign for, connect to, or install on any physical device.

@@ -22,3 +22,8 @@ __pycache__/
 ios/ProfileBackupChecks/Results/
 ios/ProfileBackupChecks/DerivedData/
 ios/ProfileBackupChecks/ProfileBackupChecks.xcodeproj/
+
+# Disposable native Files picker diagnostics
+ios/FilesPickerChecks/Results/
+ios/FilesPickerChecks/DerivedData/
+ios/FilesPickerChecks/FilesPickerChecks.xcodeproj/
