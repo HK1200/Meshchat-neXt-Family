@@ -10,7 +10,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(address.waitForExistence(timeout: 120), app.debugDescription)
         let originalAddress = address.label
         func openSettings() {
-            app.buttons["next-message-alerts"].tap()
+            tapSettledButton(app.buttons["next-message-alerts"], in: app, app: app, native: true, explicitCenter: true)
             let form = app.collectionViews["next-message-alert-settings-form"]
             let entry = app.buttons["next-open-offline-pages"]
             reveal(entry, in: form)
@@ -112,7 +112,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(address.waitForExistence(timeout: 120), app.debugDescription)
         let original = address.label
         XCTAssertEqual(original.count, 32)
-        app.buttons["next-message-alerts"].tap()
+        tapSettledButton(app.buttons["next-message-alerts"], in: app, app: app, native: true, explicitCenter: true)
         let recovery = app.buttons["next-open-identity-backup"]
         XCTAssertTrue(recovery.waitForExistence(timeout: 15), app.debugDescription)
         recovery.tap()
@@ -151,7 +151,7 @@ final class ProbeUITests: XCTestCase {
         let address = ownLXMFAddress(in: app)
         XCTAssertTrue(address.waitForExistence(timeout: 120), app.debugDescription)
         let original = address.label
-        app.buttons["next-message-alerts"].tap()
+        tapSettledButton(app.buttons["next-message-alerts"], in: app, app: app, native: true, explicitCenter: true)
         let entry = app.buttons["next-open-profile-backup"]
         XCTAssertTrue(entry.waitForExistence(timeout: 15), app.debugDescription)
         entry.tap()
@@ -226,7 +226,7 @@ final class ProbeUITests: XCTestCase {
         let address = ownLXMFAddress(in: app)
         XCTAssertTrue(address.waitForExistence(timeout: 120), app.debugDescription)
         let original = address.label
-        app.buttons["next-message-alerts"].tap()
+        tapSettledButton(app.buttons["next-message-alerts"], in: app, app: app, native: true, explicitCenter: true)
         let entry = app.buttons["next-open-profile-backup"]
         XCTAssertTrue(entry.waitForExistence(timeout: 15), app.debugDescription)
         entry.tap()
@@ -313,7 +313,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(address.waitForExistence(timeout: 120), "The restored runtime must reopen")
         XCTAssertEqual(address.label, original, "A full backup restore must retain the Reticulum identity")
         requireWebInterfaceReady(app)
-        app.buttons["next-message-alerts"].tap()
+        tapSettledButton(app.buttons["next-message-alerts"], in: app, app: app, native: true, explicitCenter: true)
         XCTAssertTrue(entry.waitForExistence(timeout: 15)); entry.tap()
         XCTAssertTrue(app.navigationBars["Private app backup"].waitForExistence(timeout: 15))
         XCTAssertFalse(app.staticTexts["next-profile-pending"].exists, "Cold startup must have consumed the staged restore")
@@ -369,7 +369,7 @@ final class ProbeUITests: XCTestCase {
                 // empty point in Files, just as a user can, to commit the name.
                 finishFilesFolderRename(inlineName, in: app)
                 XCTAssertTrue(inlineName.waitForNonExistence(timeout: 10),
-                              "Files must finish the real inline rename")
+                              "Files must finish the real inline rename: \(app.debugDescription)")
             } else {
                 typeFilesFolderName(name, into: dialog.textFields.firstMatch, in: app)
                 let createFolder = dialog.buttons["Create"]
@@ -428,7 +428,12 @@ final class ProbeUITests: XCTestCase {
             XCTFail("Files must expose an empty visible content point outside its editor and keyboard")
             return
         }
-        content.coordinate(withNormalizedOffset: vacant).tap()
+        let before = XCTAttachment(screenshot: app.screenshot())
+        before.name = "Files before committing inline rename"; before.lifetime = .keepAlways; add(before)
+        // An inferred tap left the real editor focused in the retained iPad
+        // recording. Press this single verified empty point explicitly, just
+        // as for the settled native export control. Never retry navigation.
+        content.coordinate(withNormalizedOffset: vacant).press(forDuration: 0.1)
     }
 
     private func dismissFilesTypingHint(in app: XCUIApplication) {
@@ -1164,7 +1169,7 @@ final class ProbeUITests: XCTestCase {
     }
 
     private func verifyMessageAlertSettings(_ app: XCUIApplication) {
-        app.buttons["next-message-alerts"].tap()
+        tapSettledButton(app.buttons["next-message-alerts"], in: app, app: app, native: true, explicitCenter: true)
         let navigation = app.navigationBars["Message alerts"]
         XCTAssertTrue(navigation.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(app.buttons["Allow message alerts"].exists || app.buttons["Open neXt settings"].exists)
@@ -1173,7 +1178,7 @@ final class ProbeUITests: XCTestCase {
         navigation.buttons["Done"].tap()
         XCTAssertTrue(navigation.waitForNonExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(app.buttons["tcp-connections"].exists)
-        app.buttons["next-message-alerts"].tap()
+        tapSettledButton(app.buttons["next-message-alerts"], in: app, app: app, native: true, explicitCenter: true)
         let checkup = app.buttons["next-open-permission-checkup"]
         reveal(checkup, in: app.collectionViews.firstMatch)
         checkup.tap()
