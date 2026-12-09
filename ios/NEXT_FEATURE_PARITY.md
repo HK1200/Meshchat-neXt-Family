@@ -79,6 +79,17 @@ Each sends one touch only; the actual mailbox form and all settings assertions
 remain required. This additional test-only correction is included in the full
 rerun, with original failures retained.
 
+The `bc7de32` large-iPhone attempt reached the complete SIP draft check after
+the mailbox entry repair. Its "Show password" row tap left the actual switch
+off, so the requested plain-text field never existed. The follow-up operates
+the actual native switch and requires its visible value to become one before
+continuing. Exact draft values and disabled Save assertions remain mandatory;
+no SIP command is sent. The first `bc7de32` iPad attempt passed all 445 native
+cases but failed its bounded normal-launch preflight before any interface case.
+That failed original is retained separately from the unchanged retry. Neither
+result qualifies an installation. Application inputs remain unchanged by this
+additional switch-test repair.
+
 ## Current simulator setup repair — December 8, 2026 (UTC)
 
 Source `937313e` passed its iPad native phase, then stopped before interface

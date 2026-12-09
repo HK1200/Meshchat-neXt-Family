@@ -927,7 +927,18 @@ final class ProbeUITests: XCTestCase {
         let show = app.switches["Show password"]
         reveal(show, in: form, up: false)
         XCTAssertEqual(show.value as? String, "0")
-        show.tap()
+        // SwiftUI exposes a labeled row around the actual UISwitch. Its
+        // inferred row activation can leave the switch unchanged; operate
+        // the visible control and require the real binding to change first.
+        let nativeSwitch = show.switches.firstMatch
+        let control = nativeSwitch.exists ? nativeSwitch : show
+        XCTAssertTrue(control.isEnabled && control.isHittable, app.debugDescription)
+        control.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let shown = app.switches.matching(NSPredicate(
+            format: "label == %@ AND value == %@", "Show password", "1"
+        )).firstMatch
+        XCTAssertTrue(shown.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertEqual(show.value as? String, "1")
         let password = app.textFields["next-sip-password"]
         reveal(password, in: form, up: false)
         replace(password, with: "fixture-only", in: app)
