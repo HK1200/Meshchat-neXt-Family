@@ -403,8 +403,15 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(frame.width > 0 && frame.height > 0 && visible.width > 0 && visible.height > 0
                       && frame.intersects(editor.frame), "The editor and Files content must have real visible geometry")
         let save = app.navigationBars.buttons["Save"].firstMatch
-        XCTAssertTrue(save.waitForExistence(timeout: 10) && save.isEnabled && save.isHittable,
-                      "The actual Files save control must be visible above the keyboard")
+        // Files can publish a visible Save button with no activation point
+        // while its inline name editor owns input. That unrelated hit test
+        // must not block tapping empty content to finish the edit. Require
+        // the real enabled/hittable Save immediately before its actual tap,
+        // after the name is committed and the destination entered, above.
+        XCTAssertTrue(save.waitForExistence(timeout: 10), "Files must publish its actual save control")
+        let saveVisible = save.frame.intersection(app.frame)
+        XCTAssertTrue(saveVisible.width > 0 && saveVisible.height > 0,
+                      "The Files save control must have visible geometry")
         let keyboard = app.keyboards.firstMatch
         // Include the keyboard's suggestion/accessory area in the exclusion.
         let keyboardTop = keyboard.exists ? keyboard.frame.minY - 60 : app.frame.maxY
