@@ -329,12 +329,16 @@ final class ProbeUITests: XCTestCase {
     }
 
     private func openBackupFilesFolder(in app: XCUIApplication, create: Bool) {
-        openLocalFilesRoot(in: app)
         let name = "neXt Private Test Backups"
         let current = app.navigationBars[name]
         // iPad exposes the active local directory through the document
         // browser root; its toolbar retains a controller identifier.
         let localRoot = app.otherElements["DOC.browsingRoot Source: com.apple.FileProvider.LocalStorage, Title: " + name].firstMatch
+        // Import can reopen the directory selected during export. Require
+        // that exact native destination instead of looking for a root button
+        // that does not exist while already inside it.
+        if current.exists || localRoot.exists { return }
+        openLocalFilesRoot(in: app)
         let folder = app.cells.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", name, name + ",")).firstMatch
         if create && !folder.waitForExistence(timeout: 3) {
             // iPad's actual Files toolbar exposes New Folder directly. Its
@@ -364,8 +368,9 @@ final class ProbeUITests: XCTestCase {
             // retained failure has this focused TextView, not a UIAlert.
             if inlineName.exists {
                 typeFilesFolderName(name, into: inlineName, in: app)
-                // Use the actual Files keyboard commit action and require its
-                // editor to close before entering the real destination folder.
+                // The recorded keyboard Done press leaves Files in rename
+                // mode. Commit through this actual folder's visible icon and
+                // require the editor to close before saving or entering it.
                 finishFilesFolderRename(inlineName, in: app)
                 XCTAssertTrue(inlineName.waitForNonExistence(timeout: 10),
                               "Files must finish the real inline rename: \(app.debugDescription)")
@@ -391,35 +396,33 @@ final class ProbeUITests: XCTestCase {
     }
 
     private func finishFilesFolderRename(_ editor: XCUIElement, in app: XCUIApplication) {
-        // The original iPad and phone hierarchies expose the system keyboard's
-        // Done action. Empty-content events leave this editor focused; use its
-        // semantic commit control, with an explicit settled press instead of
-        // XCTest's inferred activation point. Never tap a backup sheet's Done.
-        let keyboard = app.keyboards.firstMatch
-        XCTAssertTrue(keyboard.waitForExistence(timeout: 10))
-        let done = keyboard.buttons.matching(identifier: "Done").firstMatch
-        XCTAssertTrue(done.waitForExistence(timeout: 10), "Files must expose the real keyboard Done action")
+        // The original iPad and large-phone recordings show Done pressed but
+        // the name still focused. The edited cell is identified by its real
+        // inline editor, not the label that Files updates only after commit.
+        let cell = app.cells.containing(.textView, identifier: "DOC.inlineRenameField").firstMatch
+        let icon = cell.images.firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: 10) && icon.waitForExistence(timeout: 10),
+                      "The active Files name editor must belong to a visible folder icon")
         var previous = CGRect.zero
         var stable = 0
         let deadline = Date().addingTimeInterval(15)
         while Date() < deadline {
-            let frame = done.frame
+            let frame = icon.frame
             stable = frame == previous && !frame.isEmpty ? stable + 1 : 0
             previous = frame
-            if stable >= 3 && done.isEnabled && done.isHittable { break }
+            if stable >= 3 && icon.isHittable { break }
             Thread.sleep(forTimeInterval: 0.15)
         }
-        let visible = done.frame.intersection(keyboard.frame).intersection(app.frame)
-        let center = CGPoint(x: done.frame.midX, y: done.frame.midY)
-        XCTAssertTrue(stable >= 3 && done.isEnabled && done.isHittable,
-                      "The actual keyboard commit control must settle before its one press")
-        // Apple's edge key extends half a point beyond the screen in the
-        // original hierarchy. Its visible key area and center must be usable.
-        XCTAssertTrue(visible.width >= 30 && visible.height >= 30 && visible.contains(center))
+        let frame = icon.frame
+        XCTAssertTrue(stable >= 3 && icon.isHittable && app.frame.contains(frame),
+                      "The actual edited folder icon must settle before its one press")
+        XCTAssertGreaterThanOrEqual(frame.width, 30)
+        XCTAssertGreaterThanOrEqual(frame.height, 30)
+        XCTAssertFalse(frame.intersects(editor.frame), "Never press the filename to finish its own edit")
         XCTAssertTrue(editor.exists, "Commit only the still-active Files name editor")
         let before = XCTAttachment(screenshot: app.screenshot())
-        before.name = "Files keyboard before committing inline rename"; before.lifetime = .keepAlways; add(before)
-        done.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1)
+        before.name = "Files folder icon before committing inline rename"; before.lifetime = .keepAlways; add(before)
+        icon.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1)
     }
 
     private func dismissFilesTypingHint(in app: XCUIApplication) {
@@ -466,6 +469,12 @@ final class ProbeUITests: XCTestCase {
         let navigationBrowse = app.navigationBars.buttons["Browse"].firstMatch
         let parent = app.navigationBars.buttons[label].firstMatch
         let currentRoot = app.navigationBars[label]
+        let currentTitle = app.navigationBars.staticTexts[label].firstMatch
+        let localRoot = app.otherElements["DOC.browsingRoot Source: com.apple.FileProvider.LocalStorage, Title: " + label].firstMatch
+        // Files exposes the current phone directory as a title inside a
+        // controller-named bar as well as, on some OS builds, the bar label.
+        // The original compact recording visibly reached On My iPhone while
+        // the previous wait only searched for a root/back button or bar label.
         // Files can reopen the exact local root selected during export. The
         // root title is a navigation bar, not another back or Browse button.
         // A cold document provider first publishes an empty sheet. On iPad
@@ -475,9 +484,12 @@ final class ProbeUITests: XCTestCase {
                 || (navigationBrowse.exists && navigationBrowse.isHittable)
                 || (parent.exists && parent.isHittable)
                 || (currentRoot.exists && currentRoot.isHittable)
+                || (currentTitle.exists && currentTitle.isHittable) || localRoot.exists
         }, object: app)
-        XCTAssertEqual(XCTWaiter.wait(for: [navigationReady], timeout: 30), .completed, "The real Files navigation must become available")
-        if currentRoot.exists && currentRoot.isHittable { return }
+        XCTAssertEqual(XCTWaiter.wait(for: [navigationReady], timeout: 30), .completed,
+                       "The real Files navigation must become available: \(app.debugDescription)")
+        if (currentRoot.exists && currentRoot.isHittable)
+            || (currentTitle.exists && currentTitle.isHittable) || localRoot.exists { return }
         if !sidebar.exists || !sidebar.isHittable {
             // On a compact phone, Browse reveals the same Locations list.
             if browse.exists && browse.isHittable { browse.tap() }
