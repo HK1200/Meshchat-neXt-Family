@@ -10,6 +10,8 @@ final class FamilyLiveUITests: XCTestCase {
         let reconnectMessage: String?
         let captureMessage: String?
         let captureReply: String?
+        let historyMessage: String?
+        let historyReply: String?
     }
 
     private enum Journey: Equatable { case messages, callRoute, voiceAndMaps, listing }
@@ -288,8 +290,8 @@ final class FamilyLiveUITests: XCTestCase {
                 let captureReply = try XCTUnwrap(peer.captureReply)
                 fill(app.textFields["message-draft"], captureMessage, in: app)
                 finishTyping("finish-message-entry", in: app)
-                let captureSend = app.buttons["Send"]
-                reveal(captureSend, in: app.collectionViews["private-conversation-form"], app: app)
+                let captureSend = app.buttons["message-send"]
+                requireMessageComposerVisible(in: app)
                 XCTAssertTrue(captureSend.isEnabled)
                 captureSend.tap()
                 XCTAssertTrue(app.staticTexts[captureReply].waitForExistence(timeout: 90))
@@ -302,10 +304,11 @@ final class FamilyLiveUITests: XCTestCase {
             }
             #endif
             fill(app.textFields["message-draft"], peer.message, in: app)
+            requireMessageComposerVisible(in: app, keyboardVisible: true)
             finishTyping("finish-message-entry", in: app)
             XCTAssertEqual(app.textFields["message-draft"].value as? String, peer.message)
-            let send = app.buttons["Send"]
-            reveal(send, in: app.collectionViews["private-conversation-form"], app: app)
+            let send = app.buttons["message-send"]
+            requireMessageComposerVisible(in: app)
             XCTAssertTrue(send.isEnabled)
             send.tap()
             if localTest {
@@ -356,8 +359,8 @@ final class FamilyLiveUITests: XCTestCase {
                 fill(app.textFields["message-draft"], reconnectMessage, in: app)
                 finishTyping("finish-message-entry", in: app)
                 XCTAssertEqual(app.textFields["message-draft"].value as? String, reconnectMessage)
-                let send = app.buttons["Send"]
-                reveal(send, in: app.collectionViews["private-conversation-form"], app: app)
+                let send = app.buttons["message-send"]
+                requireMessageComposerVisible(in: app)
                 XCTAssertTrue(send.isEnabled)
                 send.tap()
                 // The newly inserted reply is above a focused composer in a lazy
@@ -380,6 +383,23 @@ final class FamilyLiveUITests: XCTestCase {
                     swipes += 1
                 }
                 XCTAssertTrue(echo.exists, app.debugDescription)
+                // Receive a genuinely signed, screen-filling history entry.
+                // The footer must still work with the keyboard present and
+                // without scrolling that conversation to find Send.
+                let historyRequest = try XCTUnwrap(peer.historyMessage)
+                let historyReply = try XCTUnwrap(peer.historyReply)
+                fill(app.textFields["message-draft"], historyRequest, in: app)
+                requireMessageComposerVisible(in: app, keyboardVisible: true)
+                XCTAssertTrue(send.isEnabled)
+                send.tap()
+                finishTyping("finish-message-entry", in: app)
+                XCTAssertTrue(app.staticTexts[historyReply].waitForExistence(timeout: 90),
+                              "The real private peer must deliver the complete long signed history entry")
+                let draft = "Draft remains visible above the keyboard"
+                fill(app.textFields["message-draft"], draft, in: app)
+                requireMessageComposerVisible(in: app, keyboardVisible: true)
+                XCTAssertEqual(app.textFields["message-draft"].value as? String, draft)
+                finishTyping("finish-message-entry", in: app)
             }
         }
         app.terminate()
@@ -518,6 +538,27 @@ final class FamilyLiveUITests: XCTestCase {
         unlock.tap()
         XCTAssertTrue(unlock.waitForNonExistence(timeout: 15), app.debugDescription)
         XCTAssertFalse(app.secureTextFields["unlock-password"].exists)
+    }
+
+    private func requireMessageComposerVisible(in app: XCUIApplication, keyboardVisible: Bool = false) {
+        let composer = app.otherElements["message-composer"].firstMatch
+        let field = app.textFields["message-draft"]
+        let send = app.buttons["message-send"]
+        XCTAssertTrue(composer.waitForExistence(timeout: 10))
+        XCTAssertTrue(field.exists && field.isHittable, "Typing must remain visible without scrolling history")
+        XCTAssertTrue(send.exists && send.isHittable, "Send must remain visible without closing the keyboard")
+        for control in [field, send] {
+            XCTAssertTrue(app.frame.contains(control.frame) && !control.frame.isEmpty,
+                          "The complete message control must be within the display")
+        }
+        if keyboardVisible {
+            let keyboard = app.keyboards.firstMatch
+            XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+            for control in [field, send] {
+                XCTAssertLessThanOrEqual(control.frame.maxY, keyboard.frame.minY,
+                                         "The keyboard must not cover typing or Send")
+            }
+        }
     }
 
     private func finishTyping(_ identifier: String, in app: XCUIApplication) {

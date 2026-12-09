@@ -89,6 +89,12 @@ def test_actual_private_fixture_echoes_all_three_native_ui_challenges(tmp_path, 
             challenges += [(row["message"], row["reply"], False) for row in fixture["captureDialogue"]]
         else:
             assert "captureDialogue" not in fixture
+        if capture_mode is None:
+            assert fixture["historyMessage"] == "Long conversation: " + fixture["message"]
+            assert len(fixture["historyReply"].splitlines()) == 48
+            challenges.append((fixture["historyMessage"], fixture["historyReply"], False))
+        else:
+            assert "historyMessage" not in fixture and "historyReply" not in fixture
         for text, expected_reply, expect_attachment in challenges:
             status, _ = api(
                 base,

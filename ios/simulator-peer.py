@@ -76,6 +76,8 @@ def main(folder, public, drop_test=False, attachment_echo=False, location_echo=F
     delete_message = "Delete proof: " + challenge if not public else None
     fresh_message = "Fresh after delete: " + challenge if not public else None
     location_receipt = "Location receipt: " + challenge if location_echo else None
+    history_message = "Long conversation: " + challenge if not public and not (store_capture or next_capture) else None
+    history_reply = "\n".join(f"Private history row {i:02d}: {challenge}" for i in range(1, 49)) if history_message else None
 
     def drop_client(_):
         from RNS.Interfaces.TCPInterface import TCPServerInterface
@@ -113,12 +115,12 @@ def main(folder, public, drop_test=False, attachment_echo=False, location_echo=F
                             return
                         diagnostic("signed_synthetic_location_verified", message)
                     fields = None
-                    if attachment_echo and not location and text not in next_replies:
+                    if attachment_echo and not location and text not in next_replies and text != history_message:
                         import base64
                         fields = {LXMF.FIELD_FILE_ATTACHMENTS: [["next-test.txt", b"Private signed attachment test"]],
                                   LXMF.FIELD_IMAGE: ["png", base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=")]}
                     response = LXMF.LXMessage(
-                        reply_to, destination, location_receipt if location else capture_reply if store_capture and text == capture_message else next_replies.get(text, "Echo: " + text), fields=fields, desired_method=LXMF.LXMessage.DIRECT, include_ticket=require_stamps
+                        reply_to, destination, location_receipt if location else history_reply if text == history_message else capture_reply if store_capture and text == capture_message else next_replies.get(text, "Echo: " + text), fields=fields, desired_method=LXMF.LXMessage.DIRECT, include_ticket=require_stamps
                     )
                     def delivered(_):
                         diagnostic("echo_delivered", message)
@@ -139,7 +141,7 @@ def main(folder, public, drop_test=False, attachment_echo=False, location_echo=F
     def echo(message):
         location = (location_echo and message.content_as_string() == "" and
                     isinstance(message.fields, dict) and LXMF.FIELD_TELEMETRY in message.fields)
-        if not location and message.content_as_string() not in (challenge, reconnect_message, delete_message, fresh_message, capture_message) and message.content_as_string() not in next_replies:
+        if not location and message.content_as_string() not in (challenge, reconnect_message, delete_message, fresh_message, capture_message, history_message) and message.content_as_string() not in next_replies:
             return
         if message.signature_validated or message.unverified_reason == LXMF.LXMessage.SOURCE_UNKNOWN:
             diagnostic("message_received", message)
@@ -166,6 +168,8 @@ def main(folder, public, drop_test=False, attachment_echo=False, location_echo=F
         "message": challenge, "reconnectMessage": reconnect_message,
         "deleteMessage": delete_message, "freshMessage": fresh_message,
     }
+    if history_message:
+        payload.update(historyMessage=history_message, historyReply=history_reply)
     if require_stamps:
         payload.update(stampCost=8, requiresValidStamps=True, includesReplyTickets=True)
     if store_capture:

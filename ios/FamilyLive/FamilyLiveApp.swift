@@ -1521,6 +1521,7 @@ struct FamilyChat: View {
     @State private var attachments: [FamilyDraftAttachment] = []
     @State private var preparingAttachments = false
     @State private var confirmLargeSend = false
+    @State private var showingAttachments = false
     @State private var method: FamilyMessageMethod = .automatic
     @FocusState private var editingMessage: Bool
 
@@ -1564,72 +1565,42 @@ struct FamilyChat: View {
         }
     }
 
+    private var messages: [FamilyMessage] {
+        family.state?.messages?[String(contact.id)] ?? []
+    }
+
     var body: some View {
-        Form {
-            if let approved = currentContact, approved.addresses["sip"]?.isEmpty == false {
-                Section {
-                    NavigationLink {
-                        FamilyCallMenu(family: family, contactID: approved.id)
-                    } label: { Label("Call \(approved.name)", systemImage: "phone.fill") }
-                    .disabled(sip.active || family.state?.voice?.active == true)
-                }
-            }
-            Section("Messages") {
-                ForEach(family.state?.messages?[String(contact.id)] ?? []) { message in
-                    VStack(alignment: .leading) {
-                        if !message.text.isEmpty { Text(message.text) }
-                        ForEach(Array(message.files.enumerated()), id: \.offset) { index, item in
-                            FamilyReceivedAttachment(family: family, contactID: contact.id, messageID: message.id,
-                                                     index: index, item: item)
+        ScrollViewReader { reader in
+            Form {
+                Section("Messages") {
+                    ForEach(messages) { message in
+                        VStack(alignment: .leading) {
+                            if !message.text.isEmpty { Text(message.text) }
+                            ForEach(Array(message.files.enumerated()), id: \.offset) { index, item in
+                                FamilyReceivedAttachment(family: family, contactID: contact.id, messageID: message.id,
+                                                         index: index, item: item)
+                            }
+                            if let error = message.attachmentError { Text(error).font(.caption) }
+                            Text(message.status).font(.caption).foregroundStyle(.secondary)
                         }
-                        if let error = message.attachmentError { Text(error).font(.caption) }
-                        Text(message.status).font(.caption).foregroundStyle(.secondary)
+                        .id(message.id)
                     }
+                    Color.clear.frame(height: 1).id("private-conversation-latest")
                 }
             }
-            Section {
-                Picker("Connection", selection: $method) {
-                    Text("Automatic").tag(FamilyMessageMethod.automatic)
-                    ForEach(messagePolicy.approved) { route in Text(route.name).tag(route) }
-                    if method != .automatic && !messagePolicy.approved.contains(method) {
-                        Text("\(method.name) · approval changed").tag(method)
-                    }
-                }
-                .accessibilityIdentifier("message-method")
-                .accessibilityValue(method.name)
-                .disabled(submitting)
-                TextField("Message", text: $draft)
-                    .accessibilityIdentifier("message-draft")
-                    .focused($editingMessage)
-                    .submitLabel(.done)
-                    .onSubmit { editingMessage = false; FamilyKeyboard.dismiss() }
-                if method == .meshcore || (method == .automatic && messagePolicy.available == [.meshcore]) {
-                    Text("\(draft.trimmingCharacters(in: .whitespacesAndNewlines).utf8.count) of 160 bytes")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                FamilyAttachmentComposer(attachments: $attachments, preparing: $preparingAttachments)
-                    .disabled(messagePolicy.approved.isEmpty || submitting)
-                Button("Send") {
-                    if attachments.reduce(0, { $0 + $1.data.count }) > 900_000 { confirmLargeSend = true }
-                    else { send() }
-                }
-                .disabled(!canSend || submitting || (draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && attachments.isEmpty))
-                .confirmationDialog("This attachment may exceed the recipient’s limit", isPresented: $confirmLargeSend) {
-                    Button("Send anyway") { send() }
-                }
-                if let issue = messagePolicy.issue(for: method) {
-                    Text(issue).font(.footnote).accessibilityIdentifier("message-method-status")
-                }
-                if !family.error.isEmpty { Text(family.error).foregroundStyle(.red) }
-                #if DEBUG
-                if family.testNotificationDelivered { Text("Message notification delivered") }
-                if family.testInboxSignalReceived { Text("Native inbox signal received") }
-                if family.testTCPRecovered { Text("Reticulum TCP reconnected") }
-                #endif
+            .accessibilityIdentifier("private-conversation-form")
+            .scrollDismissesKeyboard(.interactively)
+            // Keep composing independent of the number of history rows. The
+            // keyboard's safe area moves the complete Send row above it.
+            .safeAreaInset(edge: .bottom, spacing: 0) { composer }
+            .task(id: contact.id) {
+                await Task.yield()
+                reader.scrollTo("private-conversation-latest", anchor: .bottom)
+            }
+            .onChange(of: messages.last?.id) {
+                reader.scrollTo("private-conversation-latest", anchor: .bottom)
             }
         }
-        .accessibilityIdentifier("private-conversation-form")
-        .scrollDismissesKeyboard(.interactively)
         .navigationTitle(currentContact?.name ?? contact.name)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
@@ -1637,15 +1608,106 @@ struct FamilyChat: View {
                 Button("Done typing") { editingMessage = false; FamilyKeyboard.dismiss() }
                     .accessibilityIdentifier("finish-message-entry")
             }
-            if let currentContact, currentContact.addresses["lxst"]?.isEmpty == false,
-               family.state?.voice?.ready == true {
+            if let approved = currentContact,
+               approved.addresses["sip"]?.isEmpty == false || approved.addresses["lxst"]?.isEmpty == false {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink {
-                        FamilyCallMenu(family: family, contactID: currentContact.id)
+                        FamilyCallMenu(family: family, contactID: approved.id)
                     } label: { Label("Call", systemImage: "phone.fill") }
+                    .disabled(sip.active || family.state?.voice?.active == true)
+                    .accessibilityIdentifier("conversation-call")
                 }
             }
         }
+        .sheet(isPresented: $showingAttachments) {
+            NavigationStack {
+                Form {
+                    Section {
+                        Text("Photos and files use Reticulum.").font(.footnote).foregroundStyle(.secondary)
+                        FamilyAttachmentComposer(attachments: $attachments, preparing: $preparingAttachments)
+                            .disabled(submitting)
+                    }
+                }
+                .navigationTitle("Photos and files")
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { showingAttachments = false }
+                            .disabled(preparingAttachments)
+                    }
+                }
+            }
+            .interactiveDismissDisabled(preparingAttachments)
+        }
+    }
+
+    private var composer: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Connection").font(.subheadline)
+                Spacer()
+                Picker("Connection", selection: $method) {
+                    Text("Automatic").tag(FamilyMessageMethod.automatic)
+                    ForEach(messagePolicy.approved) { route in Text(route.name).tag(route) }
+                    if method != .automatic && !messagePolicy.approved.contains(method) {
+                        Text("\(method.name) · approval changed").tag(method)
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .accessibilityIdentifier("message-method")
+                .accessibilityValue(method.name)
+                .disabled(submitting)
+            }
+            HStack(alignment: .center, spacing: 10) {
+                Button {
+                    editingMessage = false; FamilyKeyboard.dismiss(); showingAttachments = true
+                } label: {
+                    Image(systemName: "paperclip").frame(minWidth: 30, minHeight: 44)
+                }
+                .accessibilityLabel(attachments.isEmpty ? "Attach photos or files" : "Review \(attachments.count) attachments")
+                .accessibilityIdentifier("message-attachments")
+                .disabled(submitting || preparingAttachments || (messagePolicy.approved.isEmpty && attachments.isEmpty))
+                TextField("Message", text: $draft)
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("message-draft")
+                    .focused($editingMessage)
+                    .submitLabel(.done)
+                    .onSubmit { editingMessage = false; FamilyKeyboard.dismiss() }
+                Button("Send", systemImage: "arrow.up") {
+                    if attachments.reduce(0, { $0 + $1.data.count }) > 900_000 { confirmLargeSend = true }
+                    else { send() }
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("message-send")
+                .disabled(!canSend || submitting || (draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && attachments.isEmpty))
+                .confirmationDialog("This attachment may exceed the recipient’s limit", isPresented: $confirmLargeSend) {
+                    Button("Send anyway") { send() }
+                }
+            }
+            if !attachments.isEmpty {
+                Text("\(attachments.count) attachment\(attachments.count == 1 ? "" : "s") ready")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if preparingAttachments { ProgressView("Preparing attachments…") }
+            if method == .meshcore || (method == .automatic && messagePolicy.available == [.meshcore]) {
+                Text("\(draft.trimmingCharacters(in: .whitespacesAndNewlines).utf8.count) of 160 bytes")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if let issue = messagePolicy.issue(for: method) {
+                Text(issue).font(.footnote).accessibilityIdentifier("message-method-status")
+            }
+            if !family.error.isEmpty { Text(family.error).font(.footnote).foregroundStyle(.red) }
+            #if DEBUG
+            if family.testNotificationDelivered { Text("Message notification delivered") }
+            if family.testInboxSignalReceived { Text("Native inbox signal received") }
+            if family.testTCPRecovered { Text("Reticulum TCP reconnected") }
+            #endif
+        }
+        .padding(.horizontal, 16).padding(.vertical, 10)
+        .background(Color(uiColor: .secondarySystemBackground))
+        .overlay(alignment: .top) { Divider() }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("message-composer")
     }
 }
 
