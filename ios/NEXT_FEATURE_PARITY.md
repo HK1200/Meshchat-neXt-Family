@@ -3,11 +3,17 @@
 ## Latest candidate — December 8, 2026 (UTC)
 
 The installed separate neXt preview remains **654.1 / 0.1.44**. Personal signing
-was renewed with the same certificate and all checked saved files unchanged;
-both Family installs remain intact. The **699.1** unsigned normal, inspection
-and App Store archives passed their five integrity stages. A newer native
-Paste and Files-folder change in `7168646` requires fresh archives and complete
-testing before any replacement install.
+was renewed with the same certificate and saved data unchanged. Regular Family
+**47.6** remains intact; the separate Family Mailbox Test was subsequently
+upgraded to **693.1 / 0.6.35** without changing its identity, seven contacts,
+38 messages or preferences. Its own QR passed a real-iPad decode check.
+
+The newer neXt **705.1** unsigned normal, inspection and App Store archives
+passed all five integrity stages. The source includes native system Paste.
+Full interface qualification is still pending: retained failed runs exposed
+Files-picker test interactions, and the complete same-source retry uses the
+real iPad New Folder button and commits the phone's inline folder rename.
+The production app and archive inputs are unchanged by these test repairs.
 
 The new qualification requires **445 native and 16 interface cases per display**
 on compact iPhone, large iPhone and iPad: **1,383 actual passing records**.

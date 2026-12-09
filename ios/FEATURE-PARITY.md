@@ -14,7 +14,24 @@ Apple enrollment remains on hold. See [Public-launch readiness](../docs/RELEASE_
 for the current release gates and remaining physical verification. Dated
 entries below preserve the earlier investigation and their original scope.
 
-## Current own-contact QR follow-up — December 8, 2026 (UTC)
+## Verified own-contact QR and preserving upgrade — December 8, 2026
+
+The repaired Family source has **208 verified actual simulator case records**
+and verified normal/store **693.1 / 0.6.35** archives. Normal iLoader installation
+upgraded only Family Mailbox Test from 637.1 to 693.1 with the same signing
+account and certificate. All 1,658 checked saved files were byte-identical
+before first launch. The actual iPad QR was decoded locally and matched the
+preserved Reticulum identity and public key. The home screen retained the
+saved photo and contacts.
+
+Afterward, the test app's seven contacts, 38 messages, identity and preferences
+were unchanged. Every checked saved file in regular Family 47.6 and neXt 654.1
+was also unchanged. Guardian settings were closed and the test app stopped.
+Current-build radio and suspended-delivery trials remain separate; the QR
+verification does not extend the scope of older hardware results. Apple
+enrollment remains on hold.
+
+## Earlier own-contact QR investigation — December 8, 2026 (UTC)
 
 The 0.6.35 source `2d1cc76` iPhone run passed all 98 native cases and the
 non-messaging UI journeys, but its messaging journey remained at “Preparing
@@ -26,8 +43,9 @@ expiry is not established as the cause.
 The follow-up ties loading to the QR screen's unlock state rather than its
 conditional loading/image content, reports missing card data with a retry action,
 and adds content-free stage diagnostics only to isolated debug tests. The same
-real displayed-image decode and messaging assertions remain required. Xcode must
-verify the repair; no iPad app has been replaced and Apple enrollment is on hold.
+real displayed-image decode and messaging assertions remained required. The
+subsequent simulator and physical upgrade evidence is recorded above; regular
+Family and Apple enrollment remain untouched.
 
 
 The current version-specific release gates are tracked in [Public-launch readiness](../docs/RELEASE_READINESS.md). The dated results below retain their original scope and do not qualify a replacement build automatically.

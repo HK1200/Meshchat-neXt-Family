@@ -12,7 +12,7 @@ transfer feed remains frozen at its original migration release.
 | neXt Android, Windows, macOS and Linux | 0.1.44; Android code 49 | Published on GitHub; matching desktop versions and updater selections verified; Play internal and closed testing active |
 | Family Android | 0.6.35; code 49 | Published on GitHub and available to Play internal testers; the same bundle is published to closed testers |
 | neXt iPhone/iPad | Separate development install 654.1 / 0.1.44 | Existing personal signing renewed without changing saved data; the replacement's full verification is pending |
-| Family iPhone/iPad | Separate Mailbox Test 637.1 / 0.6.34 | Preserved; the newer Family runtime passed 208 actual simulator cases and both unsigned archives, with a physical upgrade still required |
+| Family iPhone/iPad | Separate Mailbox Test 693.1 / 0.6.35 | Upgraded with saved data intact; own-contact QR decoded on the actual iPad; 208 actual simulator cases and both unsigned archives verified |
 
 [neXt downloads](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.44)
 · [Family downloads](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.35)
@@ -67,11 +67,14 @@ to obfuscation, which this Family build does not enable.
 
 ## Current iPhone/iPad qualification
 
-Regular Family **47.6**, Family Mailbox Test **637.1**, and the separate neXt
-**654.1** installation are preserved. neXt's signing renewal used the same
-account, team and certificate; all 1,635 checked saved files across the three
-apps were byte-identical before and after renewal. No replacement candidate
-has been installed over these apps.
+Regular Family **47.6** and the separate neXt **654.1** remain intact.
+Family Mailbox Test was upgraded from **637.1 to 693.1 / 0.6.35** through normal
+iLoader signing with the existing account, team and certificate. All **1,658
+checked saved files** across the three apps were byte-identical before the
+first launch. After the real-device QR check, the test app still had the same
+seven contacts, 38 messages, identity and preferences; every checked saved file
+in regular Family and neXt was unchanged. Guardian settings were closed and
+only the test app was stopped afterward.
 
 Family's QR-lifecycle repair now has **208 verified actual case records**:
 103 live and one preview case per device across iPhone and iPad. The original
@@ -81,24 +84,26 @@ source comparison verifies that Family's app, tests, staged runtime, build
 commands and explicitly shared native sources are unchanged between them.
 Both **693.1 / 0.6.35** unsigned archives passed runtime/resource verification,
 91 native framework seals, four privacy manifests and five tamper controls.
-These results qualify the recorded simulator and archive scopes; preserving
-installation and current-build hardware checks remain required.
+The actual iPad displayed its own contact QR, which was decoded locally and
+verified against its preserved Reticulum identity and public key. The main
+screen retained the saved contacts and photo. This verifies the upgrade and
+contact-card repair; current-build radio, call and background trials remain
+separate requirements.
 
-neXt's normal, inspection and App Store **699.1** archives passed all five
-independent integrity stages. Their application source is `6541752`. Later
-source `7168646` changes the native Paste flow and the real Files-folder test,
-so those older packages are not a qualified replacement for the new candidate.
+neXt's **705.1** normal and inspection device packages and unsigned App Store
+archive passed all five independent integrity stages. Their application source
+is `7168646`. Later simulator-host and test-interaction repairs do not change
+the app, Python runtime, frontend or archive inputs.
 
-The new candidate retains every previous native case and all sixteen interface
-journeys. Five typed-paste validation cases bring the required total to
-**445 native + 16 interface cases on each of three displays: 1,383 actual
-passing records**. All 445 native cases passed in the first iPad job, but
-Apple’s normal simulator launch command timed out before any interface journey began. Its
-original result is retained, and an unchanged-source iPad-only retry is running.
-Fresh unsigned archive integrity, every complete interface journey, current CI
-and physical checks are still required. Testing uses a private signed-message
-receiver with cost-8 stamps and reply tickets; failed results, incomplete journeys and native-only
-passes do not count as complete interface qualification.
+The complete qualification still requires **445 native + 16 interface cases
+on each of three displays: 1,383 actual passing records**. Earlier native
+phases passed all 445 cases, but their Files export/restore journeys did not
+finish and remain failed results. The latest retry uses the actual iPad New
+Folder control, commits the real inline rename and retains every export,
+import, decryption, cold-restore and identity assertion. All three full runs
+must pass from the same source before a replacement iPad install. Testing uses
+a private signed-message receiver with cost-8 stamps and reply tickets;
+native-only passes and incomplete journeys do not qualify the interface.
 
 The remaining physical matrix includes an iPhone, Wi-Fi/cellular changes,
 long idle and reconnects, calls and acoustic levels, headset/interruption
