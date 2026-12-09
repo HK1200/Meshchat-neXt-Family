@@ -52,6 +52,25 @@ install. See [Public-launch readiness](../docs/RELEASE_READINESS.md) for current
 release and physical-device gates. Apple enrollment remains on hold. Dated
 entries below retain the earlier investigation and their original build scope.
 
+## Native settings verification follow-up — December 9, 2026 (UTC)
+
+The fresh **755.1** normal, inspection and Store archives at `3ae8f0c` passed
+all five integrity stages. The compact iPhone suite passed all 445 native checks
+and the identity-confirmation cancellation journey, then its first all-buttons
+accessibility query timed out. The original recording shows the actual rendered
+conversation and native TCP control. The query now stops at that native control's
+first match, as the existing address-header helper already does. This is a test
+query repair; it does not establish a root cause for every accessibility stall.
+
+The iPad reached the SIP draft form and entered every non-secret field correctly.
+Its next assertion tried to tap the keyboard accessory a second time after the
+shared typing helper had already dismissed it. The duplicate tap is removed;
+the keyboard-hidden, exact draft values, incomplete-password and unavailable-
+service save protections all remain mandatory. Application and archive inputs
+are unchanged by these follow-ups. Every full journey on all three displays
+must still pass before installation or listing export. The failed originals
+remain failed evidence; regular Family is unchanged.
+
 ## Current simulator setup repair — December 8, 2026 (UTC)
 
 Source `937313e` passed its iPad native phase, then stopped before interface

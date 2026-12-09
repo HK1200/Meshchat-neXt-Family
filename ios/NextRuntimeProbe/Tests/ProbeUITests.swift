@@ -98,6 +98,13 @@ final class ProbeUITests: XCTestCase {
         } catch { XCTFail("The isolated startup observer was unavailable: \(error)") }
     }
 
+    private func tcpConnections(in app: XCUIApplication) -> XCUIElement {
+        // This control is in the native header, ahead of the embedded page.
+        // Stop at its first actual match rather than resolving every WebKit
+        // descendant just to establish native settings readiness.
+        app.buttons.matching(identifier: "tcp-connections").firstMatch
+    }
+
     private func ownLXMFAddress(in app: XCUIApplication) -> XCUIElement {
         // This identifier belongs to exactly one native header, before WebKit.
         // Stop there instead of asking WebKit to snapshot the whole restored
@@ -450,7 +457,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 60), app.debugDescription)
         requireWebInterfaceReady(app)
         let own = ownLXMFAddress(in: app).label
-        let connectionControl = app.buttons["tcp-connections"]
+        let connectionControl = tcpConnections(in: app)
         XCTAssertEqual(connectionControl.label, "TCP connections")
         let headerViewport = app.frame
         for identifier in ["next-message-alerts", "next-rnode-settings", "next-meshcore-settings",
@@ -552,7 +559,7 @@ final class ProbeUITests: XCTestCase {
         let app = XCUIApplication()
         app.terminate(); app.launchArguments = []; launchReady(app)
         defer { app.terminate() }
-        let connections = app.buttons["tcp-connections"]
+        let connections = tcpConnections(in: app)
         XCTAssertTrue(connections.waitForExistence(timeout: 60), app.debugDescription)
         verifyMailboxSettings(app)
         verifyMessageAlertSettings(app)
@@ -566,7 +573,7 @@ final class ProbeUITests: XCTestCase {
         let app = XCUIApplication()
         app.terminate(); app.launchArguments = []; launchReady(app)
         defer { app.terminate() }
-        let connections = app.buttons["tcp-connections"]
+        let connections = tcpConnections(in: app)
         XCTAssertTrue(connections.waitForExistence(timeout: 60), app.debugDescription)
         verifyRNodeEditor(app)
         verifyMeshCoreSettings(app)
@@ -583,7 +590,7 @@ final class ProbeUITests: XCTestCase {
         let app = XCUIApplication()
         app.terminate(); app.launchArguments = []; launchReady(app)
         defer { app.terminate() }
-        let connections = app.buttons["tcp-connections"]
+        let connections = tcpConnections(in: app)
         XCTAssertTrue(connections.waitForExistence(timeout: 60), app.debugDescription)
         connections.tap()
         let form = app.collectionViews["next-tcp-form"]
@@ -620,8 +627,8 @@ final class ProbeUITests: XCTestCase {
         app.navigationBars["TCP connections"].buttons["Done"].tap()
         app.terminate()
         launchReady(app)
-        XCTAssertTrue(app.buttons["tcp-connections"].waitForExistence(timeout: 60), app.debugDescription)
-        app.buttons["tcp-connections"].tap()
+        XCTAssertTrue(tcpConnections(in: app).waitForExistence(timeout: 60), app.debugDescription)
+        tcpConnections(in: app).tap()
         let restoredForm = app.collectionViews["next-tcp-form"]
         waitUntilLoaded(app)
         let restoredPort = app.textFields["tcp-peer-port-" + identifier]
@@ -644,13 +651,13 @@ final class ProbeUITests: XCTestCase {
         let app = XCUIApplication()
         app.terminate(); app.launchArguments = []; launchReady(app)
         defer { app.terminate() }
-        let connections = app.buttons["tcp-connections"]
+        let connections = tcpConnections(in: app)
         XCTAssertTrue(connections.waitForExistence(timeout: 60), app.debugDescription)
         // Exercise a real background/foreground transition before sending.
         // The same saved conversation must remain usable after listener resume.
         XCUIDevice.shared.press(.home)
         app.activate()
-        XCTAssertTrue(app.buttons["tcp-connections"].waitForExistence(timeout: 30), app.debugDescription)
+        XCTAssertTrue(tcpConnections(in: app).waitForExistence(timeout: 30), app.debugDescription)
         let web = app.webViews.firstMatch
         let composer = web.textViews.firstMatch
         XCTAssertTrue(composer.waitForExistence(timeout: 60), app.debugDescription)
@@ -903,8 +910,8 @@ final class ProbeUITests: XCTestCase {
             reveal(field, in: form)
             replace(field, with: value, in: app)
         }
-        let done = app.buttons["Done typing"]
-        XCTAssertTrue(done.waitForExistence(timeout: 10)); done.tap()
+        // replace() has already used the real Done typing action for the
+        // final field. Require dismissal without tapping a vanished accessory.
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
         // SwiftUI can virtualize earlier rows. Reveal each actual field before
         // requiring its complete retained value; do not mistake off-screen
@@ -989,7 +996,7 @@ final class ProbeUITests: XCTestCase {
         mailboxDone.tap()
         let mailboxDismissed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: form)
         XCTAssertEqual(XCTWaiter.wait(for: [mailboxDismissed], timeout: 10), .completed, app.debugDescription)
-        XCTAssertTrue(app.buttons["tcp-connections"].isHittable)
+        XCTAssertTrue(tcpConnections(in: app).isHittable)
         XCTAssertTrue(app.buttons["next-mailbox-settings"].isHittable)
         app.buttons["next-mailbox-settings"].tap()
         XCTAssertTrue(off.waitForExistence(timeout: 15), app.debugDescription)
@@ -1104,7 +1111,7 @@ final class ProbeUITests: XCTestCase {
         // Saved disabled radio profiles must never trigger Bluetooth or RF.
         XCTAssertEqual(app.switches["next-rnode-enabled"].value as? String, "0")
         app.navigationBars["RNode"].buttons["Done"].tap()
-        XCTAssertTrue(app.buttons["tcp-connections"].exists)
+        XCTAssertTrue(tcpConnections(in: app).exists)
     }
 
     private func verifySavedRNodeEditor(_ app: XCUIApplication) {
@@ -1127,13 +1134,13 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(limit.exists, app.debugDescription)
         navigation.buttons["Done"].tap()
         XCTAssertTrue(navigation.waitForNonExistence(timeout: 10), app.debugDescription)
-        XCTAssertTrue(app.buttons["tcp-connections"].exists)
+        XCTAssertTrue(tcpConnections(in: app).exists)
         tapSettledButton(app.buttons["next-message-alerts"], in: app, app: app, native: true, explicitCenter: true)
         let checkup = app.buttons["next-open-permission-checkup"]
         reveal(checkup, in: app.collectionViews.firstMatch)
         checkup.tap()
         verifyPermissionSteps(app)
-        XCTAssertTrue(app.buttons["tcp-connections"].exists)
+        XCTAssertTrue(tcpConnections(in: app).exists)
     }
 
     func testRecipientCallAlertsRequireExplicitSaveAndCanBeRemoved() {
@@ -1248,7 +1255,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertEqual(name.label, "next-test.txt")
         XCTAssertTrue(app.buttons["share-attachment"].exists)
         app.navigationBars["Attachment"].buttons["Done"].tap()
-        XCTAssertTrue(app.buttons["tcp-connections"].exists)
+        XCTAssertTrue(tcpConnections(in: app).exists)
     }
 
     private func verifyProfilePreferences(_ app: XCUIApplication, reply: String) {
@@ -1309,7 +1316,7 @@ final class ProbeUITests: XCTestCase {
         waitForNativeTheme("dark", in: app)
         app.terminate()
         launchReady(app)
-        XCTAssertTrue(app.buttons["tcp-connections"].waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertTrue(tcpConnections(in: app).waitForExistence(timeout: 60), app.debugDescription)
         requireWebInterfaceReady(app)
         XCTAssertEqual(ownLXMFAddress(in: app).label, ownAddress)
         XCTAssertTrue(web.staticTexts[reply].waitForExistence(timeout: 60), app.debugDescription)
@@ -1467,7 +1474,7 @@ final class ProbeUITests: XCTestCase {
             XCTAssertNil(card["password"])
         } else { XCTFail("The displayed Family QR must decode to a contact card") }
         app.navigationBars["My contact QR"].buttons["Done"].tap()
-        XCTAssertTrue(app.buttons["tcp-connections"].exists)
+        XCTAssertTrue(tcpConnections(in: app).exists)
     }
 
     private func waitUntilLoaded(_ app: XCUIApplication) {
