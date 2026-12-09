@@ -334,11 +334,22 @@ final class ProbeUITests: XCTestCase {
         let current = app.navigationBars[name]
         let folder = app.cells.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", name, name + ",")).firstMatch
         if create && !folder.waitForExistence(timeout: 3) {
-            let more = app.navigationBars.buttons.matching(NSPredicate(format: "label == 'More' OR label == 'More options'")).firstMatch
-            XCTAssertTrue(more.waitForExistence(timeout: 10) && more.isHittable, "Files must offer its real new-folder action")
-            more.tap()
-            let addFolder = fileAction("New Folder", in: app)
+            // iPad's actual Files toolbar exposes New Folder directly. Its
+            // sidebar also has a More button that only opens Edit Sidebar.
+            let directFolder = app.navigationBars.buttons["New Folder"].firstMatch
+            let addFolder: XCUIElement
+            if directFolder.waitForExistence(timeout: 3) && directFolder.isHittable {
+                addFolder = directFolder
+            } else {
+                let more = app.navigationBars.buttons.matching(NSPredicate(format: "label == 'More' OR label == 'More options'")).firstMatch
+                XCTAssertTrue(more.waitForExistence(timeout: 10) && more.isHittable, "Files must offer its real new-folder action")
+                more.tap()
+                addFolder = fileAction("New Folder", in: app)
+            }
             XCTAssertTrue(addFolder.isHittable); addFolder.tap()
+            // The first-use typing tip can cover the editor itself, so handle
+            // this exact informational tip before waiting for the editor.
+            dismissFilesTypingHint(in: app)
             let dialog = app.alerts.firstMatch
             let inlineName = app.textViews["DOC.inlineRenameField"]
             let naming = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
@@ -350,9 +361,10 @@ final class ProbeUITests: XCTestCase {
             // retained failure has this focused TextView, not a UIAlert.
             if inlineName.exists {
                 typeFilesFolderName(name, into: inlineName, in: app)
-                let done = app.keyboards.buttons["Done"]
-                XCTAssertTrue(done.waitForExistence(timeout: 10) && done.isEnabled && done.isHittable)
-                done.tap()
+                // The retained large-phone failure typed the exact name but
+                // tapping the remote keyboard's Done left its editor focused.
+                // Send the return key to the focused editor to commit it.
+                inlineName.typeText("\n")
                 XCTAssertTrue(inlineName.waitForNonExistence(timeout: 10),
                               "Files must finish the real inline rename")
             } else {
@@ -368,8 +380,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(current.waitForExistence(timeout: 15), "The native picker must enter the same real local backup folder")
     }
 
-    private func typeFilesFolderName(_ name: String, into field: XCUIElement, in app: XCUIApplication) {
-        XCTAssertTrue(field.waitForExistence(timeout: 10) && field.isEnabled)
+    private func dismissFilesTypingHint(in app: XCUIApplication) {
         // The system Files extension can show its first-use typing hint. Dismiss
         // only that exact informational tip in this disposable simulator.
         for owner in [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")] {
@@ -382,6 +393,11 @@ final class ProbeUITests: XCTestCase {
                 XCTAssertTrue(hint.waitForNonExistence(timeout: 10))
             }
         }
+    }
+
+    private func typeFilesFolderName(_ name: String, into field: XCUIElement, in app: XCUIApplication) {
+        XCTAssertTrue(field.waitForExistence(timeout: 10) && field.isEnabled)
+        dismissFilesTypingHint(in: app)
         // Newly created Files editors already own the keyboard and select the
         // default name. Keep that selection until the old text is cleared.
         if !app.keyboards.firstMatch.exists { field.tap() }
