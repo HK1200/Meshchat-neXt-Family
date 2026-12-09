@@ -16,12 +16,9 @@ retain their original build scope.
 Family Android **0.6.35 / code 49** is published, its regular updater download
 is verified, and the same Play bundle is available to internal testers and
 published to closed testers. The old preview transfer feed is unchanged.
-The QR-lifecycle Family iOS source passed **208 actual cases** across the two live
-and two preview suites. Both **693.1 / 0.6.35** unsigned archives passed their
-runtime, privacy, framework-seal and tamper checks. The successful iPad retry
-and earlier jobs have explicit source-equivalence evidence; original failures
-remain retained. Regular Family **47.6** is unchanged; only the separate
-Mailbox Test was upgraded to **693.1** with its data preserved.
+Earlier QR-lifecycle and radio results retain the explicit **693.1** scope
+recorded below. They do not qualify new radio or suspended-delivery behavior on
+743.1. The latest preserving upgrade is the 743.1 trial described above.
 Apple enrollment remains on hold. See [Public-launch readiness](../docs/RELEASE_READINESS.md)
 for the current release gates and remaining physical verification. Dated
 entries below preserve the earlier investigation and their original scope.

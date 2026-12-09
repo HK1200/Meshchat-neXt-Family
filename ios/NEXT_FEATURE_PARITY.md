@@ -4,9 +4,11 @@
 
 The installed separate neXt preview remains **654.1 / 0.1.44**. Personal signing
 was renewed with the same certificate and saved data unchanged. Regular Family
-**47.6** remains intact; the separate Family Mailbox Test was subsequently
-upgraded to **693.1 / 0.6.35** without changing its identity, seven contacts,
-38 messages or preferences. Its own QR passed a real-iPad decode check.
+**47.6** remains intact; the separate Family Mailbox Test is now
+**743.1 / 0.6.35**. Its preserving upgrade retained its identity, seven contacts,
+forty messages and preferences; actual day/night typing and private TCP
+reconnection passed. The test app is closed. Earlier QR and radio results keep
+their original build scope.
 
 The newer neXt **743.1** unsigned normal, inspection and App Store archives
 passed all five integrity stages from source `1bdcbfd`. This candidate includes

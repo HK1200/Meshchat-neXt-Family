@@ -20,3 +20,9 @@ The fixture remains synthetic; encrypted backup qualification is separate.
 An inventory-only run reports available Apple SDKs/runtimes and executes no app
 tests. The optional iOS-major input requires that exact installed runtime; it
 never substitutes another OS or qualifies missing tests.
+
+The direct-root variant selects the real **On My iPad** destination and taps
+its actual Save control. It separates the file-export callback from incidental
+new-folder creation. It uses the same synthetic file and production export
+wrapper; it does not qualify encrypted import, restore or folder creation.
+Earlier folder-rename failures remain retained with their source and runtime.
