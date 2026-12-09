@@ -392,10 +392,19 @@ final class ProbeUITests: XCTestCase {
     }
 
     private func finishFilesFolderRename(_ editor: XCUIElement, in app: XCUIApplication) {
-        let content = app.collectionViews["File View"].firstMatch
-        XCTAssertTrue(content.waitForExistence(timeout: 10) && content.isHittable)
+        // This is a layout ancestor, whose own hit-test can be false while
+        // its visible controls work. Select only the actual editor's ancestor
+        // and validate its visible geometry and the real Files Save control.
+        let content = app.collectionViews.matching(identifier: "File View")
+            .containing(.textView, identifier: "DOC.inlineRenameField").firstMatch
+        XCTAssertTrue(content.waitForExistence(timeout: 10), "Files must publish the current editor's content")
         let frame = content.frame
         let visible = frame.intersection(app.frame)
+        XCTAssertTrue(frame.width > 0 && frame.height > 0 && visible.width > 0 && visible.height > 0
+                      && frame.intersects(editor.frame), "The editor and Files content must have real visible geometry")
+        let save = app.navigationBars.buttons["Save"].firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 10) && save.isEnabled && save.isHittable,
+                      "The actual Files save control must be visible above the keyboard")
         let keyboard = app.keyboards.firstMatch
         // Include the keyboard's suggestion/accessory area in the exclusion.
         let keyboardTop = keyboard.exists ? keyboard.frame.minY - 60 : app.frame.maxY
