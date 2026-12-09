@@ -41,7 +41,7 @@ def test_committed_attachment_recovers_after_network_hold_and_process_terminatio
         proxy.held.set();before_bytes=proxy.forwarded[0]
         content='Normal interrupted send: Привет 🌲'
         attachment=b'Exact private resource\x00\xff'*2500
-        photo=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=')
+        photo=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=')
         draft=dict(lxmf_message=dict(destination_hash=destination,content=content,fields=dict(
             file_attachments=[dict(file_name='restart.bin',file_bytes=base64.b64encode(attachment).decode())],
             image=dict(image_bytes=base64.b64encode(photo).decode()))))

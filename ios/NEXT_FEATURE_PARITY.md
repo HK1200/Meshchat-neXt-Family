@@ -30,6 +30,19 @@ Every full interface journey remains, including all **43 assertions** in the
 actual encrypted Files export/import/cold-restore journey. Failed originals are
 retained; partial successes do not qualify installation or listing exports.
 
+The subsequent `faa43f0` iPad attempt passed all 445 native cases, then its
+first identity-settings entry failed. The original recording shows the bell
+highlighted after a short center press, with no sheet or panel-action trace.
+The bell entry tests now use XCTest's normal button tap. The existing verified
+mailbox and export center presses are retained. Each still sends one activation
+and requires every real sheet and backup assertion; this has not yet passed the new complete native run.
+
+The private image fixture also had an incorrect PNG chunk checksum. Its pixel
+data is unchanged, its checksum is corrected, and the live signed-reply test
+now validates every PNG chunk and decompresses the synthetic pixel data.
+These are test-input repairs, not an application or release change. The fresh
+same-application archives remain subject to full three-display qualification.
+
 No replacement has been installed. See [Public-launch readiness](../docs/RELEASE_READINESS.md)
 for distribution and physical-device gates. Apple enrollment remains on hold.
 Dated investigations below retain their original source/build scope.

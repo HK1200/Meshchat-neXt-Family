@@ -121,7 +121,7 @@ def main(folder, public, drop_test=False, attachment_echo=False, location_echo=F
                     if attachment_echo and not location and text not in next_replies and text != history_message:
                         import base64
                         fields = {LXMF.FIELD_FILE_ATTACHMENTS: [["next-test.txt", b"Private signed attachment test"]],
-                                  LXMF.FIELD_IMAGE: ["png", base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=")]}
+                                  LXMF.FIELD_IMAGE: ["png", base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=")]}
                     response = LXMF.LXMessage(
                         reply_to, destination, location_receipt if location else history_reply if text == history_message else capture_reply if store_capture and text == capture_message else next_replies.get(text, "Echo: " + text), fields=fields, desired_method=LXMF.LXMessage.DIRECT, include_ticket=require_stamps
                     )

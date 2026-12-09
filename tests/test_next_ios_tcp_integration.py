@@ -373,7 +373,7 @@ def test_signed_file_and_photo_delivery_download_and_restart(tmp_path):
     import base64
     listener = socket.socket(); listener.bind(("127.0.0.1", 0)); port = listener.getsockname()[1]; listener.close()
     app = tmp_path / "attachment-app"; app.mkdir(); settings = app / "settings.json"
-    png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=")
+    png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=")
     content = b"Private attachment with exact bytes: \x00\xff"
     with ExitStack() as stack:
         _, hub = start(stack, run_hub, tmp_path / "hub", [port]); assert hub.poll(10); address = hub.recv()

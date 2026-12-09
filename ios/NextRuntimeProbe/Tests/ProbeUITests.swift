@@ -10,7 +10,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(address.waitForExistence(timeout: 120), app.debugDescription)
         let originalAddress = address.label
         func openSettings() {
-            tapSettledButton(app.buttons["next-message-alerts"], in: app, app: app, native: true, explicitCenter: true)
+            tapSettledButton(app.buttons["next-message-alerts"], in: app, app: app, native: true)
             let form = app.collectionViews["next-message-alert-settings-form"]
             let entry = app.buttons["next-open-offline-pages"]
             reveal(entry, in: form)
@@ -119,7 +119,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(address.waitForExistence(timeout: 120), app.debugDescription)
         let original = address.label
         XCTAssertEqual(original.count, 32)
-        tapSettledButton(app.buttons["next-message-alerts"], in: app, app: app, native: true, explicitCenter: true)
+        tapSettledButton(app.buttons["next-message-alerts"], in: app, app: app, native: true)
         let recovery = app.buttons["next-open-identity-backup"]
         XCTAssertTrue(recovery.waitForExistence(timeout: 15), app.debugDescription)
         recovery.tap()
@@ -159,7 +159,7 @@ final class ProbeUITests: XCTestCase {
         let address = ownLXMFAddress(in: app)
         XCTAssertTrue(address.waitForExistence(timeout: 120), app.debugDescription)
         let original = address.label
-        tapSettledButton(app.buttons["next-message-alerts"], in: app, app: app, native: true, explicitCenter: true)
+        tapSettledButton(app.buttons["next-message-alerts"], in: app, app: app, native: true)
         let entry = app.buttons["next-open-profile-backup"]
         XCTAssertTrue(entry.waitForExistence(timeout: 15), app.debugDescription)
         entry.tap()
@@ -246,7 +246,7 @@ final class ProbeUITests: XCTestCase {
         let address = ownLXMFAddress(in: app)
         XCTAssertTrue(address.waitForExistence(timeout: 120), app.debugDescription)
         let original = address.label
-        tapSettledButton(app.buttons["next-message-alerts"], in: app, app: app, native: true, explicitCenter: true)
+        tapSettledButton(app.buttons["next-message-alerts"], in: app, app: app, native: true)
         let entry = app.buttons["next-open-profile-backup"]
         XCTAssertTrue(entry.waitForExistence(timeout: 15), app.debugDescription)
         entry.tap()
@@ -332,7 +332,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(address.waitForExistence(timeout: 120), "The restored runtime must reopen")
         XCTAssertEqual(address.label, original, "A full backup restore must retain the Reticulum identity")
         requireWebInterfaceReady(app)
-        tapSettledButton(app.buttons["next-message-alerts"], in: app, app: app, native: true, explicitCenter: true)
+        tapSettledButton(app.buttons["next-message-alerts"], in: app, app: app, native: true)
         XCTAssertTrue(entry.waitForExistence(timeout: 15)); entry.tap()
         XCTAssertTrue(app.navigationBars["Private app backup"].waitForExistence(timeout: 15))
         XCTAssertFalse(app.staticTexts["next-profile-pending"].exists, "Cold startup must have consumed the staged restore")
@@ -1133,7 +1133,7 @@ final class ProbeUITests: XCTestCase {
     }
 
     private func verifyMessageAlertSettings(_ app: XCUIApplication) {
-        tapSettledButton(app.buttons["next-message-alerts"], in: app, app: app, native: true, explicitCenter: true)
+        tapSettledButton(app.buttons["next-message-alerts"], in: app, app: app, native: true)
         let navigation = app.navigationBars["Message alerts"]
         XCTAssertTrue(navigation.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(app.buttons["Allow message alerts"].exists || app.buttons["Open neXt settings"].exists)
@@ -1142,7 +1142,7 @@ final class ProbeUITests: XCTestCase {
         navigation.buttons["Done"].tap()
         XCTAssertTrue(navigation.waitForNonExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(tcpConnections(in: app).exists)
-        tapSettledButton(app.buttons["next-message-alerts"], in: app, app: app, native: true, explicitCenter: true)
+        tapSettledButton(app.buttons["next-message-alerts"], in: app, app: app, native: true)
         let checkup = app.buttons["next-open-permission-checkup"]
         reveal(checkup, in: app.collectionViews.firstMatch)
         checkup.tap()
@@ -1393,11 +1393,10 @@ final class ProbeUITests: XCTestCase {
             return
         }
         if native {
-            // The iPad recording shows the root-coordinate event missing an
-            // otherwise stable native header control. Resolve the button's
-            // own activation point after settling, as the later QR test does.
-            // Send one activation only; the real sheet/import assertions below
-            // remain mandatory and there is no navigation retry.
+            // The retained iPad recording shows a short center press
+            // highlighting the bell without invoking its action. Its callers
+            // now choose XCTest's normal button tap, as the QR journey does.
+            // Send one activation only; every real sheet/import assertion stays.
             button.tap()
             return
         }

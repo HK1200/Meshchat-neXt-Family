@@ -1,14 +1,17 @@
 """Native deletion challenges must get genuine signed fixture replies."""
 
 from contextlib import ExitStack
+import struct
+import zlib
 import json
 import os
 import pytest
 from pathlib import Path
 import subprocess
 import sys
+from urllib.request import urlopen
 
-from test_next_ios_tcp_integration import api, backend, run_server, start, wait
+from test_next_ios_tcp_integration import api, backend, private_request, run_server, start, wait
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -125,6 +128,33 @@ def test_actual_private_fixture_echoes_all_three_native_ui_challenges(tmp_path, 
             fields = received.get("fields") or {}
             assert bool(fields.get("image")) == expect_attachment
             assert bool(fields.get("file_attachments")) == expect_attachment
+            if expect_attachment:
+                # A native image preview must receive a complete valid PNG,
+                # not merely a signature that a tolerant decoder accepts.
+                # Conversation pages intentionally omit binary payloads.
+                # Read the authenticated download used by the real image view.
+                with urlopen(private_request(base,
+                    "/api/v1/lxmf-messages/attachment/" + received["hash"] + "/image"), timeout=10) as response:
+                    assert response.headers["Content-Type"].startswith("image/png")
+                    image = response.read()
+                assert image[:8] == b"\x89PNG\r\n\x1a\n"
+                offset = 8
+                chunks = []
+                pixels = b""
+                while offset < len(image):
+                    length = struct.unpack(">I", image[offset:offset + 4])[0]
+                    kind = image[offset + 4:offset + 8]
+                    data = image[offset + 8:offset + 8 + length]
+                    checksum = struct.unpack(">I", image[offset + 8 + length:offset + 12 + length])[0]
+                    assert checksum == zlib.crc32(kind + data) & 0xffffffff
+                    if kind == b"IHDR":
+                        assert struct.unpack(">II", data[:8]) == (1, 1)
+                    if kind == b"IDAT":
+                        pixels += data
+                    chunks.append(kind)
+                    offset += length + 12
+                assert chunks == [b"IHDR", b"IDAT", b"IEND"]
+                assert offset == len(image) and len(zlib.decompress(pixels)) == 3
 
 
 @pytest.mark.parametrize("flag", ["FAMILY_STORE_SCREENSHOTS", "NEXT_STORE_SCREENSHOTS"])

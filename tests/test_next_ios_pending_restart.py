@@ -64,7 +64,7 @@ def test_cold_restart_recovers_original_signed_attachments_without_restoring_del
         wait(ready.exists); base=backend(ready); token=api(base,'auth/csrf')[1]['csrf_token']
         wait(lambda:any(row['online'] for row in api(base,'preview/reticulum-connections')[1]['peers']))
         file_bytes=b'Private restart resource\x00\xff'*2500
-        photo=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=')
+        photo=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=')
         content='Committed before interruption: Привет 🌲'
         draft=dict(lxmf_message=dict(destination_hash=target,content=content,fields=dict(
             file_attachments=[dict(file_name='restart.bin',file_bytes=base64.b64encode(file_bytes).decode())],
