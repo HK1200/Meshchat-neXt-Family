@@ -23,6 +23,15 @@ decryption, cold restore and identity preservation. All sixteen interface
 journeys remain required. No application or archive inputs have changed, and
 the prior folder-rename failures remain retained.
 
+The first complete compact-iPhone attempt on `917a6b8` passed all **445 native
+cases** and four full interface journeys, including the actual encrypted Files
+export/import/cold restore and signed messaging. Its original bundle and every
+passing record were verified. The whole workflow still failed: a later identity
+export confirmation remained open after the test's screen-edge tap. The
+follow-up targets its actual native dismissal surface and tests that boundary
+first. Every full journey remains required; partial results do not qualify an
+installation or listing export. No application input changed.
+
 The new qualification requires **445 native and 16 interface cases per display**
 on compact iPhone, large iPhone and iPad: **1,383 actual passing records**.
 All previous cases remain. An incomplete or failed run does not qualify an

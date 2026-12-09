@@ -16,6 +16,15 @@ def case_names(source):
     return sorted(names)
 
 
+def ordered_case_names(source):
+    names = case_names(source)
+    # Exercise the actual failed cancellation boundary first, then the complete
+    # encrypted Files journey. Every other source case still runs exactly once.
+    priority = ['testIdentityBackupUsesTheRunningIdentityWithoutChangingIt',
+                'testPrivateBackupFilesExportImportAndColdRestorePreservesIdentity']
+    return [name for name in priority if name in names] + [name for name in names if name not in priority]
+
+
 def passed_case(summary, tree, expected, all_names):
     if (any(type(summary.get(key)) is not int for key in
             ('totalTestCount', 'passedTests', 'failedTests', 'skippedTests'))
@@ -53,12 +62,7 @@ def capture_failed_app(destination, prefix):
 def run_cases(source, test_run, destination, prefix, *, run=subprocess.run,
               read=subprocess.check_output, capture=capture_failed_app,
               watcher_factory=threading.Timer, sample_inflight=False):
-    names = case_names(source)
-    # Exercise the complete Files import/restore journey first. A broken
-    # provider must stop qualification before unrelated UI journeys run.
-    backup = 'testPrivateBackupFilesExportImportAndColdRestorePreservesIdentity'
-    if backup in names:
-        names = [backup] + [name for name in names if name != backup]
+    names = ordered_case_names(source)
     plan = {'source_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
             'cases': names, 'verified': [], 'inflight_samples_enabled': sample_inflight}
     plan_path = Path(str(prefix) + '-plan.json')

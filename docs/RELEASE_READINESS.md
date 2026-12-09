@@ -144,6 +144,12 @@ destination too. Every one of its 43 encrypted backup journey assertions is
 unchanged. The synthetic diagnostic alone does not qualify encrypted export or
 restore, and no application or archive inputs changed.
 
+The compact-phone `917a6b8` trial passed all 445 native cases and the full
+encrypted backup round trip, contact import, conversation deletion and signed
+messaging. Its fifth journey failed while dismissing the identity-export
+confirmation. Original failed evidence is retained. The test repair targets the
+system dismissal surface; the complete qualification gate remains unchanged.
+
 The complete qualification still requires **445 native + 16 interface cases
 on each of three displays: 1,383 actual passing records**. Earlier native
 phases passed all 445 cases, but their Files export/restore journeys did not

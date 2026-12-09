@@ -46,6 +46,27 @@ class UICaseRunnerTests(unittest.TestCase):
             results = json.loads(Path(str(prefix)+'-tests.json').read_text())
             self.assertEqual(v.verify(combined, results, root, ui_only=True)['source_cases_verified'], 3)
 
+    def test_identity_cancel_then_real_backup_and_every_other_case_remain_required(self):
+        identity = 'testIdentityBackupUsesTheRunningIdentityWithoutChangingIt'
+        backup = 'testPrivateBackupFilesExportImportAndColdRestorePreservesIdentity'
+        with tempfile.TemporaryDirectory(dir=HERE) as d:
+            root = Path(d); source = root/'ProbeUITests.swift'
+            source.write_text('func testA() {} func '+backup+'() {} func '+identity+'() {} func testZ() {}')
+            calls = []
+            def run(command, **options):
+                calls.append(command); return SimpleNamespace(returncode=0)
+            def read(command):
+                name = next(n for n in [identity, backup, 'testA', 'testZ'] if n in command[-1])
+                return json.dumps(summary() if 'summary' in command else tree(name)).encode()
+            prefix = root/'ui'
+            self.assertEqual(m.run_cases(source, root/'test.xctestrun', 'disposable', prefix, run=run, read=read), 0)
+            plan = json.loads(Path(str(prefix)+'-plan.json').read_text())
+            self.assertEqual(plan['cases'], [identity, backup, 'testA', 'testZ'])
+            self.assertEqual(plan['verified'], plan['cases'])
+            self.assertEqual(len(calls), 4)
+            self.assertEqual(v.verify(json.loads(Path(str(prefix)+'-summary.json').read_text()),
+                                     json.loads(Path(str(prefix)+'-tests.json').read_text()), root, ui_only=True)['source_cases_verified'], 4)
+
     def test_every_source_case_runs_once_and_combined_proof_remains_strict(self):
         with tempfile.TemporaryDirectory(dir=HERE) as d:
             root=Path(d); source=root/'ProbeUITests.swift'

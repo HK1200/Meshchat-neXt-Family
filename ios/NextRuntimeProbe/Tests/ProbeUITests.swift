@@ -128,9 +128,29 @@ final class ProbeUITests: XCTestCase {
         if cancel.exists {
             cancel.tap()
         } else {
-            // iPad confirmation popovers dismiss on an outside tap and omit
-            // the phone's Cancel row. Stay outside the centered native sheet.
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5)).tap()
+            // Current iOS also presents a popover on compact iPhone. Its real
+            // dismissal surface, rather than a screen-edge gesture, owns the
+            // cancellation touch. Never touch the private-key Save action.
+            let popup = app.popovers.containing(.button, identifier: "Save private identity file").firstMatch
+            let regions = app.otherElements.matching(identifier: "PopoverDismissRegion")
+            guard popup.waitForExistence(timeout: 10), regions.count > 0 else {
+                XCTFail("The actual identity confirmation and its dismissal surface must exist: \(app.debugDescription)"); return
+            }
+            let region = regions.element(boundBy: regions.count - 1)
+            let owner = region.frame
+            let visible = owner.intersection(app.windows.firstMatch.frame)
+            XCTAssertFalse(visible.isNull || visible.isEmpty)
+            let avoid = popup.frame.insetBy(dx: -16, dy: -16)
+            let candidates = [CGPoint(x: visible.midX, y: visible.maxY - 64),
+                              CGPoint(x: visible.midX, y: visible.minY + 64),
+                              CGPoint(x: visible.minX + 64, y: visible.midY),
+                              CGPoint(x: visible.maxX - 64, y: visible.midY)]
+            guard let point = candidates.first(where: { visible.contains($0) && !avoid.contains($0) }) else {
+                XCTFail("The real confirmation must offer visible outside space for cancellation"); return
+            }
+            XCTAssertTrue(point.x.isFinite && point.y.isFinite && owner.contains(point))
+            region.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: point.x - owner.minX, dy: point.y - owner.minY)).tap()
         }
         XCTAssertTrue(app.buttons["Save private identity file"].waitForNonExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(current.waitForExistence(timeout: 10), app.debugDescription)
