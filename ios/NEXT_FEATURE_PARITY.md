@@ -80,6 +80,20 @@ to disappear. No app/runtime/archive input changes. All 17 local runner checks
 and 22 applicable observer checks passed; one kernel-process check remains
 macOS-only. Every full three-display suite remains mandatory before installation.
 
+The compact `635d958` run passed all 445 native cases and eleven complete
+interface journeys, including the encrypted Files round trip, contact import,
+signed messaging and saved preferences. Its radio editor then ignored the
+hardware Select All shortcut in the decimal frequency field: Delete removed
+only the last digit of `914.875`. The original result and recording remain
+failed evidence. A separate network-free native form verified the real editing
+menu, empty-value check, exact replacement and actual keyboard/focus dismissal
+for a hostname, decimal frequency and numeric port on both simulator families:
+all six cases and the whole workflow passed in `48341934802`. The full app test
+now uses those menu actions for prefilled text and the verified visible center
+press for SIP dismissal. Every original value, Save, restart, identity and
+signed-reply assertion remains. Application and archive inputs are unchanged;
+this diagnostic does not replace the complete 1,383-case qualification.
+
 No replacement has been installed. See [Public-launch readiness](../docs/RELEASE_READINESS.md)
 for distribution and physical-device gates. Apple enrollment remains on hold.
 Dated investigations below retain their original source/build scope.

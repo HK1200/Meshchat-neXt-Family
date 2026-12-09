@@ -1550,12 +1550,19 @@ final class ProbeUITests: XCTestCase {
         if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { field.tap() }
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), app.debugDescription)
         if !previous.isEmpty {
-            // A normal tap can place the caret inside a prefilled hostname.
-            // Backspacing its full length then leaves the suffix after the
-            // caret. Select this entire native input with the documented
-            // keyboard action before deleting; keep the exact empty-value
-            // and full replacement assertions below.
-            field.typeKey("a", modifierFlags: .command)
+            // The retained compact-phone run ignored Command-A in a decimal
+            // field and deleted only its last digit. Select the actual text
+            // through iOS's editing menu before deleting. The isolated native
+            // checks exercise hostnames, decimal values and numeric ports.
+            field.press(forDuration: 1.2)
+            let selectAll = app.menuItems["Select All"]
+            let selectAllButton = app.buttons["Select All"]
+            if selectAll.waitForExistence(timeout: 3) {
+                selectAll.tap()
+            } else {
+                XCTAssertTrue(selectAllButton.waitForExistence(timeout: 8), app.debugDescription)
+                selectAllButton.tap()
+            }
             app.typeText(XCUIKeyboardKey.delete.rawValue)
             let cleared = app.textFields.matching(NSPredicate(
                 format: "identifier == %@ AND (value == nil OR value == '' OR value == %@)",
@@ -1586,12 +1593,15 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(done.waitForExistence(timeout: 5), app.debugDescription)
         let dismissingSIP = sipDone.exists
         if dismissingSIP {
-            // The retained iPad recording shows this visible navigation button,
-            // but XCTest's inferred tap reports {-1, -1} and emits no event.
-            // Use one short press at its settled, wholly visible center. Keep
-            // both the real keyboard and focus-control dismissal assertions.
-            tapSettledButton(sipDone, in: app.navigationBars["SIP accounts"],
-                             app: app, native: true, explicitCenter: true)
+            // The retained iPad recording has an invalid inferred hit point.
+            // Use the actual center press verified by both native fixtures;
+            // first require an enabled button wholly inside its navigation bar.
+            let navigation = app.navigationBars["SIP accounts"]
+            let frame = sipDone.frame
+            XCTAssertTrue(sipDone.isEnabled && frame.width > 0 && frame.height > 0 &&
+                          navigation.frame.contains(frame) && app.frame.contains(frame), app.debugDescription)
+            sipDone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .press(forDuration: 0.1)
         } else {
             done.tap()
         }
