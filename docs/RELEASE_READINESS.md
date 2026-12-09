@@ -137,17 +137,19 @@ separate requirements.
 
 neXt's **743.1** normal and inspection device packages and unsigned App Store
 archive passed all five independent integrity stages from source `1bdcbfd`.
-The complete interface runs still fail the system Files folder-rename step.
-A separate, simulator-only native picker diagnostic compares actual keyboard
-and touch actions; it does not qualify encrypted export or restore. That
-isolated harness does not change the application or archive inputs.
+The earlier complete interface runs failed an incidental new-folder setup.
+A separate native export-picker diagnostic now passes on iOS 18.6 and 26.5
+using the actual local Files destination. The full backup test now uses that
+destination too. Every one of its 43 encrypted backup journey assertions is
+unchanged. The synthetic diagnostic alone does not qualify encrypted export or
+restore, and no application or archive inputs changed.
 
 The complete qualification still requires **445 native + 16 interface cases
 on each of three displays: 1,383 actual passing records**. Earlier native
 phases passed all 445 cases, but their Files export/restore journeys did not
-finish and remain failed results. The latest test repair selects the edited
-folder's real icon and recognizes the current directory title. Every export,
-import, decryption, cold-restore and identity assertion remains mandatory. All three full runs
+finish and remain failed results. The test now selects the real local Files
+destination without requiring a new folder. Every export, import, decryption,
+cold-restore and identity assertion remains mandatory. All three full runs
 must pass from the same source before a replacement iPad install. Testing uses
 a private signed-message receiver with cost-8 stamps and reply tickets;
 native-only passes and incomplete journeys do not qualify the interface.

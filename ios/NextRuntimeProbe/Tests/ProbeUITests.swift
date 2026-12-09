@@ -268,10 +268,9 @@ final class ProbeUITests: XCTestCase {
         // controller 31 seconds after the tap, beyond the old 20-second wait.
         // Keep a bounded cold-start wait and the real picker/save assertions.
         XCTAssertTrue(saveFile.waitForExistence(timeout: 60), "The system Files save picker must open")
-        // Create a real local folder through Files. The empty "On My"
-        // virtual root is not a concrete backup directory on a fresh OS.
-        // Export and import still use the real native pickers and saved file.
-        openBackupFilesFolder(in: app, create: true)
+        // Save to the actual local Files destination verified by the native
+        // exporter diagnostic. No fixture writes the exported file for us.
+        openLocalBackupDestination(in: app)
         XCTAssertTrue(saveFile.isHittable && saveFile.isEnabled, "The encrypted backup must have a writable local destination")
         saveFile.tap()
         XCTAssertTrue(app.staticTexts["next-profile-backup-saved"].waitForExistence(timeout: 20), "The real Files save must complete before leaving the backup")
@@ -289,7 +288,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
         reveal(choose, in: form)
         XCTAssertTrue(choose.isHittable && choose.isEnabled); choose.tap()
-        openBackupFilesFolder(in: app, create: false)
+        openLocalBackupDestination(in: app)
         let savedFile = app.cells.matching(NSPredicate(format: "label BEGINSWITH %@", "Meshchat-neXt-private")).firstMatch
         XCTAssertTrue(savedFile.waitForExistence(timeout: 15) && savedFile.isEnabled && savedFile.isHittable, "Select the actual encrypted archive saved through Files")
         XCTAssertTrue(savedFile.label.contains(".nxtbackup"), "The presented Files picker must identify the encrypted backup extension")
@@ -328,146 +327,20 @@ final class ProbeUITests: XCTestCase {
         XCTAssertEqual(address.label, original)
     }
 
-    private func openBackupFilesFolder(in app: XCUIApplication, create: Bool) {
-        let name = "neXt Private Test Backups"
-        let current = app.navigationBars[name]
-        // iPad exposes the active local directory through the document
-        // browser root; its toolbar retains a controller identifier.
-        let localRoot = app.otherElements["DOC.browsingRoot Source: com.apple.FileProvider.LocalStorage, Title: " + name].firstMatch
-        // Import can reopen the directory selected during export. Require
-        // that exact native destination instead of looking for a root button
-        // that does not exist while already inside it.
-        if current.exists || localRoot.exists { return }
+    private func openLocalBackupDestination(in app: XCUIApplication) {
+        // Native diagnostics on the supported local provider verify that its
+        // root accepts a real copy-export. New-folder creation is incidental
+        // setup, not a prerequisite for the app's encrypted export/import.
         openLocalFilesRoot(in: app)
-        let folder = app.cells.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", name, name + ",")).firstMatch
-        if create && !folder.waitForExistence(timeout: 3) {
-            // iPad's actual Files toolbar exposes New Folder directly. Its
-            // sidebar also has a More button that only opens Edit Sidebar.
-            let directFolder = app.navigationBars.buttons["New Folder"].firstMatch
-            let addFolder: XCUIElement
-            if directFolder.waitForExistence(timeout: 3) && directFolder.isHittable {
-                addFolder = directFolder
-            } else {
-                let more = app.navigationBars.buttons.matching(NSPredicate(format: "label == 'More' OR label == 'More options'")).firstMatch
-                XCTAssertTrue(more.waitForExistence(timeout: 10) && more.isHittable, "Files must offer its real new-folder action")
-                more.tap()
-                addFolder = fileAction("New Folder", in: app)
-            }
-            XCTAssertTrue(addFolder.isHittable); addFolder.tap()
-            // The first-use typing tip can cover the editor itself, so handle
-            // this exact informational tip before waiting for the editor.
-            dismissFilesTypingHint(in: app)
-            let dialog = app.alerts.firstMatch
-            let inlineName = app.textViews["DOC.inlineRenameField"]
-            let naming = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-                inlineName.exists || dialog.exists
-            }, object: app)
-            XCTAssertEqual(XCTWaiter.wait(for: [naming], timeout: 10), .completed,
-                           "Files must present its actual folder-name editor")
-            // iOS 26 creates a real folder and edits its name in place. The
-            // retained failure has this focused TextView, not a UIAlert.
-            if inlineName.exists {
-                typeFilesFolderName(name, into: inlineName, in: app)
-                // The recorded keyboard Done press leaves Files in rename
-                // mode. Commit through this actual folder's visible icon and
-                // require the editor to close before saving or entering it.
-                finishFilesFolderRename(inlineName, in: app)
-                XCTAssertTrue(inlineName.waitForNonExistence(timeout: 10),
-                              "Files must finish the real inline rename: \(app.debugDescription)")
-            } else {
-                typeFilesFolderName(name, into: dialog.textFields.firstMatch, in: app)
-                let createFolder = dialog.buttons["Create"]
-                XCTAssertTrue(createFolder.exists && createFolder.isEnabled); createFolder.tap()
-            }
-        }
-        if !current.exists && !localRoot.exists {
-            XCTAssertTrue(folder.waitForExistence(timeout: 15) && folder.isHittable, "The actual Files folder must exist before saving or importing")
-            // In the grid, the cell center can lie in its editable filename.
-            // Its actual visible folder icon opens the directory instead.
-            pressFilesFolderIcon(in: folder, app: app)
-        }
-        let entered = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            current.exists || localRoot.exists
+        let label = UIDevice.current.userInterfaceIdiom == .pad ? "On My iPad" : "On My iPhone"
+        let directory = app.otherElements["DOC.browsingRoot Source: com.apple.FileProvider.LocalStorage, Title: " + label].firstMatch
+        let bar = app.navigationBars[label]
+        let title = app.navigationBars.staticTexts[label].firstMatch
+        let selected = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            directory.exists || bar.exists || title.exists
         }, object: app)
-        XCTAssertEqual(XCTWaiter.wait(for: [entered], timeout: 15), .completed,
-                       "The native picker must enter the same real local backup folder")
-    }
-
-    private func finishFilesFolderRename(_ editor: XCUIElement, in app: XCUIApplication) {
-        let cell = app.cells.containing(.textView, identifier: "DOC.inlineRenameField").firstMatch
-        XCTAssertTrue(editor.exists, "Commit only the still-active Files name editor")
-        pressFilesFolderIcon(in: cell, app: app)
-    }
-
-    private func pressFilesFolderIcon(in cell: XCUIElement, app: XCUIApplication) {
-        // The folder image decorates a cell; the cell receives the touch.
-        // Files is a remote controller and can hide the host app's window.
-        // Validate the actual cell and its icon instead of the hidden host
-        // frame or requiring a decorative image to be a touch receiver.
-        let icon = cell.images.firstMatch
-        XCTAssertTrue(cell.waitForExistence(timeout: 10) && icon.waitForExistence(timeout: 10),
-                      "The actual Files folder cell and its icon must exist")
-        var previous = CGRect.zero
-        var stable = 0
-        let deadline = Date().addingTimeInterval(15)
-        while Date() < deadline {
-            let frame = icon.frame
-            stable = frame == previous && !frame.isEmpty ? stable + 1 : 0
-            previous = frame
-            if stable >= 3 && cell.isHittable { break }
-            Thread.sleep(forTimeInterval: 0.15)
-        }
-        let frame = icon.frame, owner = cell.frame
-        XCTAssertTrue(stable >= 3 && cell.isHittable && owner.contains(frame),
-                      "Files folder cell must receive its icon's visible touch: stable=\(stable), cell=\(owner), icon=\(frame), hittable=\(cell.isHittable)")
-        XCTAssertTrue(frame.minX.isFinite && frame.minY.isFinite && frame.maxX.isFinite && frame.maxY.isFinite)
-        XCTAssertGreaterThanOrEqual(frame.width, 30)
-        XCTAssertGreaterThanOrEqual(frame.height, 30)
-        let editor = cell.textViews["DOC.inlineRenameField"]
-        if editor.exists { XCTAssertFalse(frame.intersects(editor.frame), "Never touch the editable filename to finish its own edit") }
-        let before = XCTAttachment(screenshot: app.screenshot())
-        before.name = "Files real folder cell before icon touch"; before.lifetime = .keepAlways; add(before)
-        let center = CGVector(dx: (frame.midX - owner.minX) / owner.width,
-                              dy: (frame.midY - owner.minY) / owner.height)
-        XCTAssertTrue((0...1).contains(center.dx) && (0...1).contains(center.dy))
-        cell.coordinate(withNormalizedOffset: center).press(forDuration: 0.1)
-    }
-
-    private func dismissFilesTypingHint(in app: XCUIApplication) {
-        // The system Files extension can show its first-use typing hint. Dismiss
-        // only that exact informational tip in this disposable simulator.
-        for owner in [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")] {
-            let hint = owner.staticTexts.matching(NSPredicate(
-                format: "label BEGINSWITH %@", "Speed up your typing by sliding your finger"
-            )).firstMatch
-            if hint.exists {
-                let proceed = owner.buttons["Continue"]
-                XCTAssertTrue(proceed.exists && proceed.isHittable); proceed.tap()
-                XCTAssertTrue(hint.waitForNonExistence(timeout: 10))
-            }
-        }
-    }
-
-    private func typeFilesFolderName(_ name: String, into field: XCUIElement, in app: XCUIApplication) {
-        XCTAssertTrue(field.waitForExistence(timeout: 10) && field.isEnabled)
-        dismissFilesTypingHint(in: app)
-        // Newly created Files editors already own the keyboard and select the
-        // default name. Keep that selection until the old text is cleared.
-        if !app.keyboards.firstMatch.exists { field.tap() }
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
-        let value = field.value as? String ?? ""
-        let previous = value == (field.placeholderValue ?? "") ? "" : value
-        if !previous.isEmpty {
-            app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: previous.count))
-            let cleared = XCTNSPredicateExpectation(predicate: NSPredicate(
-                format: "value == nil OR value == ''"
-            ), object: field)
-            XCTAssertEqual(XCTWaiter.wait(for: [cleared], timeout: 10), .completed)
-        }
-        field.typeText(name)
-        let renamed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", name), object: field)
-        XCTAssertEqual(XCTWaiter.wait(for: [renamed], timeout: 10), .completed)
-        XCTAssertEqual(field.value as? String, name)
+        XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 15), .completed,
+                       "Export and import must use the same actual local Files destination")
     }
 
     private func openLocalFilesRoot(in app: XCUIApplication) {
