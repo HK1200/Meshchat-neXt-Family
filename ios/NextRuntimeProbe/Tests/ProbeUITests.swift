@@ -549,6 +549,33 @@ final class ProbeUITests: XCTestCase {
     }
 
     func testPrivateServiceEditorsKeepOptionalAccountsDisabled() {
+        exercisePrivateService(verifyMailboxSettings)
+    }
+
+    func testPersonalMailboxPushStaysOffWithoutAnAccount() {
+        exercisePrivateService(verifyMailboxReceivingSettings)
+    }
+
+    func testRecipientMailboxAlertsRequireExplicitSaveAndCanBeRemoved() {
+        exercisePrivateService(verifyRecipientMailboxAlertSettings)
+    }
+
+    func testMessagePermissionsCheckupKeepsServicesUnconfigured() {
+        exercisePrivateService(verifyMessageAlertSettings)
+    }
+
+    func testSIPDraftRemainsUnsavableWithoutRegisteredAccount() {
+        exercisePrivateService(verifySIPDraftFieldsWithoutSaving)
+    }
+
+    func testReticulumCallingStaysOffUntilEnabled() {
+        exercisePrivateService(verifyReticulumCallingOff)
+    }
+
+    private func exercisePrivateService(_ check: (XCUIApplication) -> Void) {
+        // Each independent editor journey keeps the existing ten-minute bound.
+        // The retained Intel run was still saving a recipient route at expiry;
+        // no message, field, permission or unavailable-account check is skipped.
         executionTimeAllowance = 600
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -556,10 +583,7 @@ final class ProbeUITests: XCTestCase {
         defer { app.terminate() }
         let connections = tcpConnections(in: app)
         XCTAssertTrue(connections.waitForExistence(timeout: 60), app.debugDescription)
-        verifyMailboxSettings(app)
-        verifyMessageAlertSettings(app)
-        verifySIPDraftFieldsWithoutSaving(app)
-        verifyReticulumCallingOff(app)
+        check(app)
     }
 
     func testRadioEditorsPreserveProfilesWithoutConnecting() {
@@ -1016,6 +1040,20 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(off.waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertEqual(app.switches["next-mailbox-fallback"].value as? String, "0")
         XCTAssertFalse(app.buttons["next-mailbox-sync"].isEnabled)
+        app.navigationBars["Offline mailbox"].buttons["Done"].tap()
+    }
+
+    private func openOptionalMailbox(_ app: XCUIApplication) -> XCUIElement {
+        let mailbox = app.buttons["next-mailbox-settings"]
+        XCTAssertTrue(mailbox.waitForExistence(timeout: 15), app.debugDescription)
+        tapSettledButton(mailbox, in: app, app: app, native: true, explicitCenter: true)
+        let form = app.collectionViews["next-mailbox-form"]
+        XCTAssertTrue(form.waitForExistence(timeout: 15), app.debugDescription)
+        return form
+    }
+
+    private func verifyMailboxReceivingSettings(_ app: XCUIApplication) {
+        let form = openOptionalMailbox(app)
         let receiving = app.buttons["next-push-settings"]
         reveal(receiving, in: form)
         receiving.tap()
@@ -1030,6 +1068,11 @@ final class ProbeUITests: XCTestCase {
         app.navigationBars["Mailbox push alerts"].buttons["Done"].tap()
         XCTAssertTrue(app.collectionViews["next-push-form"].waitForNonExistence(timeout: 15), app.debugDescription)
         XCTAssertTrue(app.navigationBars["Offline mailbox"].buttons["Done"].isHittable, app.debugDescription)
+        app.navigationBars["Offline mailbox"].buttons["Done"].tap()
+    }
+
+    private func verifyRecipientMailboxAlertSettings(_ app: XCUIApplication) {
+        let form = openOptionalMailbox(app)
         let recipients = app.buttons["next-recipient-alerts"]
         reveal(recipients, in: form)
         recipients.tap()

@@ -71,17 +71,19 @@ Family's independent received-attachment controls are qualified in the separate
 **777.1** test app. All **208 actual native/interface records** passed across
 both iPhone/iPad live and preview suites; both normal and Store archives passed
 original-package, runtime, native-seal, privacy and tamper checks. Fresh Store
-screenshot suites are running from source `635d958`: all **306 compiled cases**
-and all six original captures must pass, followed by visual review. Earlier
-743.1 captures retain their original source and cannot qualify these new images.
+screenshot suites are running from source `f645c26`: all **312 compiled cases**
+and all six original captures must pass, followed by visual review. The split
+normal journeys also require 212 actual live/preview records. Every original
+assertion remains; the earlier 208-record qualification and 743.1 captures keep
+their original source and scope.
 
 neXt's normal, inspection and Store **782.1** archives passed all five integrity
 stages from application source `faa43f0`. Its full replacement verification is
-still pending: **445 native + 16 interface cases on each of three displays**,
+still pending: **445 native + 21 interface cases on each of three displays**,
 with every whole workflow successful. The runner and SIP navigation-tap follow-ups change only test,
 runner and audit files; the application, runtime, dependency and archive inputs
 are verified byte-identical to those archives. The replacement remains
-uninstalled until all **1,383 actual case records** and same-source main checks
+uninstalled until all **1,398 actual case records** and same-source main checks
 pass. Native-only passes, earlier failed runs and successful archive jobs alone
 do not qualify it. Regular Family and Apple enrollment remain untouched.
 
@@ -203,8 +205,8 @@ keeps drafts visible while Save and connection/account actions require the
 account service. A complete dummy draft must stay unsavable in the isolated
 profile. This changes the application and requires fresh archive checks.
 
-The complete qualification still requires **445 native + 16 interface cases
-on each of three displays: 1,383 actual passing records**. Earlier native
+The complete qualification still requires **445 native + 21 interface cases
+on each of three displays: 1,398 actual passing records**. Earlier native
 phases passed all 445 cases, but their Files export/restore journeys did not
 finish and remain failed results. The test now selects the real local Files
 destination without requiring a new folder. Every export, import, decryption,

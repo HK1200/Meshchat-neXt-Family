@@ -1,6 +1,30 @@
 # neXt iOS completion status
 
-## Latest candidate — December 9, 2026 (UTC)
+## Current bounded service qualification
+
+The compact `9c8d6ba` run passed all 445 native cases and the identity-export
+cancellation and delete/restart/signed-reply journeys. Its combined optional-
+service case reached its 600-second allowance while actively saving the
+recipient mailbox-alert route. The original logs and result archive remain
+failed evidence; there is no passing replacement install from that run.
+
+Mailbox drafts, receiving push controls, recipient routes, permission checkup,
+SIP drafts and disabled Reticulum calling now have separate bounded journeys.
+Every original case name and all 424 original assertion expressions remain.
+Each service journey keeps its 600-second limit; the longer backup allowances
+and every field/keyboard/identity/receipt assertion are unchanged. The hosted
+job has 180 minutes for compilation, all 21 cold-start interface cases and
+original-result export. No failed case receives an automatic retry.
+
+Full qualification requires 445 native plus 21 interface cases on each of
+compact iPhone, large iPhone and iPad: **1,398 actual passing records**, with
+all three whole workflows successful. App/runtime/dependency/archive inputs
+are unchanged, so the verified 782.1 archives still require this final test
+qualification before signing or installation. neXt 654.1, regular Family 47.6
+and Family Mailbox Test 777.1 remain intact. Apple enrollment remains on hold.
+
+
+## Earlier 16-journey attempts — December 9, 2026 (UTC)
 
 The installed separate neXt preview remains **654.1 / 0.1.44**, with renewed
 personal signing and its saved data intact. Regular Family **47.6** is unchanged.

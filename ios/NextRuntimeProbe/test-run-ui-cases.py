@@ -226,12 +226,18 @@ class UICaseRunnerTests(unittest.TestCase):
 
     def test_actual_ui_inventory_and_duplicate_source_rejection(self):
         names=m.case_names(HERE/'Tests/ProbeUITests.swift')
-        self.assertEqual(len(names),16)
+        self.assertEqual(len(names),21)
         self.assertIn("testOfflinePageArchivingRequiresSaveAndSurvivesRestart", names)
         self.assertIn("testPrivateBackupControlsRequireAPasswordAndLeaveIdentityUnchanged", names)
         self.assertIn("testPrivateBackupFilesExportImportAndColdRestorePreservesIdentity", names)
         self.assertIn('testIdentityBackupUsesTheRunningIdentityWithoutChangingIt',names)
         self.assertIn('testConversationSendsAndReceivesSignedLXMF',names)
+        for name in ['testPersonalMailboxPushStaysOffWithoutAnAccount',
+                     'testRecipientMailboxAlertsRequireExplicitSaveAndCanBeRemoved',
+                     'testMessagePermissionsCheckupKeepsServicesUnconfigured',
+                     'testSIPDraftRemainsUnsavableWithoutRegisteredAccount',
+                     'testReticulumCallingStaysOffUntilEnabled']:
+            self.assertIn(name,names)
         with tempfile.TemporaryDirectory(dir=HERE) as d:
             source=Path(d)/'ProbeUITests.swift';source.write_text('func testA() {} func testA() {}')
             with self.assertRaises(ValueError):m.case_names(source)

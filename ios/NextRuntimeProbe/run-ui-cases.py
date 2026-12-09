@@ -23,6 +23,11 @@ def ordered_case_names(source):
     priority = ['testIdentityBackupUsesTheRunningIdentityWithoutChangingIt',
                 'testConversationDeletionKeepsContactAndAllowsFreshSignedReply',
                 'testPrivateServiceEditorsKeepOptionalAccountsDisabled',
+                'testPersonalMailboxPushStaysOffWithoutAnAccount',
+                'testRecipientMailboxAlertsRequireExplicitSaveAndCanBeRemoved',
+                'testMessagePermissionsCheckupKeepsServicesUnconfigured',
+                'testSIPDraftRemainsUnsavableWithoutRegisteredAccount',
+                'testReticulumCallingStaysOffUntilEnabled',
                 'testPrivateBackupFilesExportImportAndColdRestorePreservesIdentity']
     return [name for name in priority if name in names] + [name for name in names if name not in priority]
 
