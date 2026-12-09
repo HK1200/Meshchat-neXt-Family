@@ -12,7 +12,7 @@ transfer feed remains frozen at its original migration release.
 | neXt Android, Windows, macOS and Linux | 0.1.44; Android code 49 | Published on GitHub; matching desktop versions and updater selections verified; Play internal and closed testing active |
 | Family Android | 0.6.35; code 49 | Published on GitHub and available to Play internal testers; the same bundle is published to closed testers |
 | neXt iPhone/iPad | Separate development install 654.1 / 0.1.44 | Existing personal signing renewed without changing saved data; the replacement's full verification is pending |
-| Family iPhone/iPad | Separate Mailbox Test 743.1 / 0.6.35 | Upgraded with identity and saved data intact; current 208-case native/interface suites and both archives verified; real iPad typing and private TCP reconnect passed |
+| Family iPhone/iPad | Separate Mailbox Test 777.1 / 0.6.35 | All 208 native/interface records and both archives verified; preserving upgrade and actual iPad photo/file controls and private signed attachment round trip passed |
 
 [neXt downloads](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.44)
 · [Family downloads](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.35)
@@ -65,35 +65,67 @@ exclude them. The Play bundle has its matching native debug symbols. Play
 reported no newly excluded devices; its remaining R8 mapping warning applies
 to obfuscation, which this Family build does not enable.
 
-## Pending native control qualification
+## Native control qualification
 
-The current follow-up fixes neXt's SIP keyboard dismissal and Family's
-independent received-attachment actions. The iPad attachment exchange verified
-signed private delivery and exact file contents on 743.1, while exposing the
-row-button issue. Regular Family and the separate neXt setup are unchanged.
-These application changes require fresh archives and complete simulator results
-before upgrading either separate preview. Prior successful archives and partial
-simulator results cannot qualify this replacement. The dated evidence below
-retains its original build scope. Apple enrollment remains on hold.
+Family's independent received-attachment controls are qualified in the separate
+**777.1** test app. All **208 actual native/interface records** passed across
+both iPhone/iPad live and preview suites; both normal and Store archives passed
+original-package, runtime, native-seal, privacy and tamper checks. Fresh Store
+screenshot suites are running from source `635d958`: all **306 compiled cases**
+and all six original captures must pass, followed by visual review. Earlier
+743.1 captures retain their original source and cannot qualify these new images.
+
+neXt's normal, inspection and Store **782.1** archives passed all five integrity
+stages from application source `faa43f0`. Its full replacement verification is
+still pending: **445 native + 16 interface cases on each of three displays**,
+with every whole workflow successful. Source `635d958` changes only test,
+runner and audit files; the application, runtime, dependency and archive inputs
+are verified byte-identical to those archives. The replacement remains
+uninstalled until all **1,383 actual case records** and same-source main checks
+pass. Native-only passes, earlier failed runs and successful archive jobs alone
+do not qualify it. Regular Family and Apple enrollment remain untouched.
 
 ## Current iPhone/iPad qualification
 
 Regular Family **47.6** and neXt **654.1** remain unchanged. The separate
-Family Mailbox Test is now **743.1 / 0.6.35**, upgraded through normal iLoader
-with the same account, team and certificate. All **2,554 checked saved files**
-were byte-identical after installation. The test process had already started;
-this is an after-installation comparison, not a pre-launch claim.
+Family Mailbox Test is now **777.1 / 0.6.35**, upgraded through normal iLoader
+with the same account, team and certificate. All **2,556 checked saved files**
+were byte-identical after the preserving upgrade.
 
-On the actual iPad, the saved photo, seven contacts, forty messages and identity
-remained intact. Day and night typing stayed readable above the keyboard with
-Send visible. An unsent draft survived loss and automatic reconnection of the
-existing private TCP peer. No message was sent. The draft was cleared, the
+On the actual iPad, selecting a received text file prepared only that attachment.
+Its Share control opened the native share sheet; Save to Files opened the normal
+picker, which was cancelled. The received photo opened independently while the
+PDF remained unopened. The actual Photos picker selected only Family's public
+icon. High quality produced a 1024-square JPEG without GPS metadata. A private
+cost-8-stamped exchange verified the signed photo, exact attachment bytes and
+both delivery receipts. The returned colour photo preview and native image
+share sheet worked. The message field and Send remained visible above the
+software keyboard.
+
+Cleanup removed only the temporary approval and imported public icon, preserved
+the original three Safari tabs, left Recently Deleted untouched and stopped the
+private receiver and test process. All **2,536 checked regular Family and neXt
+saved files** remained byte-identical. The test app retained its original seven
+contacts, 42 messages, identity and saved radio, TCP and location settings; two
+new labelled private messages remain in unapproved history. Only its message
+list and notification ledger gained those records. The prior test-only night
+appearance was unchanged; this trial does not claim restoration of system
+appearance. No saved device data was restored or overwritten. These attachment
+checks do not qualify fresh radio delivery, SIP speech or suspended Apple push
+on 777.1.
+
+### Earlier 743.1 composer and private TCP checks
+
+The earlier **743.1** trial retained the saved photo, seven contacts, forty
+messages and identity. Day and night typing stayed readable above the keyboard
+with Send visible. An unsent draft survived loss and automatic reconnection of
+the existing private TCP peer. No message was sent. The draft was cleared, the
 original automatic device-theme setting was restored and verified after a cold
 start, and the test app and private endpoints were stopped. The final snapshot
 retained every regular Family and neXt saved file byte-for-byte and all test-app
 state and preferences; only five test transport-cache paths differed. Existing
-radio profiles and pairings were unchanged. This trial does not qualify fresh
-radio delivery, SIP speech or suspended Apple push on 743.1.
+radio profiles and pairings were unchanged. This earlier trial does not qualify
+fresh radio delivery, SIP speech or suspended Apple push on 777.1.
 
 The earlier preserving-upgrade and radio records below retain their original
 build scope.
@@ -124,7 +156,7 @@ restore remain part of the replacement build's full simulator qualification.
 A Family chat-layout repair keeps typing and Send above the keyboard regardless
 of history length, with attachments in a separate panel and calling in the chat
 toolbar. The same candidate fixes distinct text-field focus in native account
-and push-route forms. The current normal and App Store **743.1** unsigned
+and push-route forms. The earlier normal and App Store **743.1** unsigned
 archives both use source `1bdcbfd` and passed their original-package, runtime,
 native-seal, privacy and tamper checks. All **208 actual full-suite records** passed and were verified from the
 original iPhone/iPad result bundles. The three Store screenshot suites separately
@@ -148,9 +180,9 @@ separate requirements.
 
 neXt's earlier **743.1** normal and inspection device packages and unsigned
 App Store archive passed all five independent integrity stages from source
-`1bdcbfd`. The SIP draft-availability repair changes the app, so those packages
-are not eligible for the replacement; all three archive variants must be
-rebuilt and verified from the new source.
+`1bdcbfd`. They do not qualify the later SIP draft-availability repair. The
+replacement **782.1** archives passed independently from application source
+`faa43f0`; the full simulator requirement above remains pending.
 The earlier complete interface runs failed an incidental new-folder setup.
 A separate native export-picker diagnostic now passes on iOS 18.6 and 26.5
 using the actual local Files destination. The full backup test now uses that
