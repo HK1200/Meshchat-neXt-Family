@@ -453,11 +453,11 @@ final class ProbeUITests: XCTestCase {
             revealWebButton(card, in: web); card.tap()
             XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
                 "remote command may continue")).firstMatch.waitForExistence(timeout: 15), app.debugDescription)
-            XCTAssertFalse(web.buttons["Listen"].exists, app.debugDescription)
+            XCTAssertFalse(web.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Listen", "access-point-network Listen")).firstMatch.exists, app.debugDescription)
         }
         openRNX()
         let web = app.webViews.firstMatch
-        let execute = web.buttons["Execute"].firstMatch
+        let execute = web.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Execute", "lan-connect Execute")).firstMatch
         XCTAssertTrue(execute.waitForExistence(timeout: 15) && execute.isHittable, app.debugDescription)
         execute.tap()
         func enter(_ placeholder: String, _ value: String) {
@@ -471,20 +471,24 @@ final class ProbeUITests: XCTestCase {
         enter("Remote uptime", "Private native RNX")
         enter("7a55144adf826958a9529a3bcf08b149", destination)
         enter("uname -a", command)
-        let create = web.buttons["Create and start"].firstMatch
+        let create = web.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Create and start", "plus Create and start")).firstMatch
         revealWebButton(create, in: web); create.tap()
         let output = web.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", reply)).firstMatch
         XCTAssertTrue(output.waitForExistence(timeout: 75), app.debugDescription)
-        XCTAssertTrue(web.staticTexts["Stopped"].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Stopped")).firstMatch.waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertEqual(ownLXMFAddress(in: app).label, original)
         app.terminate(); launchReady(app)
         XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 120), app.debugDescription)
         openRNX()
         let saved = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Private native RNX")).firstMatch
+        if !saved.exists || !saved.isHittable {
+            let showSessions = web.buttons["Show sessions"].firstMatch
+            if showSessions.exists && showSessions.isHittable { showSessions.tap() }
+        }
         XCTAssertTrue(saved.waitForExistence(timeout: 20), app.debugDescription)
         revealWebButton(saved, in: web); saved.tap()
         XCTAssertTrue(output.waitForExistence(timeout: 20), app.debugDescription)
-        XCTAssertTrue(web.staticTexts["Stopped"].firstMatch.exists, app.debugDescription)
+        XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Stopped")).firstMatch.exists, app.debugDescription)
         XCTAssertEqual(ownLXMFAddress(in: app).label, original)
     }
 
