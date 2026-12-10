@@ -2,6 +2,16 @@ import CoreImage
 import XCTest
 
 final class FamilyLiveUITests: XCTestCase {
+    private var activeJourneyApp: XCUIApplication?
+
+    override func tearDownWithError() throws {
+        // XCTest aborts an assertion with an Objective-C exception, so a Swift
+        // defer alone does not reliably close the app after a failed journey.
+        // Clean up only this test's application before starting another profile.
+        if let app = activeJourneyApp, app.state != .notRunning { app.terminate() }
+        activeJourneyApp = nil
+        try super.tearDownWithError()
+    }
     private struct Peer: Decodable {
         let host: String
         let port: Int
@@ -101,11 +111,16 @@ final class FamilyLiveUITests: XCTestCase {
         // Independent profiles keep QR/discovery editing separate from signed
         // delivery/reconnect checks. Every journey retains its ten-minute bound
         // and does not rely on XCTest method order or a previous profile.
-        executionTimeAllowance = 600
+        // The retained Intel result finished saving/removing the route at 600s
+        // and hit the whole-journey cap during its final identity checks. Keep
+        // every operation deadline and assertion; use XCTest's existing 900s
+        // maximum only for that longer end-to-end journey.
+        executionTimeAllowance = journey == .callRoute ? 900 : 600
         continueAfterFailure = false
         let file = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "test-peer", withExtension: "json"))
         let peer = try JSONDecoder().decode(Peer.self, from: Data(contentsOf: file))
         let app = XCUIApplication()
+        activeJourneyApp = app
         app.launchArguments = ["--isolated-family-test"]
         let profileID = UUID().uuidString
         app.launchEnvironment["FAMILY_TEST_PROFILE"] = profileID
@@ -367,7 +382,11 @@ final class FamilyLiveUITests: XCTestCase {
                     },
                     object: nil
                 )
-                XCTAssertEqual(XCTWaiter.wait(for: [backgrounded], timeout: 10), .completed)
+                // The retained iPad recording reaches SpringBoard after the
+                // old ten-second state-query limit. Still require the app to
+                // remain running in the background; a crash never satisfies it.
+                XCTAssertEqual(XCTWaiter.wait(for: [backgrounded], timeout: 30), .completed,
+                               "Family must remain running in the background; state: \(app.state.rawValue)")
                 app.activate()
             }
             if app.keyboards.firstMatch.exists {
