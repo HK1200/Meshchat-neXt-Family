@@ -35,7 +35,8 @@ def archive(tmp_path):
     for name in ('NextRuntimeProbe', 'Assets.car', 'AppIcon60x60@2x.png', 'AppIcon76x76@2x.png', 'Frameworks/Python.framework/Python',
                  'Frameworks/FamilyVoiceCodecs.framework/FamilyVoiceCodecs',
                  'staged/frontend/index.html', 'staged/nomad_crawler.py', 'staged/network_runtime.py', 'staged/remote_diagnostics.py',
-                 'staged/page_host.py', 'staged/voice_runtime.py', 'staged/lxmf_reconnect.py', 'staged/file_runtime.py', 'staged/mobile_rncp_guard.py', 'staged/terminal_runtime.py', 'staged/rnx_runtime.py', 'SIP-NOTICES.txt',
+                 'staged/page_host.py', 'staged/voice_runtime.py', 'staged/lxmf_reconnect.py', 'staged/file_runtime.py', 'staged/mobile_rncp_guard.py', 'staged/terminal_runtime.py', 'staged/rnx_runtime.py',
+                 'staged/filesync_runtime.py', 'staged/repository_runtime.py', 'SIP-NOTICES.txt',
                  'staged/voice-notices/Opus-COPYING', 'staged/voice-notices/Codec2-COPYING',
                  'staged/voice-notices/audioop-LICENSE'):
         target = app / name
@@ -169,3 +170,12 @@ def test_rejects_missing_mobile_remote_command_runtime(archive):
     (archive[1] / 'staged/rnx_runtime.py').unlink()
     with pytest.raises(AssertionError, match='rnx_runtime'):
         module.verify(archive[0])
+
+
+@pytest.mark.parametrize('filename', ['filesync_runtime.py', 'repository_runtime.py'])
+def test_rejects_missing_mobile_file_sharing_runtime(archive, filename):
+    relative = 'staged/' + filename
+    (archive[1] / relative).unlink()
+    with pytest.raises(AssertionError) as error:
+        module.verify(archive[0])
+    assert error.value.args == (relative,)
