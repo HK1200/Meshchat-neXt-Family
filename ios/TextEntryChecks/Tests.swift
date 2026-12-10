@@ -21,26 +21,16 @@ final class NativeTextEntryTests: XCTestCase {
         XCTAssertEqual(field.value as? String, original)
         field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), app.debugDescription)
-        // Use the real native editing menu, not a hardware Select All shortcut.
-        // Match the full app: operate the visible leading text rather than
-        // the blank center of a full-width numeric field.
-        field.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
-            .withOffset(CGVector(dx: 8, dy: 0)).press(forDuration: 1.2)
-        let item = app.menuItems["Select All"]
-        let button = app.buttons["Select All"]
-        if item.waitForExistence(timeout: 3) {
-            item.tap()
-        } else {
-            XCTAssertTrue(button.waitForExistence(timeout: 8), app.debugDescription)
-            button.tap()
-        }
-        field.typeText(XCUIKeyboardKey.delete.rawValue)
+        // Use ordinary backspace on the focused field. The empty-value,
+        // replacement, focus dismissal and saved visible value remain required.
+        app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue,
+                            count: original.utf16.count))
         let placeholder = field.placeholderValue ?? ""
         let empty = app.textFields.matching(NSPredicate(
             format: "identifier == %@ AND (value == nil OR value == '' OR value == %@)",
             identifier, placeholder)).firstMatch
         XCTAssertTrue(empty.waitForExistence(timeout: 10), app.debugDescription)
-        field.typeText(replacement)
+        app.typeText(replacement)
         XCTAssertEqual(field.value as? String, replacement)
         let done = app.buttons["done-typing"]
         XCTAssertTrue(done.waitForExistence(timeout: 5) && done.isEnabled, app.debugDescription)

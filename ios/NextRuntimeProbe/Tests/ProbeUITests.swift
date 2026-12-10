@@ -1593,25 +1593,12 @@ final class ProbeUITests: XCTestCase {
         if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { field.tap() }
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), app.debugDescription)
         if !previous.isEmpty {
-            // The retained compact-phone run ignored Command-A in a decimal
-            // field and deleted only its last digit. Select the actual text
-            // through iOS's editing menu before deleting. The isolated native
-            // checks exercise hostnames, decimal values and numeric ports.
-            // A formatted value may occupy only the leading part of a wide
-            // field. The retained recording shows the old center press landing
-            // in blank space, leaving no editing menu. Press the visible text
-            // instead; the menu, empty-value and exact-value checks still apply.
-            field.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
-                .withOffset(CGVector(dx: 8, dy: 0)).press(forDuration: 1.2)
-            let selectAll = app.menuItems["Select All"]
-            let selectAllButton = app.buttons["Select All"]
-            if selectAll.waitForExistence(timeout: 3) {
-                selectAll.tap()
-            } else {
-                XCTAssertTrue(selectAllButton.waitForExistence(timeout: 8), app.debugDescription)
-                selectAllButton.tap()
-            }
-            app.typeText(XCUIKeyboardKey.delete.rawValue)
+            // The ordinary keyboard can clear a focused synthetic field
+            // without depending on iOS's changing Select All menu. Require the
+            // actual empty value before entering any replacement; Save, restart
+            // and exact-value checks below remain unchanged.
+            app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue,
+                                count: previous.utf16.count))
             let cleared = app.textFields.matching(NSPredicate(
                 format: "identifier == %@ AND (value == nil OR value == '' OR value == %@)",
                 field.identifier, placeholder

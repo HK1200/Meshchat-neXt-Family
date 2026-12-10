@@ -1,6 +1,26 @@
 # neXt iOS completion status
 
-## Formatted radio-field follow-up
+## Keyboard replacement and sample-interface follow-up
+
+The subsequent leading-text diagnostic at `13cd273` also failed to expose
+Select All in three of the four compact-phone cases. Its original logs and
+artifact remain failed evidence, and no complete suite or installation was
+started from it. Native editing menus are an OS interaction, not the app's
+saved-profile contract. The replacement now uses ordinary backspace in the
+focused synthetic field and still requires an actually empty value, exact new
+text, keyboard dismissal and the original Save/restart/identity assertions.
+Only the menu-specific precondition is removed; no user-behavior check is
+removed. All 21 complete journeys and all 1,398 actual records remain required.
+
+The independent Family sample-app iPad check displayed its native banner but
+an empty WebKit view. Its original recording and hierarchy are retained. The
+sample app now observes the actual rendered Text Mom control before the test
+queries WebKit, and displays startup script/navigation errors. Every existing
+theme, restart and conversation assertion remains. Eight extracted-script
+checks passed; both real native sample-app checks still require Xcode. This
+does not change FamilyLive, neXt or either application's archive inputs.
+
+## Earlier formatted radio-field attempt
 
 The Apple Silicon compact-phone run at `12a98b6` passed all 445 native checks
 and sixteen complete interface journeys, including encrypted Files restore,

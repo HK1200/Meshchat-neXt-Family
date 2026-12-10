@@ -5,6 +5,7 @@ final class FamilyPreviewUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
+        waitForSampleInterface(app)
 
         XCTAssertTrue(app.staticTexts["iOS preview · Sample data only"].exists)
         let webView = app.webViews.firstMatch
@@ -23,6 +24,7 @@ final class FamilyPreviewUITests: XCTestCase {
         XCTAssertTrue(updatedThemeButton.waitForExistence(timeout: 10), app.debugDescription)
         app.terminate()
         app.launch()
+        waitForSampleInterface(app)
         XCTAssertTrue((wasNight ? night : day).waitForExistence(timeout: 30))
         let reopenedView = app.webViews.firstMatch
         let reopenedTextButton = reopenedView.buttons["Text Mom"]
@@ -34,5 +36,13 @@ final class FamilyPreviewUITests: XCTestCase {
         }
         XCTAssertTrue(message.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(app.staticTexts["iOS preview · Sample data only"].exists)
+    }
+
+    private func waitForSampleInterface(_ app: XCUIApplication) {
+        // Stop at the native status before requesting the still-starting web
+        // accessibility tree. Every actual theme/restart/chat check remains.
+        let ready = app.staticTexts.matching(identifier: "family-preview-interface-ready").firstMatch
+        XCTAssertTrue(ready.waitForExistence(timeout: 180), app.debugDescription)
+        XCTAssertFalse(app.staticTexts["family-preview-interface-error"].exists, app.debugDescription)
     }
 }
