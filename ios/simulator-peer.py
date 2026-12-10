@@ -163,6 +163,27 @@ def main(folder, public, drop_test=False, attachment_echo=False, location_echo=F
         nomad.register_request_handler('/file/nomad-test.txt', response_generator=file, allow=RNS.Destination.ALLOW_ALL)
         nomad.announce(app_data=b'Simulator Nomad node')
 
+    rnx = None
+    if nomad_browser:
+        # Private UI fixture only: return one synthetic standard RNX result.
+        # It never interprets or executes the command as a local shell/program.
+        rnx = RNS.Destination(identity, RNS.Destination.IN, RNS.Destination.SINGLE, 'rnx', 'execute')
+        rnx_command = 'echo private-native-rnx-' + secrets.token_hex(8)
+        rnx_reply = 'Verified native RNX reply ' + secrets.token_hex(8)
+        def remote_command(path, data, request_id, link_id, remote_identity, requested_at):
+            if remote_identity is None or type(data) is not list or len(data) != 5:
+                return None
+            if data[0] != rnx_command.encode() or type(data[1]) not in (int, float):
+                return None
+            if not 1 <= data[1] <= 600 or any(type(value) is not int or not 0 <= value <= 131072 for value in data[2:4]):
+                return None
+            if data[4] not in (None, b''):
+                return None
+            output = (rnx_reply + '\n').encode()[:data[2]]
+            return [True, 0, output, b'', len((rnx_reply + '\n').encode()), 0, time.time(), time.time()]
+        rnx.register_request_handler('command', response_generator=remote_command, allow=RNS.Destination.ALLOW_ALL)
+        rnx.announce(app_data=b'Private simulator RNX fixture')
+
     router.register_delivery_callback(echo)
     destination.announce()
     pending = folder / "peer.tmp"
@@ -184,6 +205,7 @@ def main(folder, public, drop_test=False, attachment_echo=False, location_echo=F
     if nomad_browser:
         payload['nomadAddress'] = nomad.hash.hex()
         payload['nomadPage'] = 'neXt iOS Nomad fixture page'
+        payload.update(rnxAddress=rnx.hash.hex(), rnxCommand=rnx_command, rnxReply=rnx_reply)
     pending.write_text(json.dumps(payload))
     pending.replace(folder / "peer.json")
     threading.Event().wait()

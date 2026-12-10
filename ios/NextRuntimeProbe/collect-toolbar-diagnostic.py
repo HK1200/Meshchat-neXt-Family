@@ -11,9 +11,9 @@ raw=source.read_bytes();events=json.loads(raw);assert isinstance(events,list) an
 assert all(type(v)is dict and set(v)=={'event','recordedAt','mainThread'} and isinstance(v['event'],str) and len(v['event'])<80 for v in events)
 (root/(device+'-native-panel-state.json')).write_bytes(raw)
 plan=json.loads((root/(device+'-ui-plan.json')).read_text());case='testIdentityBackupUsesTheRunningIdentityWithoutChangingIt'
-assert plan['diagnostic_subset'] is True and plan['public_release_qualified'] is False and plan['cases']==plan['verified']==[case] and plan['all_source_case_count']==21
+assert plan['diagnostic_subset'] is True and plan['public_release_qualified'] is False and plan['cases']==plan['verified']==[case] and plan['all_source_case_count']==22
 summary=json.loads((root/(device+'-ui-summary.json')).read_text());assert summary['totalTestCount']==summary['passedTests']==1 and summary['failedTests']==summary['skippedTests']==0 and summary['result']=='Passed'
 labels=[x['event']for x in events]
 assert all(x in labels for x in ['tap-alerts','selected-alerts','sheet-alerts-appear'])
-proof=dict(ok=True,diagnostic_subset=True,public_release_qualified=False,actual_UI_cases=1,full_UI_cases_required=21,all_full_UI_cases_still_required=True,source_sha256=plan['source_sha256'],event_file_sha256=hashlib.sha256(raw).hexdigest(),original_single_tap_and_all_identity_assertions_retained=True,physical_device_touched=False)
+proof=dict(ok=True,diagnostic_subset=True,public_release_qualified=False,actual_UI_cases=1,full_UI_cases_required=22,all_full_UI_cases_still_required=True,source_sha256=plan['source_sha256'],event_file_sha256=hashlib.sha256(raw).hexdigest(),original_single_tap_and_all_identity_assertions_retained=True,physical_device_touched=False)
 (root/(device+'-toolbar-diagnostic-proof.json')).write_text(json.dumps(proof,indent=2)+'\n');print(json.dumps(proof))

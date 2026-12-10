@@ -256,7 +256,9 @@ class Session:
 
 
 class TerminalRuntime:
-    def __init__(self, probe, folder, blocked, publish):
+    def __init__(self, probe, folder, blocked, publish, *, session_type=Session, configure=configuration, namespace="rnsh"):
+        if namespace not in ("rnsh", "rnx"): raise ValueError("Invalid remote service")
+        self.session_type, self.configure, self.namespace = session_type, configure, namespace
         self.probe, self.blocked, self.publish = probe, blocked, publish
         self.folder = Path(folder); self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.state = self.folder / 'sessions.json'
@@ -270,7 +272,7 @@ class TerminalRuntime:
                 for row in rows:
                     identifier = row['id']
                     if not isinstance(identifier, str) or not re.fullmatch('[a-f0-9]{32}', identifier) or identifier in self.sessions: raise ValueError()
-                    session = Session(self, identifier, configuration(row['config']))
+                    session = self.session_type(self, identifier, self.configure(row['config']))
                     session.created_at = float(row['created_at'])
                     session.updated_at = float(row['updated_at'])
                     if not math.isfinite(session.created_at) or not math.isfinite(session.updated_at): raise ValueError()
@@ -282,6 +284,8 @@ class TerminalRuntime:
             self.sessions = {}; self.error = 'Saved terminal sessions could not be opened; restore the session file from your backup'
 
     def emit(self, value):
+        if self.namespace != 'rnsh' and value.get('type', '').startswith('rnsh.'):
+            value = {**value, 'type': self.namespace + value['type'][4:]}
         if self.closed: return
         if len(self.events) >= 64:
             # A slow web view must not retain unbounded copies of remote output.
@@ -300,12 +304,13 @@ class TerminalRuntime:
             self.emit({'type': 'rnsh.session.change', 'session_id': identifier})
 
     def register(self, router):
-        router.add_get('/api/v1/rnsh/sessions', self.api)
-        router.add_post('/api/v1/rnsh/sessions', self.api)
-        router.add_delete('/api/v1/rnsh/sessions/{session_id}', self.api)
-        router.add_get('/api/v1/rnsh/sessions/{session_id}/output', self.api)
+        prefix = '/api/v1/' + self.namespace + '/sessions'
+        router.add_get(prefix, self.api)
+        router.add_post(prefix, self.api)
+        router.add_delete(prefix + '/{session_id}', self.api)
+        router.add_get(prefix + '/{session_id}/output', self.api)
         for action in ('start', 'stop', 'input', 'resize', 'clear'):
-            router.add_post('/api/v1/rnsh/sessions/{session_id}/' + action, self.api)
+            router.add_post(prefix + '/{session_id}/' + action, self.api)
 
     async def body(self, request):
         data = bytearray()
@@ -352,9 +357,9 @@ class TerminalRuntime:
             data = await self.body(request)
             if session is None:
                 if len(self.sessions) >= 16: raise ValueError('Remove an old session before adding another')
-                config = configuration(data)
+                config = self.configure(data)
                 if self.blocked(config['destination']): raise ValueError('This destination is blocked')
-                session = Session(self, uuid.uuid4().hex, config)
+                session = self.session_type(self, uuid.uuid4().hex, config)
                 self.sessions[session.id] = session; self.dirty=True
                 try: self.save()
                 except (OSError, ValueError):

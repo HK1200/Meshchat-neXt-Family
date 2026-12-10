@@ -159,7 +159,7 @@ jobs:
       - name: Verify native remote terminal lifecycle and saved history
         run: |
           NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
-            python -m pytest -q ios/test-next-terminal-runtime.py \
+            python -m pytest -q ios/test-next-terminal-runtime.py ios/test-next-rnx-runtime.py \
             --basetemp=temp-tests/terminal-runtime
       - name: Verify RNSh in the actual protected iOS app server
         run: |
@@ -169,6 +169,10 @@ jobs:
         run: |
           NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
             python ios/test-next-terminal-wire.py --folder temp-tests/terminal-wire
+      - name: Verify standard RNX encrypted requests and saved-session recovery
+        run: |
+          NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
+            python ios/test-next-rnx-wire.py --folder temp-tests/rnx-wire
       - name: Verify standard Reticulum probe receipts over private loopback TCP
         run: |
           NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \

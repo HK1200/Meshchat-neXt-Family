@@ -20,7 +20,8 @@ def ordered_case_names(source):
     names = case_names(source)
     # Exercise the known cancellation and unavailable-service boundaries first,
     # then the complete encrypted Files journey. Every source case still runs once.
-    priority = ['testIdentityBackupUsesTheRunningIdentityWithoutChangingIt',
+    priority = ['testRemoteCommandUsesNativeInterfaceAndKeepsItsResultAfterRestart',
+                'testIdentityBackupUsesTheRunningIdentityWithoutChangingIt',
                 'testConversationDeletionKeepsContactAndAllowsFreshSignedReply',
                 'testPrivateServiceEditorsKeepOptionalAccountsDisabled',
                 'testPersonalMailboxPushStaysOffWithoutAnAccount',

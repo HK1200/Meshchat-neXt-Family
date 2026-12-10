@@ -35,7 +35,7 @@ def archive(tmp_path):
     for name in ('NextRuntimeProbe', 'Assets.car', 'AppIcon60x60@2x.png', 'AppIcon76x76@2x.png', 'Frameworks/Python.framework/Python',
                  'Frameworks/FamilyVoiceCodecs.framework/FamilyVoiceCodecs',
                  'staged/frontend/index.html', 'staged/nomad_crawler.py', 'staged/network_runtime.py', 'staged/remote_diagnostics.py',
-                 'staged/page_host.py', 'staged/voice_runtime.py', 'staged/lxmf_reconnect.py', 'staged/file_runtime.py', 'staged/mobile_rncp_guard.py', 'staged/terminal_runtime.py', 'SIP-NOTICES.txt',
+                 'staged/page_host.py', 'staged/voice_runtime.py', 'staged/lxmf_reconnect.py', 'staged/file_runtime.py', 'staged/mobile_rncp_guard.py', 'staged/terminal_runtime.py', 'staged/rnx_runtime.py', 'SIP-NOTICES.txt',
                  'staged/voice-notices/Opus-COPYING', 'staged/voice-notices/Codec2-COPYING',
                  'staged/voice-notices/audioop-LICENSE'):
         target = app / name
@@ -162,4 +162,10 @@ def test_rejects_missing_required_reason_category(archive, category):
     value['NSPrivacyAccessedAPITypes'] = [row for row in value['NSPrivacyAccessedAPITypes'] if row['NSPrivacyAccessedAPIType'] != 'NSPrivacyAccessedAPICategory' + category]
     target.write_bytes(plistlib.dumps(value))
     with pytest.raises(AssertionError, match='Required-reason'):
+        module.verify(archive[0])
+
+
+def test_rejects_missing_mobile_remote_command_runtime(archive):
+    (archive[1] / 'staged/rnx_runtime.py').unlink()
+    with pytest.raises(AssertionError, match='rnx_runtime'):
         module.verify(archive[0])

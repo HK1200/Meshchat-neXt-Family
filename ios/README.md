@@ -256,6 +256,20 @@ an always-running iOS service.
 
 ### neXt remote terminals under verification
 
+The RNX page now provides the remote Execute and Interactive client using the
+same saved Reticulum identity and enabled connections. The remote host must
+allow that identity. Enter a session name, the host's RNX destination and a
+command, then choose **Create and start**. Return dismisses the keyboard without
+sending. Output, remote exit status and bounded session history remain private
+and survive reopening; saved commands never run again until explicitly started.
+
+Stop disconnects the client and cancels pending pathfinding; a command already
+accepted by the remote host may continue there. iOS does not offer a local RNX
+listener or separate local identity/configuration paths. Standard RNX encrypted
+request and resource-transfer tests pass on private loopback; fresh Xcode,
+simulator UI and actual iPad verification are still required for this addition.
+
+
 The RNSh page connects to standard remote RNSh hosts using this app’s Reticulum
 identity and enabled interfaces. The remote host must authorize that identity.
 The client supports authenticated version exchange, remote commands, ordered

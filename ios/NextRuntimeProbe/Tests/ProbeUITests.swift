@@ -422,6 +422,72 @@ final class ProbeUITests: XCTestCase {
         return text
     }
 
+    func testRemoteCommandUsesNativeInterfaceAndKeepsItsResultAfterRestart() throws {
+        executionTimeAllowance = 600
+        continueAfterFailure = false
+        let file = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "peer", withExtension: "json"))
+        let fixture = try JSONDecoder().decode(EchoFixture.self, from: Data(contentsOf: file))
+        let destination = try XCTUnwrap(fixture.rnxAddress)
+        let command = try XCTUnwrap(fixture.rnxCommand)
+        let reply = try XCTUnwrap(fixture.rnxReply)
+        XCTAssertTrue(command.hasPrefix("echo private-native-rnx-"))
+        let app = XCUIApplication(); app.terminate(); app.launchArguments = []; launchReady(app)
+        XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 120), app.debugDescription)
+        let original = ownLXMFAddress(in: app).label
+        func openRNX() {
+            requireWebInterfaceReady(app)
+            let web = app.webViews.firstMatch
+            let tools = web.links["Tools"].firstMatch
+            if !tools.exists || !tools.isHittable {
+                let menu = web.buttons["menu"].firstMatch
+                if menu.exists && menu.isHittable { menu.tap() }
+                let more = web.buttons["More"].firstMatch
+                XCTAssertTrue(more.waitForExistence(timeout: 15), app.debugDescription)
+                if !tools.exists || !tools.isHittable {
+                    XCTAssertTrue(more.isHittable, app.debugDescription); more.tap()
+                }
+            }
+            XCTAssertTrue(tools.waitForExistence(timeout: 15) && tools.isHittable, app.debugDescription)
+            tools.tap()
+            let card = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "RNX")).firstMatch
+            revealWebButton(card, in: web); card.tap()
+            XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
+                "remote command may continue")).firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+            XCTAssertFalse(web.buttons["Listen"].exists, app.debugDescription)
+        }
+        openRNX()
+        let web = app.webViews.firstMatch
+        let execute = web.buttons["Execute"].firstMatch
+        XCTAssertTrue(execute.waitForExistence(timeout: 15) && execute.isHittable, app.debugDescription)
+        execute.tap()
+        func enter(_ placeholder: String, _ value: String) {
+            let field = web.textFields[placeholder].firstMatch
+            revealWebButton(field, in: web); field.tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+            field.typeText(value + "\n")
+            XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
+            XCTAssertEqual(field.value as? String, value, app.debugDescription)
+        }
+        enter("Remote uptime", "Private native RNX")
+        enter("7a55144adf826958a9529a3bcf08b149", destination)
+        enter("uname -a", command)
+        let create = web.buttons["Create and start"].firstMatch
+        revealWebButton(create, in: web); create.tap()
+        let output = web.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", reply)).firstMatch
+        XCTAssertTrue(output.waitForExistence(timeout: 75), app.debugDescription)
+        XCTAssertTrue(web.staticTexts["Stopped"].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertEqual(ownLXMFAddress(in: app).label, original)
+        app.terminate(); launchReady(app)
+        XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 120), app.debugDescription)
+        openRNX()
+        let saved = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Private native RNX")).firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout: 20), app.debugDescription)
+        revealWebButton(saved, in: web); saved.tap()
+        XCTAssertTrue(output.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(web.staticTexts["Stopped"].firstMatch.exists, app.debugDescription)
+        XCTAssertEqual(ownLXMFAddress(in: app).label, original)
+    }
+
     private struct EchoFixture: Decodable {
         let message: String
         let address: String
@@ -431,6 +497,9 @@ final class ProbeUITests: XCTestCase {
         let locationReceipt: String?
         let nomadAddress: String?
         let nomadPage: String?
+        let rnxAddress: String?
+        let rnxCommand: String?
+        let rnxReply: String?
         let startupReadyPort: Int?
         let startupReadyToken: String?
         let captureDialogue: [CaptureExchange]?
