@@ -1,5 +1,27 @@
 # Family iOS / Android parity audit
 
+## Verified simulator and listing follow-up — December 10, 2026 (UTC)
+
+The normal workflow at `7fb1296` passed all **212 actual records**: 105 live
+checks and one separate preview check on each of iPhone and iPad. Every job and
+the whole [workflow](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48505584265)
+succeeded. The separate preview's actual rendered-interface readiness check
+passed on both devices. This sample-only fix changes no FamilyLive archive
+input.
+
+The Store screenshot suites at `f645c26` passed all **312 actual records**:
+104 on compact iPhone, large iPhone and iPad. All six original, unedited
+screenshots passed visual review without an obscuring keyboard or notification.
+The iPad retry retains its original hosted-runner cancellation separately.
+The live/Store application and test inputs are unchanged between these sources.
+
+The normal and Store **777.1** archives remain bound to application source
+`faa43f0`; their production inputs are unchanged by these test-only follow-ups.
+The preserving upgrade and actual iPad attachment trial below retain their
+original scope. These results do not establish new radio, SIP speech, physical
+iPhone or fully suspended Apple-push delivery. Regular Family **47.6** is intact,
+and Apple enrollment remains on hold.
+
 ## Store test startup and journey boundaries
 
 The fresh Store run at `6a9c49b` passed all 102 actual cases on each iPhone

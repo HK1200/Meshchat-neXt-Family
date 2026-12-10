@@ -1,6 +1,6 @@
 # Public-launch readiness
 
-## Current status — December 8, 2026
+## Current status — December 10, 2026
 
 The public GitHub releases are **neXt 0.1.44** and **Family 0.6.35**.
 Family's regular updater was independently checked using its actual Java URL
@@ -12,13 +12,14 @@ transfer feed remains frozen at its original migration release.
 | neXt Android, Windows, macOS and Linux | 0.1.44; Android code 49 | Published on GitHub; matching desktop versions and updater selections verified; Play internal and closed testing active |
 | Family Android | 0.6.35; code 49 | Published on GitHub and available to Play internal testers; the same bundle is published to closed testers |
 | neXt iPhone/iPad | Separate development install 654.1 / 0.1.44 | Existing personal signing renewed without changing saved data; the replacement's full verification is pending |
-| Family iPhone/iPad | Separate Mailbox Test 777.1 / 0.6.35 | All 208 native/interface records and both archives verified; preserving upgrade and actual iPad photo/file controls and private signed attachment round trip passed |
+| Family iPhone/iPad | Separate Mailbox Test 777.1 / 0.6.35 | All 212 normal and 312 Store records verified; six original listing images visually reviewed; preserving upgrade and actual iPad attachment controls passed |
 
 [neXt downloads](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.44)
 · [Family downloads](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.35)
 
-Neither app has Play production approval. On December 8, Google required
-another fourteen days of closed testing for both applications. Apple enrollment
+Neither app has Play production approval. The December 10 live dashboards still require
+another fourteen days of closed testing from the December 8 review; both show
+twelve testers opted in for one day and a disabled production application. Apple enrollment
 and public Apple distribution remain on hold.
 
 ## Android and desktop qualification
@@ -67,25 +68,30 @@ to obfuscation, which this Family build does not enable.
 
 ## Native control qualification
 
-Family's independent received-attachment controls are qualified in the separate
-**777.1** test app. All **208 actual native/interface records** passed across
-both iPhone/iPad live and preview suites; both normal and Store archives passed
-original-package, runtime, native-seal, privacy and tamper checks. Fresh Store
-screenshot suites are running from source `f645c26`: all **312 compiled cases**
-and all six original captures must pass, followed by visual review. The split
-normal journeys also require 212 actual live/preview records. Every original
-assertion remains; the earlier 208-record qualification and 743.1 captures keep
-their original source and scope.
+Family's separate **777.1** test app has passed its preserving upgrade and
+actual iPad attachment controls. The current normal verification at `7fb1296`
+passed **212 actual records**, including all live and sample-interface checks
+on iPhone and iPad. The Store suites at `f645c26` passed **312 actual records**
+across compact iPhone, large iPhone and iPad. All six original, unedited listing
+screenshots passed visual review. Every whole workflow succeeded; the earlier
+iPad runner-capacity cancellation remains a separate failed attempt. Exact
+comparison binds the unchanged live/Store application and test inputs between
+these sources. Both normal and Store archives retain their passed package,
+runtime, native-seal, privacy and tamper checks.
 
-neXt's normal, inspection and Store **782.1** archives passed all five integrity
-stages from application source `faa43f0`. Its full replacement verification is
-still pending: **445 native + 21 interface cases on each of three displays**,
-with every whole workflow successful. The runner and SIP navigation-tap follow-ups change only test,
-runner and audit files; the application, runtime, dependency and archive inputs
-are verified byte-identical to those archives. The replacement remains
-uninstalled until all **1,398 actual case records** and same-source main checks
-pass. Native-only passes, earlier failed runs and successful archive jobs alone
-do not qualify it. Regular Family and Apple enrollment remain untouched.
+neXt's earlier normal, inspection and Store **782.1** archives passed all five
+integrity stages at application source `faa43f0`. The `584989f` diagnostic passed
+all ten native text-entry cases, but its full iPad run failed the first identity
+settings entry after passing all 445 native cases. The original recording and
+result bundle remain failed evidence, and no replacement was installed.
+
+The native toolbar correction makes each complete 44-point label an explicit
+touch target. It keeps the same single-tap interface tests. This changes the
+application, so new normal, inspection and Store archives, all **445 native +
+21 interface cases on each of three displays** and current main checks are
+required before installation. Earlier archive integrity and partial native
+passes cannot substitute for that qualification. Regular Family remains intact;
+Apple enrollment remains on hold.
 
 ## Current iPhone/iPad qualification
 

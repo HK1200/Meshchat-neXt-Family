@@ -1,5 +1,31 @@
 # neXt iOS completion status
 
+## Current toolbar qualification — December 10, 2026 (UTC)
+
+The `584989f` standalone native text-entry check passed all ten actual cases
+and the whole workflow. Its full iPad run then passed all 445 native cases but
+failed the first identity-backup interface journey. The retained synthesized
+event places its single tap inside the bell's reported 44-point rectangle, but
+neither the settings sheet nor its selected-panel trace appeared. This is a
+failed qualification; no replacement was installed from it. The precise cause
+of that unhandled touch is not yet established.
+
+The native toolbar now explicitly gives its complete 44-point labels rectangular
+touch shapes, matching the existing QR and mailbox controls. A fixed-name,
+simulator-only trace distinguishes the bell action from subsequent sheet
+presentation. The original single-tap helper, all 21 full journeys and every
+behavior assertion are unchanged. This changes the application: fresh normal,
+inspection and Store archives and all **1,398 actual case records** on compact
+iPhone, large iPhone and iPad are required. The older 782.1 archive integrity
+results retain their original application source and cannot qualify this fix.
+
+The installed separate neXt remains **654.1**. Its replacement requires complete
+qualification and a normal preserving upgrade before private device testing.
+Family's 212 normal and 312 Store records and six original listing captures
+passed independently; its application and archive inputs are unchanged by this
+neXt-only toolbar correction. Regular Family **47.6** remains intact and Apple
+enrollment remains on hold. Dated sections below preserve earlier evidence.
+
 ## Keyboard replacement and sample-interface follow-up
 
 The subsequent leading-text diagnostic at `13cd273` also failed to expose

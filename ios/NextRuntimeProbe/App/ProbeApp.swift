@@ -102,11 +102,16 @@ private struct ProbeScreen: View {
                 .accessibilityIdentifier("next-native-brand")
                 .accessibilityValue(theme)
             Spacer()
-            Button { panel = .alerts } label: {
+            Button {
+                traceSyntheticPanel("tap-alerts")
+                panel = .alerts
+            } label: {
                 Label("Message alerts", systemImage: "bell.badge").labelStyle(.iconOnly).frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }.accessibilityIdentifier("next-message-alerts")
             Button { panel = .rnode } label: {
                 Label("RNode", systemImage: "antenna.radiowaves.left.and.right").labelStyle(.iconOnly).frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }.accessibilityIdentifier("next-rnode-settings")
             Button {
                 if let previous = meshcoreReturnURL {
@@ -124,13 +129,16 @@ private struct ProbeScreen: View {
                 Label(meshcoreReturnURL != nil ? "Messages" : "MeshCore",
                       systemImage: meshcoreReturnURL != nil ? "bubble.left.and.bubble.right" : "dot.radiowaves.left.and.right")
                     .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }.accessibilityIdentifier("next-meshcore-settings")
             Button { panel = .calling } label: {
                 Label("Calling", systemImage: "phone").labelStyle(.iconOnly).frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }.accessibilityIdentifier("next-calling-menu")
             Button { panel = .connections } label: {
                 Label("TCP connections", systemImage: "network")
                     .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }.accessibilityIdentifier("tcp-connections")
         }.padding(.horizontal)
     }
@@ -181,6 +189,7 @@ private struct ProbeScreen: View {
                             Button { panel = .location } label: {
                                 Label("Location sharing", systemImage: "location")
                                     .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
                             }.accessibilityIdentifier("next-location-settings")
                             Text("My LXMF address")
                                 .font(.caption).lineLimit(1)
@@ -198,6 +207,7 @@ private struct ProbeScreen: View {
                             ShareLink(item: address) {
                                 Label("Share my LXMF address", systemImage: "square.and.arrow.up")
                                     .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
                             }.accessibilityIdentifier("share-my-lxmf-address")
                         }
                         .padding(.horizontal)
