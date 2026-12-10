@@ -111,11 +111,11 @@ final class FamilyLiveUITests: XCTestCase {
         // Independent profiles keep QR/discovery editing separate from signed
         // delivery/reconnect checks. Every journey retains its ten-minute bound
         // and does not rely on XCTest method order or a previous profile.
-        // The retained Intel result finished saving/removing the route at 600s
-        // and hit the whole-journey cap during its final identity checks. Keep
-        // every operation deadline and assertion; use XCTest's existing 900s
-        // maximum only for that longer end-to-end journey.
-        executionTimeAllowance = journey == .callRoute ? 900 : 600
+        // Retained Intel runs hit the whole-journey cap during messaging
+        // setup and the route's final identity checks. Keep every operation
+        // deadline and assertion; use XCTest's existing 900s maximum only for
+        // those two longer end-to-end journeys.
+        executionTimeAllowance = (journey == .callRoute || journey == .messages) ? 900 : 600
         continueAfterFailure = false
         let file = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "test-peer", withExtension: "json"))
         let peer = try JSONDecoder().decode(Peer.self, from: Data(contentsOf: file))
@@ -497,11 +497,14 @@ final class FamilyLiveUITests: XCTestCase {
                 verifyRecipientCallRoute(app, contactName: contactName, address: peer.address)
             } else {
                 let voice = app.buttons["Enable Reticulum calling"]
-                for _ in 0..<4 where !voice.isHittable { app.swipeUp() }
-                XCTAssertTrue(voice.waitForExistence(timeout: 10), app.debugDescription)
-                voice.tap()
-                let ready = app.staticTexts["reticulum-voice-ready"]
                 let callingForm = app.collectionViews["guardian-settings-form"]
+                // The iPad recording shows four full-app swipes overshooting
+                // calling and reaching the mailbox footer. Search inside this
+                // form, starting back toward its top, as the contact tests do.
+                reveal(voice, in: callingForm, up: false, app: app)
+                XCTAssertTrue(voice.waitForExistence(timeout: 10), app.debugDescription)
+                tapSettledNativeButton(voice, in: callingForm, app: app)
+                let ready = app.staticTexts["reticulum-voice-ready"]
                 // SwiftUI virtualizes off-screen rows. Search in both directions using
                 // short drags; two full drags can scroll past the ready row on iPhone.
                 for delta in Array(repeating: -0.12, count: 4) + Array(repeating: 0.12, count: 8) {
