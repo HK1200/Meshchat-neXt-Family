@@ -449,6 +449,9 @@ final class ProbeUITests: XCTestCase {
                 XCTAssertTrue(more.waitForExistence(timeout: 15) && more.isHittable, app.debugDescription)
                 if !tools.exists || !tools.isHittable { more.tap() }
             }
+            // Expanding More can place its children below the fixed identity
+            // footer. Reveal Tools inside the same navigation scroll area.
+            revealSidebarItem(tools, in: web)
             XCTAssertTrue(tools.waitForExistence(timeout: 15) && tools.isHittable, app.debugDescription); tools.tap()
             let card = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "folder-sync File Sync ")).firstMatch
             reveal(card, web: web); card.tap()
@@ -505,6 +508,7 @@ final class ProbeUITests: XCTestCase {
                     XCTAssertTrue(more.isHittable, app.debugDescription); more.tap()
                 }
             }
+            revealSidebarItem(tools, in: web)
             XCTAssertTrue(tools.waitForExistence(timeout: 15) && tools.isHittable, app.debugDescription)
             tools.tap()
             let card = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "console RNX ")).firstMatch
@@ -522,7 +526,14 @@ final class ProbeUITests: XCTestCase {
             let field = web.textFields[placeholder].firstMatch
             revealWebButton(field, in: web); field.tap()
             XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), app.debugDescription)
-            field.typeText(value + "\n")
+            field.typeText(value)
+            // Return does not consistently dismiss an iPad floating keyboard.
+            // Use the real visible system control before checking the value.
+            let done = app.toolbars.buttons["Done"].firstMatch
+            let hide = app.keyboards.buttons["Hide keyboard"].firstMatch
+            if done.exists && done.isHittable { done.tap() }
+            else if hide.exists && hide.isHittable { hide.tap() }
+            else { field.typeText("\n") }
             XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
             XCTAssertEqual(field.value as? String, value, app.debugDescription)
         }
