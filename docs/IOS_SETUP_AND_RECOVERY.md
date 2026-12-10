@@ -666,7 +666,9 @@ not part of an App Store release.
 ## neXt repository sharing (development candidate)
 
 Open **More → Tools → Repository server** and choose files for its repository.
-Imports are streamed with a 256 MiB limit. Starting the server exposes only
+The shipped Reticulum, LXMF, RNSh and Nomad Network packages also appear as
+read-only bundled files. Imports are streamed with a 256 MiB limit. Starting the
+server exposes only
 these chosen repository files over plain HTTP; it does not expose messages,
 identities or the app's other files.
 

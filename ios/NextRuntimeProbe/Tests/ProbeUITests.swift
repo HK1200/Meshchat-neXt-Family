@@ -443,6 +443,7 @@ final class ProbeUITests: XCTestCase {
             let card = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "package-variant Repository server ")).firstMatch
             revealWebButton(card, in: web); card.tap()
             XCTAssertTrue(web.staticTexts["Share files you choose over HTTP while neXt is running. Other devices can download them after you start the server."].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+            XCTAssertTrue(web.staticTexts["rns-1.6.2-py3-none-any.whl"].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
         }
         openRepository()
         let web = app.webViews.firstMatch

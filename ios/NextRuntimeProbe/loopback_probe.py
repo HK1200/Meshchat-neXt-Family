@@ -1373,7 +1373,8 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
         filesync = filesync_factory(probe, ready_file.parent / 'filesync' / own, blocks.denies, filesync_event)
         filesync.register(app.router)
     if repository_factory:
-        repository = repository_factory(ready_file.parent / 'repository' / own)
+        repository = repository_factory(ready_file.parent / 'repository' / own,
+            bundled_source=Path(frontend) / 'repository-server-bundled' / 'bundled')
         repository.register(app.router)
     if nomad_factory:
         nomad = nomad_factory(ready_file.parent, probe, blocks.denies,

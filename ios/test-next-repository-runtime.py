@@ -318,3 +318,90 @@ def test_repeated_range_failures_and_head_reads_do_not_leak_descriptors(tmp_path
         assert len(list(fd_dir.iterdir())) <= before + 1
 
     asyncio.run(run())
+
+
+def test_bundled_files_are_hash_verified_read_only_and_unknown_files_are_not_shared(
+    tmp_path,
+):
+    async def run():
+        import hashlib
+
+        source = tmp_path / "packaged"
+        source.mkdir()
+        data = b"an already bundled package fixture"
+        name = "fixture-1.0-py3-none-any.whl"
+        (source / name).write_bytes(data)
+        (source / "not-for-sharing.txt").write_bytes(b"private fixture sentinel")
+        with patch.object(
+            module, "BUNDLED_PACKAGES", {name: hashlib.sha256(data).hexdigest()}
+        ):
+            value = module.RepositoryRuntime(
+                tmp_path / "repository", bundled_source=source
+            )
+
+            async def check(api):
+                assert value.entries() == [
+                    dict(name=name, bytes=len(data), source="bundled")
+                ]
+                assert (
+                    await api.delete(module.PREFIX + "/upload/" + name)
+                ).status == 404
+                await value.start("127.0.0.1", 0)
+                async with ClientSession() as public:
+                    url = value.status()["http"]["url"]
+                    response = await public.get(url + "bundled/" + name)
+                    assert response.status == 200 and await response.read() == data
+                    assert (
+                        await public.get(url + "bundled/not-for-sharing.txt")
+                    ).status == 404
+                    (source / name).write_bytes(b"changed after verification")
+                    assert (await public.get(url + "bundled/" + name)).status == 404
+                assert (
+                    source / "not-for-sharing.txt"
+                ).read_bytes() == b"private fixture sentinel"
+
+            await client(value, check)
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("kind", ["missing", "changed", "symlink"])
+def test_unavailable_bundled_catalog_cannot_break_uploads_or_expose_an_unverified_file(
+    tmp_path, kind
+):
+    async def run():
+        import hashlib
+
+        source = tmp_path / "packaged"
+        source.mkdir()
+        name = "fixture-1.0-py3-none-any.whl"
+        if kind == "changed":
+            (source / name).write_bytes(b"wrong")
+        elif kind == "symlink":
+            outside = tmp_path / "private"
+            outside.write_bytes(b"expected")
+            (source / name).symlink_to(outside)
+        with patch.object(
+            module, "BUNDLED_PACKAGES", {name: hashlib.sha256(b"expected").hexdigest()}
+        ):
+            value = module.RepositoryRuntime(
+                tmp_path / "repository", bundled_source=source
+            )
+
+            async def check(api):
+                assert value.bundled_error and value.entries() == []
+                assert (
+                    await api.post(module.PREFIX + "/upload", data=form(b"chosen"))
+                ).status == 200
+                await value.start("127.0.0.1", 0)
+                async with ClientSession() as public:
+                    url = value.status()["http"]["url"]
+                    assert (await public.get(url + "bundled/" + name)).status == 404
+                    assert (
+                        await (await public.get(url + "uploads/chosen.bin")).read()
+                        == b"chosen"
+                    )
+
+            await client(value, check)
+
+    asyncio.run(run())

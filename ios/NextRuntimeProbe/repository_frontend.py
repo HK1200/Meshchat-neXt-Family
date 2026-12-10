@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: 0BSD
 """Describe the actual iOS repository scope in the checksum-pinned page."""
 
+import ast
 import hashlib
 from pathlib import Path
 
@@ -20,11 +21,30 @@ def stage(folder):
         raise ValueError("The pinned repository description changed")
     import json
 
+    tree = ast.parse(Path(__file__).with_name("repository_runtime.py").read_text())
+    catalog = next(
+        ast.literal_eval(node.value)
+        for node in tree.body
+        if isinstance(node, ast.Assign)
+        and any(
+            isinstance(name, ast.Name) and name.id == "BUNDLED_PACKAGES"
+            for name in node.targets
+        )
+    )
+    assert len(catalog) == 5
+    for name, digest in catalog.items():
+        package = Path(folder) / "repository-server-bundled" / "bundled" / name
+        if package.is_symlink() or not package.is_file():
+            raise ValueError("The shipped repository package changed: " + name)
+        with package.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
+                raise ValueError("The shipped repository package changed: " + name)
     source = source.replace(before, "description:" + json.dumps(DESCRIPTION))
     path.write_text(source)
     return dict(
         source_sha256=SHA256,
         staged_sha256=hashlib.sha256(source.encode()).hexdigest(),
+        shipped_packages_verified=5,
         explicit_http_start=True,
         chosen_files_only=True,
     )

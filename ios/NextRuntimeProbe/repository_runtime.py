@@ -8,6 +8,7 @@ listener exposes only uploads/bundled basenames, never the application tree.
 import asyncio
 import contextlib
 import html
+import hashlib
 import ipaddress
 import json
 import os
@@ -27,6 +28,14 @@ from meshchatnext.src.backend.http.uploads import (
 MAX_UPLOAD = 256 * 1024**2
 RESERVE = 128 * 1024**2
 PREFIX = "/api/v1/repository-server"
+# Already shipped in the checksum-pinned frontend; never downloaded or executed.
+BUNDLED_PACKAGES = {
+    "lxmf-1.3.2-py3-none-any.whl": "4246d790d9c06ef695e0d3d2d13238f0f2b8b5cec9b80f5e10db88047569e8f9",
+    "nomadnet-1.5.2-py3-none-any.whl": "ea7dc115420d92743481c3da284bb338190f4056c31364f347e4bce1b2541315",
+    "rns-1.6.2-py3-none-any.whl": "37257114f991c6d7717c94a4969dc549e46d1d1635f1c83e9d03065ddb200e16",
+    "rnsh-0.1.8-py3-none-any.whl": "40a7d1719db6db0739d0fb1251b583d8d866b8bd84147938a71a2e3b8168436e",
+    "rnspure-1.6.2-py3-none-any.whl": "a36c7db889ac1bf6e6597d649255a7eebcceaff40c77af8a032eacb31f2691fb",
+}
 
 
 def filename(value):
@@ -43,7 +52,7 @@ def filename(value):
 
 
 class RepositoryRuntime:
-    def __init__(self, folder):
+    def __init__(self, folder, *, bundled_source=None):
         self.folder = Path(folder)
         if self.folder.is_symlink():
             raise ValueError("Repository storage cannot be a symbolic link")
@@ -55,6 +64,29 @@ class RepositoryRuntime:
             if path.is_symlink():
                 raise ValueError("Repository storage cannot be a symbolic link")
             path.mkdir(mode=0o700, exist_ok=True)
+        self.packaged = bundled_source is not None
+        self.bundled_error = False
+        if bundled_source is not None:
+            source = Path(bundled_source)
+            try:
+                if source.is_symlink() or not source.is_dir():
+                    raise ValueError("Bundled packages are unavailable")
+                for name, digest in BUNDLED_PACKAGES.items():
+                    path = source / name
+                    if (
+                        path.is_symlink()
+                        or not path.is_file()
+                        or path.stat().st_size > MAX_UPLOAD
+                    ):
+                        raise ValueError("Bundled package is unavailable")
+                    with path.open("rb") as stream:
+                        if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
+                            raise ValueError("Bundled package changed")
+                self.bundled = source
+            except (OSError, ValueError):
+                # An optional package catalog must not stop messaging or make
+                # an unverified file downloadable. Uploads remain available.
+                self.bundled_error = True
         self.closed = False
         self.runner = None
         self.host = self.port = None
@@ -76,7 +108,15 @@ class RepositoryRuntime:
         self.check()
         rows = []
         for directory, source in ((self.bundled, "bundled"), (self.uploads, "upload")):
+            if source == "bundled" and self.bundled_error:
+                continue
             for path in sorted(directory.iterdir(), key=lambda item: item.name.lower()):
+                if (
+                    source == "bundled"
+                    and self.packaged
+                    and path.name not in BUNDLED_PACKAGES
+                ):
+                    continue
                 try:
                     filename(path.name)
                     info = path.lstat()
@@ -95,8 +135,15 @@ class RepositoryRuntime:
             root=str(self.folder),
             uploads_dir=str(self.uploads),
             bundled_dir=str(self.bundled),
-            bundled_targets=[],
-            buildtime_bundled_wheels_dir=None,
+            bundled_targets=[name.split("-", 1)[0] for name in BUNDLED_PACKAGES]
+            if self.packaged and not self.bundled_error
+            else [],
+            buildtime_bundled_wheels_dir=str(self.bundled)
+            if self.packaged and not self.bundled_error
+            else None,
+            last_refresh_failed={"bundled": "Bundled files could not be verified"}
+            if self.bundled_error
+            else {},
             http=dict(
                 running=self.runner is not None,
                 host=host,
@@ -227,6 +274,12 @@ class RepositoryRuntime:
                 if request.match_info["category"] == "uploads"
                 else self.bundled
             )
+            if (
+                request.match_info["category"] == "bundled"
+                and self.packaged
+                and (self.bundled_error or name not in BUNDLED_PACKAGES)
+            ):
+                raise web.HTTPNotFound()
             try:
                 fd = os.open(root / name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
             except OSError:
@@ -235,6 +288,20 @@ class RepositoryRuntime:
                 info = os.fstat(fd)
                 if not stat.S_ISREG(info.st_mode):
                     raise web.HTTPNotFound()
+                if request.match_info["category"] == "bundled" and self.packaged:
+                    if info.st_size > MAX_UPLOAD:
+                        raise web.HTTPNotFound()
+
+                    def verified():
+                        with os.fdopen(os.dup(fd), "rb") as stream:
+                            return (
+                                hashlib.file_digest(stream, "sha256").hexdigest()
+                                == BUNDLED_PACKAGES[name]
+                            )
+
+                    if not await asyncio.to_thread(verified):
+                        raise web.HTTPNotFound()
+                    os.lseek(fd, 0, os.SEEK_SET)
                 size, start, end = info.st_size, 0, info.st_size
                 partial = False
                 try:
