@@ -440,7 +440,7 @@ final class ProbeUITests: XCTestCase {
                 if !tools.exists || !tools.isHittable { more.tap() }
             }
             revealSidebarItem(tools, in: web); tools.tap()
-            let card = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "package-variant Repository server ")).firstMatch
+            let card = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "package-variant Repository server")).firstMatch
             revealWebButton(card, in: web); card.tap()
             XCTAssertTrue(web.staticTexts["Share files you choose over HTTP while neXt is running. Other devices can download them after you start the server."].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
             XCTAssertTrue(web.staticTexts["rns-1.6.2-py3-none-any.whl"].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
@@ -511,7 +511,7 @@ final class ProbeUITests: XCTestCase {
             // footer. Reveal Tools inside the same navigation scroll area.
             revealSidebarItem(tools, in: web)
             XCTAssertTrue(tools.waitForExistence(timeout: 15) && tools.isHittable, app.debugDescription); tools.tap()
-            let card = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "folder-sync File Sync ")).firstMatch
+            let card = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "folder-sync File Sync")).firstMatch
             reveal(card, web: web); card.tap()
             XCTAssertTrue(web.staticTexts["Sync this app’s chosen folder over Reticulum while neXt is running."].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
         }
@@ -569,7 +569,7 @@ final class ProbeUITests: XCTestCase {
             revealSidebarItem(tools, in: web)
             XCTAssertTrue(tools.waitForExistence(timeout: 15) && tools.isHittable, app.debugDescription)
             tools.tap()
-            let card = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "console RNX ")).firstMatch
+            let card = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "console RNX")).firstMatch
             revealWebButton(card, in: web); card.tap()
             XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
                 "remote command may continue")).firstMatch.waitForExistence(timeout: 15), app.debugDescription)
