@@ -175,6 +175,10 @@ jobs:
         run: |
           NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
             python ios/test-next-filesync-wire.py --folder temp-tests/filesync-wire
+      - name: Verify real FileSync streaming limits and safe failed replacement
+        run: |
+          NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
+            python ios/test-next-filesync-boundaries.py temp-tests/filesync-boundaries
       - name: Verify standard RNSh encrypted command flow over loopback
         run: |
           NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
