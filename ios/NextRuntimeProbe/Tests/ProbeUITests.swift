@@ -445,7 +445,7 @@ final class ProbeUITests: XCTestCase {
                 let more = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "dots-horizontal More ")).firstMatch
                 // The compact phone's native toolbar leaves More below the
                 // identity footer. Scroll the open sidebar before tapping it.
-                reveal(more, web: web)
+                revealSidebarItem(more, in: web)
                 XCTAssertTrue(more.waitForExistence(timeout: 15) && more.isHittable, app.debugDescription)
                 if !tools.exists || !tools.isHittable { more.tap() }
             }
@@ -501,7 +501,7 @@ final class ProbeUITests: XCTestCase {
                 if !tools.exists || !tools.isHittable {
                     // Require an actual visible target inside the scrollable
                     // sidebar, as the existing Tools journeys do.
-                    revealWebButton(more, in: web)
+                    revealSidebarItem(more, in: web)
                     XCTAssertTrue(more.isHittable, app.debugDescription); more.tap()
                 }
             }
@@ -1584,6 +1584,22 @@ final class ProbeUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
             dx: frame.midX - origin.x, dy: frame.midY - origin.y
         )).tap()
+    }
+
+    private func revealSidebarItem(_ item: XCUIElement, in web: XCUIElement) {
+        // The retained compact-phone hierarchy exposes the actual scroll area
+        // as Primary, navigation. A whole-WebView swipe can start on its fixed
+        // identity footer; keep the gesture within the navigation landmark.
+        let navigation = web.otherElements.matching(NSPredicate(
+            format: "label == %@ OR label == %@", "Primary, navigation", "Primary"
+        )).firstMatch
+        XCTAssertTrue(navigation.waitForExistence(timeout: 10), XCUIApplication().debugDescription)
+        for _ in 0..<8 {
+            if item.exists && item.isHittable && navigation.frame.contains(item.frame) { return }
+            navigation.swipeUp()
+        }
+        XCTAssertTrue(item.waitForExistence(timeout: 10) && item.isHittable && navigation.frame.contains(item.frame),
+                      "The sidebar item must be inside its own visible scroll area: \(XCUIApplication().debugDescription)")
     }
 
     private func revealWebButton(_ button: XCUIElement, in web: XCUIElement) {
