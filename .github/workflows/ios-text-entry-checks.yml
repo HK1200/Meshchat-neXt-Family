@@ -1,13 +1,19 @@
 name: Native text-entry checks
 on:
   workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: Hosted macOS pool for the native text-entry checks
+        type: choice
+        options: [macos-26, macos-26-intel]
+        default: macos-26
 permissions:
   contents: read
 jobs:
   native-text-entry:
     name: ${{ matrix.device }} native text entry
-    runs-on: macos-26-intel
-    timeout-minutes: 25
+    runs-on: ${{ inputs.macos_runner || 'macos-26' }}
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
