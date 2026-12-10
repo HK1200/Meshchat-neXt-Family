@@ -441,7 +441,7 @@ final class ProbeUITests: XCTestCase {
             if !tools.exists || !tools.isHittable {
                 let menu = web.buttons["menu"].firstMatch
                 if menu.exists && menu.isHittable { menu.tap() }
-                let more = web.buttons["More"].firstMatch
+                let more = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "dots-horizontal More ")).firstMatch
                 XCTAssertTrue(more.waitForExistence(timeout: 15), app.debugDescription)
                 if !tools.exists || !tools.isHittable {
                     XCTAssertTrue(more.isHittable, app.debugDescription); more.tap()
