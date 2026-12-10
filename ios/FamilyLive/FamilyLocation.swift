@@ -6,6 +6,13 @@ import UIKit
 @MainActor
 final class FamilyLocationSampler: NSObject, @preconcurrency CLLocationManagerDelegate {
     private let manager = CLLocationManager()
+    private(set) var captureStatus = FamilyLocationCaptureStatus(phase: .inactive)
+    var statusChanged: ((FamilyLocationCaptureStatus) -> Void)?
+
+    private func setStatus(_ status: FamilyLocationCaptureStatus) {
+        guard captureStatus != status else { return }
+        captureStatus = status; statusChanged?(status)
+    }
     private var nextSample = ContinuousClock.now
     private var pending: (([String: Double]) async -> Void)?
     private var submit: (([String: Double]) async -> Void)?
@@ -54,6 +61,15 @@ final class FamilyLocationSampler: NSObject, @preconcurrency CLLocationManagerDe
         session.update(active: policy?.active == true, authorized: allowed, foreground: foreground,
                        background: backgroundEnabled, supported: backgroundSupported, until: policy?.until)
         if session.mode != previous { pending = nil; nextSample = .now }
+        if policy?.active != true {
+            setStatus(.init(phase: .inactive))
+        } else if !allowed {
+            setStatus(.init(phase: manager.authorizationStatus == .notDetermined ? .permissionRequired : .permissionDenied))
+        } else if session.mode == .off {
+            setStatus(.init(phase: .paused))
+        } else if session.mode != previous || [.inactive, .paused, .permissionRequired, .permissionDenied].contains(captureStatus.phase) {
+            setStatus(.init(phase: .waiting))
+        }
         let until = isContinuous ? policy?.until : nil
         if until != scheduledUntil {
             expiryTask?.cancel(); expiryTask = nil; scheduledUntil = until
@@ -63,7 +79,10 @@ final class FamilyLocationSampler: NSObject, @preconcurrency CLLocationManagerDe
                     catch { return }
                     guard let self, self.scheduledUntil == until else { return }
                     self.session.expireIfNeeded()
-                    if !self.session.canSubmit { self.pending = nil }
+                    if !self.session.canSubmit {
+                        self.pending = nil
+                        self.setStatus(.init(phase: .inactive))
+                    }
                 }
             }
         }
@@ -81,6 +100,9 @@ final class FamilyLocationSampler: NSObject, @preconcurrency CLLocationManagerDe
         expiryTask?.cancel(); expiryTask = nil; scheduledUntil = nil
         session.stop()
         manager.stopUpdatingLocation()
+        let current = policy?.active == true && (policy?.until == -1
+            || (policy?.until ?? 0) > Date().timeIntervalSince1970)
+        setStatus(.init(phase: current ? .paused : .inactive))
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
@@ -91,7 +113,12 @@ final class FamilyLocationSampler: NSObject, @preconcurrency CLLocationManagerDe
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         session.expireIfNeeded()
         guard session.canSubmit, UIApplication.shared.applicationState == .active || isContinuous,
-              let fix = locations.last, (0...655.35).contains(fix.horizontalAccuracy) else { pending = nil; return }
+              let fix = locations.last else { pending = nil; return }
+        let capture = FamilyLocationCaptureStatus.sample(
+            at: fix.timestamp.timeIntervalSince1970, accuracy: fix.horizontalAccuracy,
+            now: Date().timeIntervalSince1970
+        )
+        guard capture.phase == .captured else { setStatus(capture); pending = nil; return }
         let callback: (([String: Double]) async -> Void)?
         if isContinuous {
             guard nextSample <= .now else { return }
@@ -99,6 +126,7 @@ final class FamilyLocationSampler: NSObject, @preconcurrency CLLocationManagerDe
             callback = submit
         } else { callback = pending; pending = nil }
         guard let callback else { return }
+        setStatus(capture)
         let fields = [
             "latitude": fix.coordinate.latitude, "longitude": fix.coordinate.longitude,
             "altitude": fix.verticalAccuracy < 0 ? 0 : fix.altitude,
@@ -112,7 +140,15 @@ final class FamilyLocationSampler: NSObject, @preconcurrency CLLocationManagerDe
         }
     }
 
-    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) { pending = nil }
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        pending = nil
+        guard session.canSubmit else { return }
+        let value = error as NSError
+        let code = value.domain == kCLErrorDomain ? value.code : nil
+        let phase: FamilyLocationCaptureStatus.Phase = code == CLError.Code.denied.rawValue ? .permissionDenied
+            : code == CLError.Code.network.rawValue ? .network : .unavailable
+        setStatus(.init(phase: phase, errorCode: code))
+    }
 }
 
 struct FamilyLocationMap: View {
@@ -273,6 +309,14 @@ struct FamilyLocationControls: View {
             Text(family.state?.locationBackgroundEnabled == true
                  ? "An active sharing session can continue with the screen locked. iOS shows a location indicator."
                  : "Location updates are sent while Family is open.").font(.caption)
+            if let message = family.locationCaptureStatus.message(
+                active: location.active, hasFreshFix: location.hasFreshFix == true,
+                connectionAvailable: family.state?.tcpOnline == true || family.state?.rnodeRuntime?.online == true
+                    || family.state?.meshcore?.connected == true
+            ) {
+                Text(message).font(.caption).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("location-capture-status")
+            }
             if !family.error.isEmpty { Text(family.error).foregroundStyle(.red) }
         }
     }

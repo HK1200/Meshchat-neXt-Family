@@ -190,7 +190,12 @@ final class FamilyModel: ObservableObject, FamilyCallWakeRuntime {
     func restoredRadioLaunch() { radioInbox?.restored() }
     func stopRadioWake() { radioWake.stop() }
 
+    @Published private(set) var locationCaptureStatus = FamilyLocationCaptureStatus(phase: .inactive)
     private let locationSampler = FamilyLocationSampler()
+    private let runtimeDiagnostics: FamilyRuntimeDiagnostics? = {
+        guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
+        return FamilyRuntimeDiagnostics(file: support.appendingPathComponent("FamilyTCP/native-runtime-diagnostics.json"))
+    }()
     private let networkMonitor = NWPathMonitor()
     private var lastNetworkPath: NWPath?
     private var networkGeneration = 0
@@ -215,6 +220,11 @@ final class FamilyModel: ObservableObject, FamilyCallWakeRuntime {
     private var token = ""
 
     init(monitorNetwork: Bool = true) {
+        locationSampler.statusChanged = { [weak self] status in
+            guard let self else { return }
+            self.locationCaptureStatus = status
+            self.recordRuntimeDiagnostics()
+        }
         guard monitorNetwork else { return }
         networkMonitor.pathUpdateHandler = { [weak self] path in
             Task { @MainActor in await self?.networkPathChanged(path) }
@@ -237,6 +247,27 @@ final class FamilyModel: ObservableObject, FamilyCallWakeRuntime {
     /// the guardian types. Synthesized equality covers every decoded field.
     func publishSnapshot(_ updated: FamilyReply) {
         if state != updated { state = updated }
+        recordRuntimeDiagnostics()
+    }
+
+    private func recordRuntimeDiagnostics(foreground: Bool? = nil) {
+        guard let state, state.setupComplete == true else { return }
+        _ = runtimeDiagnostics?.record(.init(
+            foreground: foreground ?? (UIApplication.shared.applicationState == .active),
+            tcpOnline: state.tcpOnline == true,
+            rnodeEnabled: state.rnode?.enabled == true,
+            rnodeOnline: state.rnodeRuntime?.online == true,
+            rnodeConnecting: state.rnodeRuntime?.connecting == true,
+            rnodeError: .classify(state.rnodeRuntime?.error),
+            meshcoreEnabled: state.meshcore?.enabled == true,
+            meshcoreOnline: state.meshcore?.connected == true,
+            meshcoreError: .classify(state.meshcore?.error),
+            sharingActive: state.location?.active == true && (state.location?.until == -1
+                || (state.location?.until ?? 0) > Date().timeIntervalSince1970),
+            backgroundSharing: state.locationBackgroundEnabled == true,
+            hasFreshFix: state.location?.hasFreshFix == true,
+            capture: locationCaptureStatus
+        ))
     }
 
     func refresh() async {
@@ -280,6 +311,7 @@ final class FamilyModel: ObservableObject, FamilyCallWakeRuntime {
     }
 
     func setVoicePresence(_ active: Bool) async {
+        recordRuntimeDiagnostics(foreground: active)
         presenceGeneration += 1
         var payload: [String: Any] = ["foreground": active, "generation": presenceGeneration]
         if !active, let voice = state?.voice, let key = voiceKey(voice),

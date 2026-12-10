@@ -102,6 +102,8 @@ struct FamilyLocationState: Decodable, Equatable, Sendable {
     let until: Double?
     let contactIds: [Int]
     let locations: [String: FamilyLocationFix]
+    var hasFreshFix: Bool? = nil
+    var error: String? = nil
 }
 
 struct FamilyRoomCard: Decodable, Equatable, Sendable {
