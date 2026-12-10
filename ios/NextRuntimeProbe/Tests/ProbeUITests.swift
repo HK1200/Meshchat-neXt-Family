@@ -443,6 +443,9 @@ final class ProbeUITests: XCTestCase {
                 let menu = web.buttons["menu"].firstMatch
                 if menu.exists && menu.isHittable { menu.tap() }
                 let more = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "dots-horizontal More ")).firstMatch
+                // The compact phone's native toolbar leaves More below the
+                // identity footer. Scroll the open sidebar before tapping it.
+                reveal(more, web: web)
                 XCTAssertTrue(more.waitForExistence(timeout: 15) && more.isHittable, app.debugDescription)
                 if !tools.exists || !tools.isHittable { more.tap() }
             }
@@ -496,6 +499,9 @@ final class ProbeUITests: XCTestCase {
                 let more = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "dots-horizontal More ")).firstMatch
                 XCTAssertTrue(more.waitForExistence(timeout: 15), app.debugDescription)
                 if !tools.exists || !tools.isHittable {
+                    // Require an actual visible target inside the scrollable
+                    // sidebar, as the existing Tools journeys do.
+                    revealWebButton(more, in: web)
                     XCTAssertTrue(more.isHittable, app.debugDescription); more.tap()
                 }
             }
