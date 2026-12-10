@@ -67,6 +67,30 @@ class InputServicesTests(unittest.TestCase):
         self.assertEqual([a[2] for a,_ in self.events],['pbcopy','pbcopy','location'])
         self.assertTrue(self.report['commands'][0]['transient_timeout'])
 
+    def test_more_than_three_fast_POSIX60_errors_can_recover_inside_the_original_budget(self):
+        def command(args,**kwargs):
+            if len(self.events)<4:
+                self.events.append((args,kwargs))
+                return subprocess.CompletedProcess(args,60,'','domain=NSPOSIXErrorDomain, code=60: Operation timed out')
+            return self.run_command(args,**kwargs)
+        self.assertTrue(self.configure(command)['ok'])
+        self.assertEqual([a[2] for a,_ in self.events],['pbcopy']*5+['location'])
+        self.assertLess(self.now,m.MAX_SECONDS)
+        self.assertEqual(self.report['maximum_seconds'],60)
+        self.assertFalse(self.report['exact_public_contact_read_back'])
+        self.assertEqual(self.report['contact_verification'],'required_native_Paste_button_UI_case')
+        self.assertTrue(all(a[3]==DEVICE for a,_ in self.events))
+
+    def test_persistent_fast_timeouts_stop_at_the_original_deadline_without_setting_location(self):
+        def command(args,**kwargs):
+            self.events.append((args,kwargs))
+            return subprocess.CompletedProcess(args,60,'','domain=NSPOSIXErrorDomain, code=60: Operation timed out')
+        with self.assertRaises((TimeoutError,RuntimeError)): self.configure(command)
+        self.assertEqual(self.now,m.MAX_SECONDS)
+        self.assertTrue(all(a[2]=='pbcopy' for a,_ in self.events))
+        self.assertFalse(self.report['ok'])
+        self.assertNotIn('contact_verification',self.report)
+
     def test_failed_clipboard_write_stops_without_location_or_claiming_an_import(self):
         def command(args,**kwargs):
             self.events.append((args,kwargs))
@@ -85,12 +109,11 @@ class InputServicesTests(unittest.TestCase):
         self.assertEqual(self.report['phase'],'write_owned_simulator_clipboard')
         self.assertFalse(self.report['commands'][0]['transient_timeout'])
 
-    def test_command_timeouts_have_three_attempts_and_one_total_deadline(self):
+    def test_command_timeouts_preserve_the_one_total_deadline(self):
         def command(args,**kwargs):
             self.events.append((args,kwargs));self.advance(kwargs['timeout'])
             raise subprocess.TimeoutExpired(args,kwargs['timeout'])
-        with self.assertRaises(RuntimeError):self.configure(command)
-        self.assertEqual(len(self.events),3)
+        with self.assertRaises((TimeoutError,RuntimeError)):self.configure(command)
         self.assertLessEqual(self.now,m.MAX_SECONDS)
         self.assertTrue(all(x['command_deadline_expired'] for x in self.report['commands']))
 

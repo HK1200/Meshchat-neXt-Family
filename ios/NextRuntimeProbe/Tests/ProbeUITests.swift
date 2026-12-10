@@ -449,7 +449,7 @@ final class ProbeUITests: XCTestCase {
             }
             XCTAssertTrue(tools.waitForExistence(timeout: 15) && tools.isHittable, app.debugDescription)
             tools.tap()
-            let card = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "RNX")).firstMatch
+            let card = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "console RNX ")).firstMatch
             revealWebButton(card, in: web); card.tap()
             XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
                 "remote command may continue")).firstMatch.waitForExistence(timeout: 15), app.debugDescription)

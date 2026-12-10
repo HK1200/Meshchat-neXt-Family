@@ -36,7 +36,7 @@ def configure(binding, peer, report, *, run=subprocess.run,
                   app_profiles_changed=False, permissions_changed=False, commands=[])
 
     def command(phase, arguments, *, data=None, maximum_command_seconds=15):
-        for attempt in range(1, 4):
+        for attempt in range(1, 17):
             remaining = deadline-clock()
             if remaining <= 0:
                 raise TimeoutError('Simulator input setup exhausted its bounded deadline')
@@ -60,11 +60,15 @@ def configure(binding, peer, report, *, run=subprocess.run,
                 record['command_deadline_expired'] = True
                 transient = True
             record['transient_timeout'] = transient
-            if not transient or attempt == 3:
+            if not transient or attempt == 16:
                 raise RuntimeError('Simulator input command failed: ' + phase)
             remaining = deadline-clock()
             if remaining > 0:
-                sleep(min(1, remaining))
+                # A completed simctl command may return POSIX60 immediately
+                # while its pasteboard service is still becoming available.
+                # Keep the original total60-second deadline, rather than
+                # abandoning it after three fast errors in about ten seconds.
+                sleep(min(2 ** min(attempt - 1, 3), remaining))
         raise AssertionError('No simulator input result')
 
     command('write_owned_simulator_clipboard', ['pbcopy', identifier], data=expected)
