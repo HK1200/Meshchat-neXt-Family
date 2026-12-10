@@ -165,6 +165,16 @@ jobs:
         run: |
           NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
             python ios/test-next-terminal-app.py temp-tests/terminal-app
+      - name: Verify app-private FileSync controls and native export contract
+        run: |
+          NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
+            python -m pytest -q ios/test-next-filesync-runtime.py \
+            --basetemp "$PWD/temp-tests/filesync-controls"
+          node --test ios/NextRuntimeProbe/test-native-filesync-export.mjs
+      - name: Verify FileSync with the unchanged peer and segmented resources
+        run: |
+          NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
+            python ios/test-next-filesync-wire.py --folder temp-tests/filesync-wire
       - name: Verify standard RNSh encrypted command flow over loopback
         run: |
           NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \

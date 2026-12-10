@@ -422,6 +422,58 @@ final class ProbeUITests: XCTestCase {
         return text
     }
 
+    func testFileSyncControlsStartStopAndReopenWithoutChangingIdentity() throws {
+        executionTimeAllowance = 600
+        continueAfterFailure = false
+        let app = XCUIApplication(); app.terminate(); app.launchArguments = []; launchReady(app)
+        XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 120), app.debugDescription)
+        let original = ownLXMFAddress(in: app).label
+        func reveal(_ element: XCUIElement, web: XCUIElement) {
+            for _ in 0..<8 where !element.isHittable {
+                if element.exists && element.frame.maxY < web.frame.minY { web.swipeDown() }
+                else { web.swipeUp() }
+            }
+            XCTAssertTrue(element.waitForExistence(timeout: 15) && element.isHittable, app.debugDescription)
+        }
+        func openFileSync() {
+            requireWebInterfaceReady(app)
+            let web = app.webViews.firstMatch
+            let tools = web.links["Tools"].firstMatch
+            if !tools.exists || !tools.isHittable {
+                let menu = web.buttons["menu"].firstMatch
+                if menu.exists && menu.isHittable { menu.tap() }
+                let more = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "dots-horizontal More ")).firstMatch
+                XCTAssertTrue(more.waitForExistence(timeout: 15) && more.isHittable, app.debugDescription)
+                if !tools.exists || !tools.isHittable { more.tap() }
+            }
+            XCTAssertTrue(tools.waitForExistence(timeout: 15) && tools.isHittable, app.debugDescription); tools.tap()
+            let card = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "folder-sync File Sync ")).firstMatch
+            reveal(card, web: web); card.tap()
+            XCTAssertTrue(web.staticTexts["Sync this app’s chosen folder over Reticulum while neXt is running."].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+        }
+        openFileSync()
+        let web = app.webViews.firstMatch
+        let start = web.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Start syncing", "play Start syncing")).firstMatch
+        reveal(start, web: web); XCTAssertTrue(start.isEnabled, app.debugDescription); start.tap()
+        XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Syncing")).firstMatch.waitForExistence(timeout: 30), app.debugDescription)
+        let stop = web.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Stop syncing", "stop Stop syncing")).firstMatch
+        XCTAssertTrue(stop.waitForExistence(timeout: 20), app.debugDescription)
+        let open = web.buttons["folder Open"].firstMatch
+        reveal(open, web: web); open.tap()
+        XCTAssertTrue(web.buttons["upload Upload"].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(web.staticTexts["This folder is empty. Upload a file or create a subfolder."].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+        let folder = web.buttons["Folder"].firstMatch
+        reveal(folder, web: web); folder.tap()
+        reveal(stop, web: web); stop.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 30), app.debugDescription)
+        XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Stopped")).firstMatch.exists, app.debugDescription)
+        XCTAssertEqual(ownLXMFAddress(in: app).label, original)
+        app.terminate(); launchReady(app); openFileSync()
+        XCTAssertTrue(start.waitForExistence(timeout: 20) && start.isEnabled, app.debugDescription)
+        XCTAssertFalse(stop.exists, app.debugDescription)
+        XCTAssertEqual(ownLXMFAddress(in: app).label, original)
+    }
+
     func testRemoteCommandUsesNativeInterfaceAndKeepsItsResultAfterRestart() throws {
         executionTimeAllowance = 600
         continueAfterFailure = false

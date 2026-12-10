@@ -57,6 +57,15 @@ final class NextAttachmentDownloads: NSObject, WKDownloadDelegate {
         guard isLocal(url) else { return nil }
         if url.path.range(of: "^/api/v1/lxmf-messages/attachment/[a-f0-9]{64}/(file|image|audio)$", options: .regularExpression) != nil { return 10_000_000 }
         if url.path == "/api/v1/nomadnet/archives/export" { return 64 * 1024 * 1024 }
+        if url.path == "/api/v1/filesync/content",
+           let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+           items.count == 1, items[0].name == "path", let path = items[0].value,
+           !path.isEmpty, path.utf8.count <= 2048,
+           !path.contains("\0"), !path.contains("\\"),
+           path.range(of: "^[A-Za-z]:", options: .regularExpression) == nil,
+           !path.split(separator: "/", omittingEmptySubsequences: false).contains(where: { $0.isEmpty || $0 == "." || $0 == ".." }) {
+            return 2 * 1024 * 1024 * 1024
+        }
         if url.path.range(of: "^/api/v1/map/export/[a-f0-9]{16}/download$", options: .regularExpression) != nil { return 2 * 1024 * 1024 * 1024 }
         if url.path.range(of: "^/api/v1/preview/rncp/files/[a-f0-9]{32}/download$", options: .regularExpression) != nil { return 2 * 1024 * 1024 * 1024 }
         return nil

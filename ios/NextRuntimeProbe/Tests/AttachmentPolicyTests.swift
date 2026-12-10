@@ -60,4 +60,22 @@ final class AttachmentPolicyTests: XCTestCase {
         XCTAssertNil(policy.downloadLimit(for: URL(string: "http://127.0.0.1:55444/api/v1/nomadnet/archives/export/extra")))
     }
 
+    @MainActor
+    func testFileSyncExportsRequireOneConfinedRelativePathOnTheOwnSession() throws {
+        let base = try XCTUnwrap(URL(string: "http://127.0.0.1:55444/"))
+        let policy = NextAttachmentDownloads(base: base, onComplete: { _ in XCTFail() }, onError: { _ in XCTFail() })
+        let route = "http://127.0.0.1:55444/api/v1/filesync/content"
+        for path in ["chosen.txt", "folder/chosen file.txt", "folder/caf%C3%A9.txt"] {
+            XCTAssertEqual(policy.downloadLimit(for: URL(string: route + "?path=" + path.replacingOccurrences(of: " ", with: "%20"))), 2 * 1024 * 1024 * 1024)
+        }
+        for invalid in [route, route + "?path=", route + "?path=../identity", route + "?path=/identity",
+                        route + "?path=chosen.txt&path=other.txt", route + "?path=chosen.txt&extra=1",
+                        route + "?path=folder%5Cidentity", route + "?path=folder//chosen.txt",
+                        route + "?path=folder/%00.txt", route.replacingOccurrences(of: "55444", with: "55445") + "?path=chosen.txt",
+                        route.replacingOccurrences(of: "127.0.0.1", with: "example.invalid") + "?path=chosen.txt"] {
+            XCTAssertNil(policy.downloadLimit(for: URL(string: invalid)), invalid)
+        }
+        XCTAssertEqual(policy.downloadLimit(for: URL(string: "blob:http://127.0.0.1:55444/chosen")), 10 * 1024 * 1024)
+    }
+
 }

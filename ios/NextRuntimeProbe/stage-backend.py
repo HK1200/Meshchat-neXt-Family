@@ -40,14 +40,14 @@ def stage(wheel, destination, family_ios, *, voice_only=False, cbor_wheel=None):
                 raise ValueError("Unsafe backend wheel member")
             if entry.is_dir():
                 continue
-            if path.parts[0] != "meshchatnext" and ".dist-info" not in path.parts[0]:
+            if path.parts[0] not in ("meshchatnext", "rns_filesync") and ".dist-info" not in path.parts[0]:
                 continue
             # Code plus upstream notices; the frontend is already staged separately.
             map_resource = entry.filename in (
                 "meshchatnext/src/backend/data/map/starter_world.mbtiles",
                 "meshchatnext/src/backend/data/map/ne_110m_land.geojson",
             )
-            if path.parts[0] == "meshchatnext" and path.suffix not in (".py", ".json", ".txt", ".md") and not map_resource:
+            if path.parts[0] in ("meshchatnext", "rns_filesync") and path.suffix not in (".py", ".json", ".txt", ".md") and not map_resource:
                 continue
             target = destination.joinpath(*path.parts)
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -94,6 +94,12 @@ def stage(wheel, destination, family_ios, *, voice_only=False, cbor_wheel=None):
                     raise ValueError("The pinned SIP discovery source changed")
                 payload = payload.replace(before, after)
             target.write_bytes(payload)
+    license_file = family_ios / "third-party/RNSFileSync-LICENSE.txt"
+    if hashlib.sha256(license_file.read_bytes()).hexdigest() != "48c526fc1054cda62055fc2a89871a4e9dfffd58b0e4149c95d82652789fd756":
+        raise ValueError("The reviewed upstream FileSync license changed")
+    notices = destination / "notices"
+    notices.mkdir(exist_ok=True)
+    shutil.copyfile(license_file, notices / "RNSFileSync-LICENSE.txt")
     shutil.copyfile(family_ios.parent / "app/src/main/python/family_pcm.py", destination / "family_pcm.py")
     if not voice_only:
         shutil.copyfile(family_ios.parent / "app/src/main/python/family_ios_meshcore_crypto.py",

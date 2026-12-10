@@ -286,3 +286,24 @@ only that session’s own link. Destination blocks are checked before sending.
 Private standard-listener host tests pass; real iPad UI and suspended-session
 reliability remain unqualified. The client reports the exit status received from
 the remote host; some standard RNSh versions mask process exit status incorrectly.
+
+
+### neXt File Sync (development)
+
+**Tools → File Sync** uses the released Reticulum FileSync protocol and the
+current neXt identity/interfaces. Choose a folder inside the app's sync files,
+configure its sharing permissions, then choose **Start syncing**. **Open** shows
+the Files tab, where **Upload** imports a selected file and individual downloads
+open the native save/share sheet. Folder selection cannot expose the identity,
+message database, another service's storage or an external folder.
+
+Local imports retain desktop FileSync's 64 MiB limit. Received resources and
+native file exports allow up to 2 GiB with a storage reserve; message and blob
+attachment limits are unchanged. **Stop syncing** closes the service. Reopening
+the app preserves files and settings without automatically restarting sharing.
+Synchronization runs while iOS permits neXt to run; it is not a permanent
+background service. The existing encrypted profile backup includes the folder
+within its existing total backup-size limit.
+
+The protocol and protected-server tests passed locally. Native screen, download
+policy, full archive and physical-device qualification remain required.

@@ -96,8 +96,10 @@ unchanged.
 
 1. Complete the RNX candidate’s 1,401 actual simulator records, then its guarded
    same-account upgrade and private device checks. Complete Family’s location
-   investigation and current candidate verification. RNS FileSync, bots,
+   investigation and current candidate verification. Bots,
    forwarder and repository-server support remain neXt iOS implementation gaps.
+   The new FileSync integration has passing local protocol and protected-server
+   checks and still requires native/archive/device qualification.
    Do not install on the strength of an archive or subset pass.
 2. Complete current-build physical checks for calls, notification tapping,
    radios, reconnects, network handover, location expiry, attachments and

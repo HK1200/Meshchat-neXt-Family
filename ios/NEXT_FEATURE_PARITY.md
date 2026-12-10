@@ -20,14 +20,17 @@ checks. The application was built from `a5f54a0`; test-only `5073b98` corrects
 the observed More-button label without changing any application, runtime,
 dependency or archive input. The replacement complete simulator runs require
 **1,401 actual passing cases**: 445 native and 22 interface cases per display.
-Those runs remain in progress. The candidate is not yet installed or qualified
-for public release.
+The `5073b98` iPad run exposed another icon-prefixed RNX tool-card lookup,
+and its large-phone run stopped at simulator clipboard setup before any UI
+journey. Both failed originals are retained. The complete `6a30e14` control and
+runner audit keeps all 1,401 required records; its reruns are queued. The
+candidate is not installed or qualified for public release.
 
 [819 qualification](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48555217569)
 · [823 archives](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48587551998)
-· [candidate compact phone](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48606514070)
-· [candidate large phone](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48606523060)
-· [candidate iPad](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48606518583)
+· [candidate compact phone](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48616554617)
+· [candidate large phone](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48616565498)
+· [candidate iPad](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48616559944)
 
 ## Feature coverage
 
@@ -47,9 +50,18 @@ for public release.
 | Mailbox and alerts | Offline recovery, signed hints, recipient routes, provider mocks and native registration/cancellation are implemented. | Real APNs/PushKit tokens, deployed provider, suspended retrieval and alert taps. Personal signing and mock tests do not establish Apple push delivery. |
 | Permissions and recovery | First-run/checkup, encrypted backup and native Files cancellation/restore have complete simulator checks. The owner saved an actual iPad backup. | Remaining physical OS prompts, real restore using a disposable profile and physical iPhone. |
 
-The shared desktop interface still contains RNS FileSync, bots, the message
-forwarder and repository-server entries without dedicated iOS runtime support.
-They remain implementation gaps. Full desktop feature parity is not claimed.
+RNS FileSync is now implemented in development source using the unchanged
+protocol in the pinned neXt 0.1.44 wheel. An authenticated private peer exchanged
+exact file bytes both ways, including segmented resources. The actual protected
+app server passed capability, CSRF, origin, import/export and path-confinement
+checks. The 156 related backend regressions and four JavaScript export checks
+passed. The new native policy and complete FileSync Start/Stop/files/restart
+journey still require Xcode and physical verification. No FileSync candidate
+has been installed or publicly released.
+
+The shared desktop interface still contains bots, the message forwarder and
+repository-server entries without dedicated iOS runtime support. Those remain
+implementation gaps; full desktop feature parity is not claimed.
 
 ## Release gates
 
