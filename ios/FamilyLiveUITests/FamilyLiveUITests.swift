@@ -498,10 +498,10 @@ final class FamilyLiveUITests: XCTestCase {
             } else {
                 let voice = app.buttons["Enable Reticulum calling"]
                 let callingForm = app.collectionViews["guardian-settings-form"]
-                // The iPad recording shows four full-app swipes overshooting
-                // calling and reaching the mailbox footer. Search inside this
-                // form, starting back toward its top, as the contact tests do.
-                reveal(voice, in: callingForm, up: false, app: app)
+                // Reopening Guardian starts at its first rows. Calling is
+                // below the contacts and TCP peers, so scroll forward inside
+                // the form; scrolling back cannot reveal a virtualized row.
+                reveal(voice, in: callingForm, app: app)
                 XCTAssertTrue(voice.waitForExistence(timeout: 10), app.debugDescription)
                 tapSettledNativeButton(voice, in: callingForm, app: app)
                 let ready = app.staticTexts["reticulum-voice-ready"]
