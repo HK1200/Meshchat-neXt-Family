@@ -11,8 +11,8 @@ TestFlight and App Store submission remain on hold.
 | --- | --- | --- |
 | neXt Android, Windows, macOS and Linux | 0.1.44; Android code 49 | Matching GitHub releases and updater selections verified; Play internal and closed tests published |
 | Family Android | 0.6.35; code 49 | GitHub release and regular updater verified; matching Play internal and closed tests published |
-| neXt iPhone/iPad | Separate preview 819.1 / 0.1.44 | All 1,398 actual cases and preserving upgrade passed; 823.1 RNX candidate qualification is running |
-| Family iPhone/iPad | Separate Mailbox Test 777.1 / 0.6.35 | Normal and Store simulator suites, preserving upgrade and actual iPad attachment controls passed; remaining hardware and push checks below |
+| neXt iPhone/iPad | Separate preview 819.1 / 0.1.44 | All 1,398 actual cases and preserving upgrade passed; RNX/FileSync/repository development qualification remains pending |
+| Family iPhone/iPad | Separate Mailbox Test 830.1 / 0.6.35 | Diagnostic installation: 222 native records and archives verified; current full normal/Store suites still required |
 
 [neXt downloads](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.44)
 · [Family downloads](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.35)
@@ -65,25 +65,27 @@ saved files. Actual signed messaging with the Android 9 and native private
 Reticulum audio counters passed; this does not establish subjective speech,
 radio attribution or suspended incoming calls.
 
-The **823.1** RNX candidate's normal, inspection and Store archives passed
-integrity checks. Complete replacement simulator runs at test source `5073b98`
-require **1,401 actual cases** and remain in progress. Only the observed RNX
-navigation test selector differs from archive source `a5f54a0`; all application
-and archive inputs are byte-identical. It has not been installed.
+The development candidate adds RNX, RNS FileSync and the repository tool.
+Fresh 839.1 RNX/FileSync archives passed integrity checks, but the repository
+addition changes application inputs and requires new archives. Complete new
+suites require **1,410 actual cases** (446 native and 24 interface cases per
+display). Older original failures remain retained, including navigation,
+keyboard and simulator-service timeouts. The new candidate is not installed or
+publicly qualified. Local repository checks passed exact 256 MiB streaming,
+access controls, failed replacement and descriptor cleanup.
 
-Family Mailbox Test **777.1 / 0.6.35** passed its preserving upgrade, 212 normal
-and 312 Store records, six reviewed original screenshots and actual attachment
-controls. Current private LoRa delivery passed both directions; explicit Stop
-and automatic 15-minute location expiry passed. No fresh location arrived in
-that trial, so current locked-location delivery remains unqualified. Sharing
-and background sharing were restored off, and the Android 9's regular Family
-service was resumed.
+Family Mailbox Test **830.1 / 0.6.35** is installed only for diagnostics. Its
+same-account upgrade preserved all 3,797 files in the fresh snapshot and the
+signing certificate. Both archives and all 111 native cases on each simulator
+passed. The complete 234 normal/348 Store records still require verification;
+original failures are retained. Regular Family **47.6** is unchanged.
 
-Family **830.1** at `96f285a` adds clear acquisition status and a bounded
-private connection/process diagnostic. Both fresh normal and App Store
-archives compiled and passed native/resource integrity verification. Its 234
-current-source live records and new Store verification remain outstanding.
-It is not installed. Regular Family **47.6** remains intact.
+Both iPad radios reconnected automatically after briefly releasing the 9's
+competing Fairside J connection. The 9 service was restored. Current incoming
+LoRa passed a real delivery receipt and exact signed inbox record; this was an
+awake test. The earlier 777.1 Stop/15-minute expiry checks passed without any
+fresh location reaching the receiver, so current locked-location delivery
+remains unqualified. Sharing and background sharing remain off.
 
 Current feature coverage and exact limitations are recorded in
 [Family verification](../ios/FEATURE-PARITY.md) and
@@ -94,13 +96,12 @@ unchanged.
 
 ## Work still required for public Apple launch
 
-1. Complete the RNX candidate’s 1,401 actual simulator records, then its guarded
-   same-account upgrade and private device checks. Complete Family’s location
-   investigation and current candidate verification. Bots,
-   forwarder and repository-server support remain neXt iOS implementation gaps.
-   The new FileSync integration has passing local protocol and protected-server
-   checks and still requires native/archive/device qualification.
-   Do not install on the strength of an archive or subset pass.
+1. Complete the new candidate's 1,410 actual simulator records and fresh
+   archives, then its preserving upgrade and physical RNX/FileSync/repository
+   checks. Finish Family's current suites and location investigation. Bots and
+   the message forwarder remain neXt iOS implementation gaps. A diagnostic
+   installation with native/archive evidence is not public qualification;
+   every applicable complete release suite remains required.
 2. Complete current-build physical checks for calls, notification tapping,
    radios, reconnects, network handover, location expiry, attachments and
    upgrades, including a real iPhone and headset/interruption cases. Earlier
@@ -119,9 +120,11 @@ unchanged.
    occurred.
 
 For Play production, both December 10 dashboards still require additional
-closed testing after the December 8 review, and **Apply for production** is
-disabled. Published closed-test builds are available; production access must
-be verified in Play Console before applying.
+closed testing after the December 8 review. neXt shows 12 testers continuously
+opted in for two days; Family shows 12 for one day. Both **Apply for
+production** buttons are disabled. Keep at least 12 testers continuously opted
+in for the required period, then verify eligibility in Play Console before
+applying. An exact unlock date is not guaranteed by these observations.
 
 ## Setup, recovery and release procedure
 

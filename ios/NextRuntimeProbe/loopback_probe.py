@@ -430,7 +430,7 @@ class ConversationHistory:
         self.db.close()
 
 
-async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=None, meshcore_factory=None, sip_factory=None, voice_factory=None, map_factory=None, relay_factory=None, telemetry_factory=None, location_factory=None, network_factory=None, file_factory=None, terminal_factory=None, nomad_factory=None, remote_factory=None, filesync_factory=None):
+async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=None, meshcore_factory=None, sip_factory=None, voice_factory=None, map_factory=None, relay_factory=None, telemetry_factory=None, location_factory=None, network_factory=None, file_factory=None, terminal_factory=None, nomad_factory=None, remote_factory=None, filesync_factory=None, repository_factory=None):
     loop = asyncio.get_running_loop()
     clients = set()
     tasks = set()
@@ -445,6 +445,7 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
     terminal = None
     remote_execution = None
     filesync = None
+    repository = None
     nomad = None
     closing = False
     pending_active = set()
@@ -1371,6 +1372,9 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
                 except (ConnectionError, RuntimeError): clients.discard(client)
         filesync = filesync_factory(probe, ready_file.parent / 'filesync' / own, blocks.denies, filesync_event)
         filesync.register(app.router)
+    if repository_factory:
+        repository = repository_factory(ready_file.parent / 'repository' / own)
+        repository.register(app.router)
     if nomad_factory:
         nomad = nomad_factory(ready_file.parent, probe, blocks.denies,
                               lambda event: track(meshcore_broadcast(event)), config)
@@ -1536,6 +1540,7 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
             except (TimeoutError, ConnectionError, RuntimeError):
                 pass
         if filesync: await filesync.close()
+        if repository: await repository.close()
         if files: await files.close()
         if terminal: await terminal.close()
         if remote_execution: await remote_execution.close()
@@ -1568,9 +1573,10 @@ def run_for_app(ready_file):
         from terminal_runtime import TerminalRuntime
         from rnx_runtime import RemoteExecutionRuntime
         from filesync_runtime import FileSyncRuntime
+        from repository_runtime import RepositoryRuntime
         from nomad_runtime import NomadRuntime
         asyncio.run(serve(ready, resources / "frontend", fixture, device=fixture != simulator,
-                          peer_settings=overrides, meshcore_factory=NextMeshCore, sip_factory=NextSIPRuntime, voice_factory=ReticulumVoice, map_factory=MapRuntime, relay_factory=RelayRuntime, telemetry_factory=TelemetryRuntime, location_factory=LocationRuntime, network_factory=NetworkRuntime, file_factory=FileRuntime, terminal_factory=TerminalRuntime, nomad_factory=NomadRuntime, remote_factory=RemoteExecutionRuntime, filesync_factory=FileSyncRuntime))
+                          peer_settings=overrides, meshcore_factory=NextMeshCore, sip_factory=NextSIPRuntime, voice_factory=ReticulumVoice, map_factory=MapRuntime, relay_factory=RelayRuntime, telemetry_factory=TelemetryRuntime, location_factory=LocationRuntime, network_factory=NetworkRuntime, file_factory=FileRuntime, terminal_factory=TerminalRuntime, nomad_factory=NomadRuntime, remote_factory=RemoteExecutionRuntime, filesync_factory=FileSyncRuntime, repository_factory=RepositoryRuntime))
     except Exception as error:
         ready.with_suffix(".error").write_text(str(error), encoding="utf-8")
         raise

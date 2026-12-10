@@ -422,6 +422,63 @@ final class ProbeUITests: XCTestCase {
         return text
     }
 
+    func testRepositorySharingRequiresStartAndReopensStopped() throws {
+        executionTimeAllowance = 600
+        continueAfterFailure = false
+        let app = XCUIApplication(); app.terminate(); app.launchArguments = []; launchReady(app)
+        XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 120), app.debugDescription)
+        let original = ownLXMFAddress(in: app).label
+        func openRepository() {
+            requireWebInterfaceReady(app)
+            let web = app.webViews.firstMatch
+            let tools = web.links["Tools"].firstMatch
+            if !tools.exists || !tools.isHittable {
+                let menu = web.buttons["menu"].firstMatch
+                if menu.exists && menu.isHittable { menu.tap() }
+                let more = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "dots-horizontal More ")).firstMatch
+                revealSidebarItem(more, in: web)
+                if !tools.exists || !tools.isHittable { more.tap() }
+            }
+            revealSidebarItem(tools, in: web); tools.tap()
+            let card = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "package-variant Repository server ")).firstMatch
+            revealWebButton(card, in: web); card.tap()
+            XCTAssertTrue(web.staticTexts["Share files you choose over HTTP while neXt is running. Other devices can download them after you start the server."].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+        }
+        openRepository()
+        let web = app.webViews.firstMatch
+        let start = web.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Start", "play Start")).firstMatch
+        let stop = web.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Stop", "stop Stop")).firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "enabled == true"), object: start
+        )], timeout: 15), .completed, app.debugDescription)
+        XCTAssertTrue(stop.exists && !stop.isEnabled, app.debugDescription)
+        let port = web.textFields.matching(NSPredicate(format: "value == %@", "8787")).firstMatch
+        revealWebButton(port, in: web); port.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        port.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        port.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "0")
+        let done = app.toolbars.buttons["Done"].firstMatch
+        let hide = app.keyboards.buttons["Hide keyboard"].firstMatch
+        if done.exists && done.isHittable { done.tap() }
+        else if hide.exists && hide.isHittable { hide.tap() }
+        else { port.typeText("\n") }
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
+        XCTAssertEqual(port.value as? String, "0", app.debugDescription)
+        revealWebButton(start, in: web); start.tap()
+        let url = web.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "http://127.0.0.1:")).firstMatch
+        XCTAssertTrue(url.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(stop.isEnabled && !start.isEnabled, app.debugDescription)
+        stop.tap()
+        XCTAssertTrue(url.waitForNonExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(start.isEnabled && !stop.isEnabled, app.debugDescription)
+        XCTAssertEqual(ownLXMFAddress(in: app).label, original)
+        app.terminate(); launchReady(app); openRepository()
+        XCTAssertTrue(start.isEnabled && !stop.isEnabled, app.debugDescription)
+        XCTAssertFalse(url.exists, app.debugDescription)
+        XCTAssertEqual(ownLXMFAddress(in: app).label, original)
+    }
+
     func testFileSyncControlsStartStopAndReopenWithoutChangingIdentity() throws {
         executionTimeAllowance = 600
         continueAfterFailure = false

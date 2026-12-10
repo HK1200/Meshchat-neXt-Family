@@ -662,3 +662,18 @@ explicit page saving continue to work independently.
 
 This new control is still under native and physical-device verification. It is
 not part of an App Store release.
+
+## neXt repository sharing (development candidate)
+
+Open **More → Tools → Repository server** and choose files for its repository.
+Imports are streamed with a 256 MiB limit. Starting the server exposes only
+these chosen repository files over plain HTTP; it does not expose messages,
+identities or the app's other files.
+
+The default listen address `127.0.0.1` is accessible only on this device. To
+share on your local network, choose `0.0.0.0`, start the server, then use the
+iPad's Wi-Fi address and the displayed port on the other device. Port `0`
+chooses an available port. Keep neXt running during the transfer. **Stop**
+closes the listener, and reopening neXt leaves it stopped while retaining its
+chosen files. This feature still requires current native/device qualification
+and is not present in the installed 819.1 preview.

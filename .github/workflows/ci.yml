@@ -171,6 +171,13 @@ jobs:
             python -m pytest -q ios/test-next-filesync-runtime.py \
             --basetemp "$PWD/temp-tests/filesync-controls"
           node --test ios/NextRuntimeProbe/test-native-filesync-export.mjs
+      - name: Verify explicit repository sharing and protected file imports
+        run: |
+          NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
+            python -m pytest -q ios/test-next-repository-runtime.py \
+            --basetemp "$PWD/temp-tests/repository-controls"
+          NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
+            python ios/test-next-repository-app.py temp-tests/repository-app
       - name: Verify FileSync with the unchanged peer and segmented resources
         run: |
           NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
