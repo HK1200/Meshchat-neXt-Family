@@ -166,10 +166,10 @@ jobs:
     # PushKit's iOS26.4 metadata callback requires the current SDK even though
     # runtime availability keeps the app compatible with iOS17 and later.
     runs-on: ${{ inputs.macos_runner || 'macos-26' }}
-    # On Intel, compilation plus all four bounded guardian UI journeys took
-    # 56 minutes before Xcode finished its results. Keep each case deadline;
-    # reserve time for result finalization, native SIP checks and artifacts.
-    timeout-minutes: 90
+    # The retained Intel run spent much of its 90-minute job provisioning
+    # and building before XCTest. Allow the bounded guardian cases, native
+    # checks and result finalization to finish; per-case limits stay enforced.
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       # Leave hosted macOS capacity for native and archive qualification jobs.
