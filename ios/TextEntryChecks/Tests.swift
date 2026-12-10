@@ -14,6 +14,20 @@ final class NativeTextEntryTests: XCTestCase {
         exercise("long-host", original: "premium.hamsoverip.com", replacement: "127.0.0.1")
     }
 
+    private func focusEmptyField(_ field: XCUIElement, in app: XCUIApplication) {
+        // The retained native decimal check cleared its value, then lost focus
+        // before the next typing event. Refocus that same empty field through
+        // its visible control; never type into an unfocused application.
+        field.tap()
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { field.tap() }
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        let placeholder = field.placeholderValue ?? ""
+        let empty = app.textFields.matching(NSPredicate(
+            format: "identifier == %@ AND (value == nil OR value == '' OR value == %@)",
+            field.identifier, placeholder)).firstMatch
+        XCTAssertTrue(empty.waitForExistence(timeout: 5), app.debugDescription)
+    }
+
     private func moveCaretToEnd(_ field: XCUIElement, in app: XCUIApplication) {
         let keyboard = app.keyboards.firstMatch
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5), app.debugDescription)
@@ -71,7 +85,8 @@ final class NativeTextEntryTests: XCTestCase {
             format: "identifier == %@ AND (value == nil OR value == '' OR value == %@)",
             identifier, placeholder)).firstMatch
         XCTAssertTrue(empty.waitForExistence(timeout: 10), app.debugDescription)
-        app.typeText(replacement)
+        focusEmptyField(field, in: app)
+        field.typeText(replacement)
         XCTAssertEqual(field.value as? String, replacement)
         let done = app.buttons["done-typing"]
         XCTAssertTrue(done.waitForExistence(timeout: 5) && done.isEnabled, app.debugDescription)

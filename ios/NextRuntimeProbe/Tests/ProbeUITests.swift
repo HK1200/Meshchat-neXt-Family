@@ -1581,6 +1581,20 @@ final class ProbeUITests: XCTestCase {
         field.typeText(value)
     }
 
+    private func focusEmptyField(_ field: XCUIElement, in app: XCUIApplication) {
+        // The retained native decimal check cleared its value, then lost focus
+        // before the next typing event. Refocus that same empty field through
+        // its visible control; never type into an unfocused application.
+        field.tap()
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { field.tap() }
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        let placeholder = field.placeholderValue ?? ""
+        let empty = app.textFields.matching(NSPredicate(
+            format: "identifier == %@ AND (value == nil OR value == '' OR value == %@)",
+            field.identifier, placeholder)).firstMatch
+        XCTAssertTrue(empty.waitForExistence(timeout: 5), app.debugDescription)
+    }
+
     private func moveCaretToEnd(_ field: XCUIElement, in app: XCUIApplication) {
         let keyboard = app.keyboards.firstMatch
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5), app.debugDescription)
@@ -1640,7 +1654,8 @@ final class ProbeUITests: XCTestCase {
         // A new blank row has nothing to delete. Do not poll its placeholder
         // through a block predicate that repeatedly requests full AX snapshots.
         // The exact replacement and saved values below remain mandatory.
-        app.typeText(value)
+        focusEmptyField(field, in: app)
+        field.typeText(value)
         // The video shows the complete hostname before accessibility finishes
         // publishing it. Wait for the exact value, never accept a prefix.
         // Match on the remote accessibility server rather than polling a
