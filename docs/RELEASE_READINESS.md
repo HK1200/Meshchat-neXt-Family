@@ -11,15 +11,15 @@ TestFlight and App Store submission remain on hold.
 | --- | --- | --- |
 | neXt Android, Windows, macOS and Linux | 0.1.44; Android code 49 | Matching GitHub releases and updater selections verified; Play internal and closed tests published |
 | Family Android | 0.6.35; code 49 | GitHub release and regular updater verified; matching Play internal and closed tests published |
-| neXt iPhone/iPad | Separate preview 654.1 / 0.1.44 | Installed data preserved; replacement qualification has a reproducible settings-entry failure |
+| neXt iPhone/iPad | Separate preview 819.1 / 0.1.44 | All 1,398 actual cases and preserving upgrade passed; 823.1 RNX candidate qualification is running |
 | Family iPhone/iPad | Separate Mailbox Test 777.1 / 0.6.35 | Normal and Store simulator suites, preserving upgrade and actual iPad attachment controls passed; remaining hardware and push checks below |
 
 [neXt downloads](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.44)
 · [Family downloads](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.35)
 
-The latest main-branch CI, Security and Scorecard checks passed in both
-repositories. Passing those checks does not qualify a failed native journey
-or complete the store-distribution requirements.
+CI, Security and Scorecard passed for the tested application sources:
+Family `96f285a` and neXt `b4c86e1`. Passing those checks does not qualify an
+incomplete native journey or complete the store-distribution requirements.
 
 ## Android and desktop evidence
 
@@ -56,58 +56,49 @@ of the signed APK. The old preview transfer feed remains frozen at its original
 migration release. GitHub Family retains guardian-approved rooms and Relay
 Chat; store editions exclude them.
 
-## iPhone and iPad evidence
+## Current iPhone/iPad qualification
 
-### Family
+The separate neXt iPad preview is **819.1 / 0.1.44**. All **1,398 actual cases**
+on compact iPhone, large iPhone and iPad passed, its fresh archives passed
+integrity checks, and the normal preserving upgrade kept all 6,313 checked
+saved files. Actual signed messaging with the Android 9 and native private
+Reticulum audio counters passed; this does not establish subjective speech,
+radio attribution or suspended incoming calls.
 
-All **212 actual normal records** passed: 105 live checks and one sample
-interface check on each of iPhone and iPad. The three Store display suites
-passed **312 actual records**, and all six original listing images passed visual
-review without an obscuring keyboard or notification. Whole workflows passed;
-original failed attempts retain their failed status. Exact source comparison
-binds the unchanged application/archive inputs across these test-only changes.
+The **823.1** RNX candidate's normal, inspection and Store archives passed
+integrity checks. Complete replacement simulator runs at test source `5073b98`
+require **1,401 actual cases** and remain in progress. Only the observed RNX
+navigation test selector differs from archive source `a5f54a0`; all application
+and archive inputs are byte-identical. It has not been installed.
 
-The normal and Store 777.1 archives passed integrity, runtime, native-seal,
-privacy and tamper checks. The same-account iLoader upgrade preserved all
-**2,556 checked saved files** across the three iPad apps. Actual iPad Files,
-Photos, independent attachment selection, previews, sharing and signed photo
-exchange passed. All **2,536 checked regular Family and neXt saved files**
-remained byte-identical after that trial. The test app retained its original
-contacts, messages, identity and choices; two labelled private test messages
-remain. These results do not extend older radio or suspended-delivery evidence
-to 777.1.
+Family Mailbox Test **777.1 / 0.6.35** passed its preserving upgrade, 212 normal
+and 312 Store records, six reviewed original screenshots and actual attachment
+controls. Current private LoRa delivery passed both directions; explicit Stop
+and automatic 15-minute location expiry passed. No fresh location arrived in
+that trial, so current locked-location delivery remains unqualified. Sharing
+and background sharing were restored off, and the Android 9's regular Family
+service was resumed.
 
-### neXt
+Family **830.1** at `96f285a` adds clear acquisition status and a bounded
+private connection/process diagnostic. Both fresh normal and App Store
+archives compiled and passed native/resource integrity verification. Its 234
+current-source live records and new Store verification remain outstanding.
+It is not installed. Regular Family **47.6** remains intact.
 
-The installed separate preview remains **654.1**. Its identity, contacts,
-messages, preferences and map are preserved. On December 10, one ordinary
-physical iPad bell tap opened Message alerts and Done closed it; all nine
-checked state, identity and preference files across the three apps stayed
-byte-identical. This older-build observation does not qualify its replacement.
-
-All three **814.1** archives passed integrity verification. The compact and
-large iPhone runs nevertheless failed the first identity-settings entry after
-all **445 native cases** passed. A larger touch target has not established a
-fix. The original failed results, synthesized touch records and recordings
-remain retained. No replacement was installed from those results.
-
-The focused [toolbar diagnostic](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48549892438)
-runs only the unchanged original identity journey and records fixed simulator
-panel events. It is explicitly incomplete and cannot qualify an installation
-or release. The full requirement remains **445 native + 21 interface cases on
-each of three displays: 1,398 actual passing records**, together with verified
-archives, current CI and a preserving device upgrade.
-
-Detailed dated evidence and earlier build scopes are preserved in
-[the qualification history](RELEASE_QUALIFICATION_HISTORY_20261210.md),
-[Family parity](../ios/FEATURE-PARITY.md) and
-[neXt parity](../ios/NEXT_FEATURE_PARITY.md).
+Current feature coverage and exact limitations are recorded in
+[Family verification](../ios/FEATURE-PARITY.md) and
+[neXt verification](../ios/NEXT_FEATURE_PARITY.md). Their linked histories
+retain the original failed investigations and earlier hardware build scopes.
+The [earlier readiness record](RELEASE_READINESS-HISTORY-20261210.md) is retained
+unchanged.
 
 ## Work still required for public Apple launch
 
-1. Resolve the native neXt settings-entry failure, verify the complete current
-   simulator suite, then perform the guarded same-account upgrade and private
-   device checks. Do not install on the strength of an archive or subset pass.
+1. Complete the RNX candidate’s 1,401 actual simulator records, then its guarded
+   same-account upgrade and private device checks. Complete Family’s location
+   investigation and current candidate verification. RNS FileSync, bots,
+   forwarder and repository-server support remain neXt iOS implementation gaps.
+   Do not install on the strength of an archive or subset pass.
 2. Complete current-build physical checks for calls, notification tapping,
    radios, reconnects, network handover, location expiry, attachments and
    upgrades, including a real iPhone and headset/interruption cases. Earlier
