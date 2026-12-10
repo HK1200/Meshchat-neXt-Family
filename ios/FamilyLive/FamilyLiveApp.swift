@@ -1454,6 +1454,9 @@ struct FamilyGuardian: View {
             }
             .toolbar { Button("Done") { dismiss() } }
         }
+        // Expiry must return every protected destination to the password form.
+        // Keeping an old NavigationStack leaves conditionally guarded pages blank.
+        .id(family.unlocked)
     }
     private func editPeer(_ peer: FamilyTCPConnection?) {
         peerID = peer?.id
