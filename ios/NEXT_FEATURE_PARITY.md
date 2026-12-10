@@ -1,5 +1,28 @@
 # neXt iOS completion status
 
+## Formatted radio-field follow-up
+
+The Apple Silicon compact-phone run at `12a98b6` passed all 445 native checks
+and sixteen complete interface journeys, including encrypted Files restore,
+signed messaging, recipient-alert removal and optional service editors. Its
+radio check then failed to find Select All. The original recording shows the
+wide formatted frequency field with the number at its leading edge; the
+center press landed in blank space and no editing menu appeared. This is
+retained as a failed workflow, not an install qualification.
+
+The test now presses within the leading text and still requires the actual
+editing menu, an empty field, the exact replacement, keyboard dismissal, Save
+and restart persistence. The independent native diagnostic adds the same
+number/FormatStyle binding used by the real RNode editor; all three original
+string-backed checks remain. Eight diagnostic cases and all 1,398 full-suite
+records still require native verification. No app or archive inputs change.
+
+The iPad and large-phone full runs were canceled without being assigned a
+runner; GitHub explicitly reported Apple Silicon capacity constraints. The
+Family Store iPad and preview jobs had the same cause and are being retried
+without changing their source or rerunning successful jobs. Regular Family
+remains intact, and Apple enrollment remains on hold.
+
 ## Current bounded service qualification
 
 The compact `9c8d6ba` run passed all 445 native cases and the identity-export

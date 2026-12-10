@@ -6,9 +6,15 @@ final class NativeTextEntryTests: XCTestCase {
     func testDecimalCanBeSelectedClearedAndReplaced() { exercise("decimal", original: "914.875", replacement: "915") }
     func testNumberCanBeSelectedClearedAndReplaced() { exercise("number", original: "55162", replacement: "45455") }
 
+    func testFormattedDecimalCanBeSelectedClearedAndReplaced() {
+        exercise("formatted-decimal", original: "914.875", replacement: "915")
+    }
+
     private func exercise(_ identifier: String, original: String, replacement: String) {
         continueAfterFailure = false
-        let app = XCUIApplication(); app.launch()
+        let app = XCUIApplication()
+        if identifier == "formatted-decimal" { app.launchArguments = ["--formatted-value"] }
+        app.launch()
         app.buttons["open-form"].tap()
         let field = app.textFields[identifier]
         XCTAssertTrue(field.waitForExistence(timeout: 15), app.debugDescription)
@@ -16,7 +22,10 @@ final class NativeTextEntryTests: XCTestCase {
         field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), app.debugDescription)
         // Use the real native editing menu, not a hardware Select All shortcut.
-        field.press(forDuration: 1.2)
+        // Match the full app: operate the visible leading text rather than
+        // the blank center of a full-width numeric field.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+            .withOffset(CGVector(dx: 8, dy: 0)).press(forDuration: 1.2)
         let item = app.menuItems["Select All"]
         let button = app.buttons["Select All"]
         if item.waitForExistence(timeout: 3) {

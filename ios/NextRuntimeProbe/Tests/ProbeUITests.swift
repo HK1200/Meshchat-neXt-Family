@@ -1597,7 +1597,12 @@ final class ProbeUITests: XCTestCase {
             // field and deleted only its last digit. Select the actual text
             // through iOS's editing menu before deleting. The isolated native
             // checks exercise hostnames, decimal values and numeric ports.
-            field.press(forDuration: 1.2)
+            // A formatted value may occupy only the leading part of a wide
+            // field. The retained recording shows the old center press landing
+            // in blank space, leaving no editing menu. Press the visible text
+            // instead; the menu, empty-value and exact-value checks still apply.
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+                .withOffset(CGVector(dx: 8, dy: 0)).press(forDuration: 1.2)
             let selectAll = app.menuItems["Select All"]
             let selectAllButton = app.buttons["Select All"]
             if selectAll.waitForExistence(timeout: 3) {
