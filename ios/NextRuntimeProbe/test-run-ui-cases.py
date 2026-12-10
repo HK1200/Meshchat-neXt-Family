@@ -46,6 +46,35 @@ class UICaseRunnerTests(unittest.TestCase):
             results = json.loads(Path(str(prefix)+'-tests.json').read_text())
             self.assertEqual(v.verify(combined, results, root, ui_only=True)['source_cases_verified'], 3)
 
+    def test_toolbar_diagnostic_is_one_original_case_and_cannot_qualify_full_source(self):
+        case = 'testIdentityBackupUsesTheRunningIdentityWithoutChangingIt'
+        with tempfile.TemporaryDirectory(dir=HERE) as d:
+            root = Path(d); source = root/'ProbeUITests.swift'
+            source.write_text('func '+case+'() {} func testOther() {}')
+            calls = []
+            def run(args, **kwargs):
+                calls.append(args); return SimpleNamespace(returncode=0)
+            def read(args):
+                return json.dumps(summary() if 'summary' in args else tree(case)).encode()
+            prefix=root/'ui'
+            self.assertEqual(m.run_cases(source,root/'test.xctestrun','owned',prefix,
+                run=run,read=read,toolbar_diagnostic=True),0)
+            plan=json.loads(Path(str(prefix)+'-plan.json').read_text())
+            self.assertEqual(plan['cases'],[case]);self.assertEqual(plan['verified'],[case])
+            self.assertTrue(plan['diagnostic_subset']);self.assertFalse(plan['public_release_qualified'])
+            self.assertEqual(plan['all_source_case_count'],2);self.assertEqual(len(calls),1)
+            with self.assertRaises(ValueError):
+                v.verify(json.loads(Path(str(prefix)+'-summary.json').read_text()),
+                         json.loads(Path(str(prefix)+'-tests.json').read_text()),root,ui_only=True)
+
+    def test_toolbar_diagnostic_missing_original_case_does_not_execute(self):
+        with tempfile.TemporaryDirectory(dir=HERE) as d:
+            root=Path(d);source=root/'ProbeUITests.swift';source.write_text('func testOther() {}')
+            def forbidden(*args,**kwargs):raise AssertionError('No test may execute')
+            with self.assertRaises(ValueError):
+                m.run_cases(source,root/'test.xctestrun','owned',root/'ui',
+                            run=forbidden,toolbar_diagnostic=True)
+
     def test_known_boundaries_then_real_backup_and_every_other_case_remain_required(self):
         identity = 'testIdentityBackupUsesTheRunningIdentityWithoutChangingIt'
         service = 'testPrivateServiceEditorsKeepOptionalAccountsDisabled'

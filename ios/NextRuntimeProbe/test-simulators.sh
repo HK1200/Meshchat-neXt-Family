@@ -408,12 +408,19 @@ PYTHON
     # A failed UI case can leave XCTest's app host unusable. Run each unchanged
     # case in its own test invocation, preserving the same simulator/app data.
     # Stop on the first failure rather than turning it into launch-timeout noise.
+    local toolbar_options=(--input-peer "$scratch/echo/peer.json")
+    if [[ "${NEXT_PROBE_TOOLBAR_DIAGNOSTIC:-false}" == true ]]; then
+        toolbar_options+=(--toolbar-diagnostic)
+    fi
     if python3 "$probe/run-ui-cases.py" --source "$scratch/Tests/ProbeUITests.swift" \
         --xctestrun "${test_runs[0]}" \
         --destination "platform=iOS Simulator,arch=$simulator_arch,id=$destination" \
         --prefix "$result_set/$device-ui" \
-        --input-binding "$scratch/startup-ready/binding.json" --input-peer "$scratch/echo/peer.json"; then
-        :
+        --input-binding "$scratch/startup-ready/binding.json" "${toolbar_options[@]}"; then
+        if [[ "${NEXT_PROBE_TOOLBAR_DIAGNOSTIC:-false}" == true ]]; then
+            python3 "$probe/collect-toolbar-diagnostic.py"                 "$scratch/startup-ready/binding.json" "$result_set" "$device"
+            exit $?
+        fi
     else
         local ui_status=$?
         mkdir -p "$result_set/$device-startup-readiness"
@@ -512,6 +519,9 @@ PYTHON
         # key, message body, URL or contact data is copied into CI artifacts.
         next_synthetic_data=$(xcrun simctl get_app_container "$destination" \
             org.meshchat.next.ios.runtimeprobe data 2>/dev/null) || next_synthetic_data=""
+        if [[ -n "$next_synthetic_data" && -f "$next_synthetic_data/Library/Application Support/next-native-panel-state.json" ]]; then
+            cp "$next_synthetic_data/Library/Application Support/next-native-panel-state.json"                 "$result_set/$device-native-panel-state.json"
+        fi
         if [[ -n "$next_synthetic_data" && -f "$next_synthetic_data/Library/Application Support/next-interface-state.json" ]]; then
             python3 "$probe/collect-interface-report.py" \
                 "$next_synthetic_data/Library/Application Support/next-interface-state.json" \

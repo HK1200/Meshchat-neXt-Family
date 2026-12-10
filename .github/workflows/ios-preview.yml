@@ -50,6 +50,10 @@ on:
         description: Test the Meshchat neXt Messages interface on iPhone and iPad
         type: boolean
         default: false
+      next_toolbar_diagnostic:
+        description: Diagnose only the original toolbar journey; not full release qualification
+        type: boolean
+        default: false
       next_candidate_inputs_run:
         description: Optional Family Actions run containing the pinned pre-release neXt inputs
         type: string
@@ -248,6 +252,7 @@ jobs:
           NEXT_PROBE_DEVICE: ${{ matrix.device }}
           NEXT_PROBE_PHONE_CLASS: ${{ inputs.next_simulator == 'iPhoneLarge' && 'large' || 'default' }}
           NEXT_PROBE_UNIT_ONLY: ${{ inputs.next_unit_tests && !inputs.next_runtime_probe }}
+          NEXT_PROBE_TOOLBAR_DIAGNOSTIC: ${{ inputs.next_toolbar_diagnostic && inputs.next_runtime_probe }}
         run: bash ios/NextRuntimeProbe/test-simulators.sh ios
       - name: Keep neXt simulator results and synthetic test crash reports
         if: always()

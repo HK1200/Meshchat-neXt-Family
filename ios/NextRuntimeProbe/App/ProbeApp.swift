@@ -71,9 +71,25 @@ private struct ProbeScreen: View {
 
     private func traceSyntheticPanel(_ event: String) {
         #if DEBUG
-        // Only disposable simulator bundles have peer.json. Record fixed UI
-        // state names, never addresses or content, in the existing test log.
-        if simulator { NSLog("NEXT_UI_PANEL %@", event) }
+        // Only disposable simulator bundles have peer.json. Keep a bounded
+        // fixed-name record because the UI target's NSLog stream is not part
+        // of xcodebuild's runner output. No addresses or contents are saved.
+        guard simulator,
+              let folder = FileManager.default.urls(for: .applicationSupportDirectory,
+                                                    in: .userDomainMask).first else { return }
+        let file = folder.appendingPathComponent("next-native-panel-state.json")
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            var events: [[String: Any]] = []
+            if let data = try? Data(contentsOf: file),
+               let previous = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] {
+                events = previous
+            }
+            events.append(["event": event, "recordedAt": Date().timeIntervalSince1970,
+                           "mainThread": Thread.isMainThread])
+            let data = try JSONSerialization.data(withJSONObject: Array(events.suffix(64)))
+            try data.write(to: file, options: .atomic)
+        } catch { /* Diagnostic failure must not prevent the real button action. */ }
         #endif
     }
 
@@ -349,6 +365,10 @@ private struct ProbeScreen: View {
                     guard let url else { throw URLError(.notConnectedToInternet) }
                     return try await Self.unreadMessages(at: url)
                 } onPermissionCheckup: { panel = .permissions } onIdentityBackup: { panel = .identityBackup } onProfileBackup: { panel = .profileBackup } onOfflinePages: { panel = .offlinePages }
+                    #if DEBUG
+                    .onAppear { traceSyntheticPanel("sheet-alerts-appear") }
+                    .onDisappear { traceSyntheticPanel("sheet-alerts-disappear") }
+                    #endif
             case .offlinePages:
                 if let url { NextOfflinePageSettings(base: url).interactiveDismissDisabled() }
             case .identityBackup:

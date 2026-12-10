@@ -68,10 +68,19 @@ def capture_failed_app(destination, prefix):
 
 def run_cases(source, test_run, destination, prefix, *, run=subprocess.run,
               read=subprocess.check_output, capture=capture_failed_app,
-              watcher_factory=threading.Timer, sample_inflight=False, prepare_case=None):
+              watcher_factory=threading.Timer, sample_inflight=False, prepare_case=None, toolbar_diagnostic=False):
     names = ordered_case_names(source)
+    all_names = list(names)
+    if toolbar_diagnostic:
+        selected = 'testIdentityBackupUsesTheRunningIdentityWithoutChangingIt'
+        if selected not in names:
+            raise ValueError('The toolbar diagnostic requires the original identity journey')
+        names = [selected]
     plan = {'source_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
             'cases': names, 'verified': [], 'inflight_samples_enabled': sample_inflight}
+    if toolbar_diagnostic:
+        plan.update(diagnostic_subset=True, public_release_qualified=False,
+                    all_source_case_count=len(all_names))
     plan_path = Path(str(prefix) + '-plan.json')
     plan_path.write_text(json.dumps(plan, indent=2) + '\n')
     trees = []
@@ -178,6 +187,8 @@ if __name__ == '__main__':
     parser.add_argument('--xctestrun', required=True, type=Path)
     parser.add_argument('--destination', required=True)
     parser.add_argument('--prefix', required=True, type=Path)
+    parser.add_argument('--toolbar-diagnostic', action='store_true',
+                        help='Run only the original identity journey; never full qualification')
     parser.add_argument('--sample-inflight', action='store_true',
                         help='Explicit intrusive stack diagnosis; off during normal qualification')
     parser.add_argument('--input-binding', type=Path)
@@ -191,4 +202,5 @@ if __name__ == '__main__':
             parser.error('The complete source must include the actual contact import journey')
         prepare = contact_input_preparer(args.input_binding, args.input_peer, args.destination)
     raise SystemExit(run_cases(args.source, args.xctestrun, args.destination, args.prefix,
-                               sample_inflight=args.sample_inflight, prepare_case=prepare))
+                               sample_inflight=args.sample_inflight, prepare_case=prepare,
+                               toolbar_diagnostic=args.toolbar_diagnostic))

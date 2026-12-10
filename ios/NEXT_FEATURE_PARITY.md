@@ -1,5 +1,23 @@
 # neXt iOS completion status
 
+## Native toolbar investigation follow-up — December 10, 2026 (UTC)
+
+The seven explicit touch rectangles compiled and all three 814.1 archives passed
+integrity verification. The compact iPhone nevertheless failed the same first
+identity-settings entry after all 445 native cases passed. The touch-area change
+is therefore not an established fix for that failure. Its original result and
+recording remain failed evidence, and 814.1 has not been installed.
+
+On the actual iPad's existing 654.1 install, one ordinary bell tap opened Message
+alerts. This older-build observation does not qualify the replacement. A bounded,
+simulator-only fixed-name event file now distinguishes the button action,
+selected panel and actual sheet appearance without relying on the UI target's
+missing console stream. A separate explicit diagnostic runs only the unchanged
+identity journey. Its output is marked incomplete and is rejected by full-source
+result verification. All 21 UI journeys and 1,398 actual records remain required
+for release; no diagnostic subset permits signing or installation.
+
+
 ## Current toolbar qualification — December 10, 2026 (UTC)
 
 The `584989f` standalone native text-entry check passed all ten actual cases
