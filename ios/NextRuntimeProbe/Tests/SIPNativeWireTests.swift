@@ -68,22 +68,29 @@ final class SIPNativeWireTests: XCTestCase {
         defer { _ = service.perform(["op":"close","session":session]) }
         XCTAssertEqual(service.perform(["op":"start","session":session,"user":account.user,
             "host":account.host,"port":account.port,"password":account.password])["ok"] as? Bool,true)
+        let registrationStarted = ProcessInfo.processInfo.systemUptime
+        var eventTimes: [String] = []
         var observed: [[String: Any]] = []
         func collect() {
-            observed += service.perform(["op":"poll","session":session])["events"] as? [[String: Any]] ?? []
+            let events = service.perform(["op":"poll","session":session])["events"] as? [[String: Any]] ?? []
+            let elapsed = ProcessInfo.processInfo.systemUptime - registrationStarted
+            eventTimes += events.map {
+                let state = $0["state"] as? String ?? "unknown"
+                let code = ($0["code"] as? NSNumber)?.intValue ?? -1
+                return "\(state):\(code)@" + String(format: "%.3fs", elapsed)
+            }
+            observed += events
         }
         for _ in 0..<200 {
             collect()
             if observed.contains(where: { $0["state"] as? String == "registered" }) { break }
             try await Task.sleep(for: .milliseconds(100))
         }
-        let registrationSummary = observed.suffix(20).map {
-            let state = $0["state"] as? String ?? "unknown"
-            let code = ($0["code"] as? NSNumber)?.intValue ?? -1
-            return "\(state):\(code)"
-        }.joined(separator: ", ")
+        let registrationSummary = eventTimes.suffix(20).joined(separator: ", ")
         XCTAssertTrue(observed.contains(where: { $0["state"] as? String == "registered" }),
-                      "Private native SIP did not register; states/codes: " + registrationSummary)
+                      "Private native SIP did not register; elapsed=" +
+                      String(format: "%.3fs", ProcessInfo.processInfo.systemUptime - registrationStarted) +
+                      "; states/codes: " + registrationSummary)
         let callID: String
         if direction == "outgoing" {
             callID = "private-outgoing-" + UUID().uuidString

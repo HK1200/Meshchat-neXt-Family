@@ -69,3 +69,40 @@ def test_outgoing_wire_proof_requires_an_invite_and_its_matching_ack(tmp_path):
     value = json.loads((tmp_path/'observed.json').read_text())
     assert value['bound_local_interface'] and value['completed_calls'] == 1
     assert all('@' not in row for row in value['last_messages'])
+
+
+def test_registration_diagnostics_distinguish_bad_nonce_without_retaining_secrets(tmp_path):
+    import json
+    import time
+    peer = fixture.RecordedCallPeer(tmp_path, 'outgoing', media_host='127.0.0.1')
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client:
+            client.bind(('127.0.0.1', 0)); client.settimeout(3)
+            wrong = (f'REGISTER sip:127.0.0.1:{peer.port} SIP/2.0\r\n'
+                     'Via: SIP/2.0/UDP 127.0.0.1;branch=z9hG4bKprivate\r\n'
+                     'From: <sip:private@127.0.0.1>;tag=test\r\n'
+                     'To: <sip:private@127.0.0.1>\r\n'
+                     'Call-ID: private-challenge\r\nCSeq: 1 REGISTER\r\n'
+                     f'Authorization: Digest username="{peer.user}", realm="{peer.realm}", '
+                     'nonce="different-private-nonce", response="invalid"\r\n'
+                     'Content-Length: 0\r\n\r\n')
+            client.sendto(wrong.encode(), ('127.0.0.1', peer.port))
+            assert client.recvfrom(65535)[0].startswith(b'SIP/2.0 401 Unauthorized')
+            assert not peer.authenticated
+            wire.register(peer, client)
+            deadline = time.monotonic() + 2
+            while time.monotonic() < deadline:
+                value = json.loads((tmp_path/'observed.json').read_text())
+                if len(value['trace']) == 2: break
+                time.sleep(0.01)
+            bad, accepted = value['trace']
+            assert bad['status'] == 401 and bad['authorization_present']
+            assert bad['username_matches'] and bad['realm_matches']
+            assert not bad['nonce_matches'] and not bad['digest_valid']
+            assert accepted['status'] == 200 and accepted['digest_valid'] and accepted['nonce_matches']
+            assert value['fixture_started_epoch'] <= bad['received_epoch'] <= accepted['received_epoch']
+            encoded = json.dumps(value)
+            for secret in (peer.user, peer.realm, peer.password, peer.nonce, 'different-private-nonce', 'invalid'):
+                assert secret not in encoded
+    finally:
+        peer.close()

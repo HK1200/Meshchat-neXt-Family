@@ -348,15 +348,21 @@ run_device_tests() {
     local unit_result="$result_set/$device-native.xcresult"
     local ui_result="$result_set/$device-ui.xcresult"
     failed_result_bundle="$unit_result"
+    local native_status=0 export_status=0
     if xcodebuild test-without-building "${native_test_arguments[@]}" \
         -only-testing:NextRuntimeProbeUnitTests \
         -destination "platform=iOS Simulator,arch=$simulator_arch,id=$destination" \
         -resultBundlePath "$unit_result" -parallel-testing-enabled NO \
         -test-timeouts-enabled YES -default-test-execution-time-allowance 600 \
         -maximum-test-execution-time-allowance 900; then
-        xcrun xcresulttool get test-results summary --path "$unit_result" > "$result_set/$device-native-summary.json" || return $?
-        xcrun xcresulttool get test-results tests --path "$unit_result" > "$result_set/$device-native-tests.json" || return $?
-    else return $?; fi
+        native_status=0
+    else native_status=$?; fi
+    # Failed native runs need the same machine-readable original records.
+    # Preserve the actual xcodebuild failure; exporting diagnostics is no pass.
+    xcrun xcresulttool get test-results summary --path "$unit_result" > "$result_set/$device-native-summary.json" || export_status=$?
+    xcrun xcresulttool get test-results tests --path "$unit_result" > "$result_set/$device-native-tests.json" || export_status=$?
+    if (( native_status != 0 )); then return "$native_status"; fi
+    if (( export_status != 0 )); then return "$export_status"; fi
     if [[ "${NEXT_PROBE_UNIT_ONLY:-false}" == true ]]; then
         cp "$result_set/$device-native-summary.json" "$result_set/$device-summary.json" || return $?
         cp "$result_set/$device-native-tests.json" "$result_set/$device-tests.json" || return $?

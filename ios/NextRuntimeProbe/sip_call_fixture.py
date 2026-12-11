@@ -9,6 +9,7 @@ import importlib.util
 import json
 from pathlib import Path
 import secrets
+import re
 import signal
 import socket
 import threading
@@ -31,6 +32,7 @@ class RecordedCallPeer(signaling.CallPeer):
         self.outgoing_invites = set()
         self.record_lock = threading.RLock()
         self.started = time.monotonic()
+        self.started_epoch = time.time()
         self.trace = []
         self.invite_queued = False
         # Incoming signaling can use loopback with a real SDP interface.
@@ -52,7 +54,7 @@ class RecordedCallPeer(signaling.CallPeer):
     def _record(self):
         value = dict(host=self.host, mode=self.mode, authenticated=self.authenticated,
                      invite_requested=self.invited, invite_queued=self.invite_queued,
-                     trace=list(self.trace),
+                     trace=list(self.trace), fixture_started_epoch=self.started_epoch,
                      registrations=len(self.registrations), unregistrations=len(self.unregistrations),
                      completed_calls=len(self.completed_calls),
                      scope='loopback' if self.host == '127.0.0.1' else 'local-interface',
@@ -87,7 +89,19 @@ class RecordedCallPeer(signaling.CallPeer):
             self.record()
             raise
         if first.startswith('REGISTER '):
-            self.observe('REGISTER response queued', status=200 if authorized else 401)
+            # Record reasons and timing, never digest values, account identifiers,
+            # nonces, passwords or the full packet. This distinguishes a delayed
+            # client from an authorization mismatch on a loaded simulator host.
+            auth = headers.get('authorization', '')
+            fields = {key.lower(): quoted or bare for key, quoted, bare in
+                      re.findall(r'(\w+)=(?:"([^"]*)"|([^,\s]+))', auth)}
+            self.observe('REGISTER response queued', status=200 if authorized else 401,
+                         received_epoch=time.time(), authorization_present=bool(auth),
+                         username_matches=fields.get('username') == self.user,
+                         realm_matches=fields.get('realm') == self.realm,
+                         nonce_matches=fields.get('nonce') == self.nonce,
+                         digest_valid=authorized,
+                         unregister=headers.get('expires') == '0' or 'expires=0' in headers.get('contact', ''))
         if self.call_complete:
             if self.mode == 'incoming' and identifier == self.call_id:
                 self.completed_calls.add(identifier)

@@ -268,7 +268,7 @@ wake a fully suspended device.
 
 ### neXt bots (development source)
 
-Open **More → Tools → Bots**, choose a bundled template, review its settings
+Open **More → Tools → LXMFy Bots**, choose a bundled template, review its settings
 and select **Create & Start**. The templates include Echo, Notes, Reminders,
 custom fixed replies and Relay Chat. A new Echo Bot sends a welcome on your
 first message; then try `echo Hello`. Select **Chat** beside a saved bot to open

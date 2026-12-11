@@ -127,6 +127,24 @@ reuse 889.1's app archives. Browser viewport checks do not qualify native iOS.
 The new bot source has not been installed on either owner app; current Xcode
 and physical verification remain pending.
 
+The first bot-source native qualification did not pass: compact and iPad
+original records each passed all 446 native checks; compact also completed the
+Forwarder interface case. Its new bot journey used an incorrect card label,
+now corrected to **LXMFy Bots**, with a bounded longer scroll for the actual
+last card. The iPad recording retained a collapsed More section after a
+coordinate tap; the test now activates the actual settled element once and
+requires its expanded chevron before scrolling to Tools. The large-phone
+native SIP registration failed after repeated private 401 replies and late
+200 replies. Additional secret-free peer and client timing diagnostics preserve
+that investigation; no SIP deadline or production behavior is changed.
+
+All original failed artifacts remain retained. Native failures now also export
+machine-readable test records before returning the original failed build status.
+The inspection archive never acquired a macOS ARM runner; GitHub explicitly
+reported runner-capacity constraints. A fresh full qualification can use the
+existing Intel runner choice; cancellation and partial results do not count as
+passes. No owner app or saved setup was changed by these checks.
+
 The earlier forwarding failure was a real HTTP 403: an absolute URL caused the
 released request client to omit its required CSRF token. Relative API paths pass
 a regression using the unchanged shipped client; missing tokens remain blocked.

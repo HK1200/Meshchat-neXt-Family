@@ -443,11 +443,11 @@ final class ProbeUITests: XCTestCase {
                     XCTAssertEqual(XCTWaiter.wait(for: [drawerOpen], timeout: 15), .completed, app.debugDescription)
                 }
                 revealSidebarItem(more, in: web)
-                if !tools.exists || !tools.isHittable { tapSettledButton(more, in: web, app: app) }
+                expandMore(more, in: web, app: app)
             }
             revealSidebarItem(tools, in: web); tools.tap()
-            let card = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "robot Bots")).firstMatch
-            revealWebButton(card, in: web); card.tap()
+            let card = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "robot LXMFy Bots")).firstMatch
+            revealWebButton(card, in: web, maximumDrags: 20); card.tap()
             XCTAssertTrue(web.staticTexts["Bots run while neXt is active. iOS may pause them when the app is in the background."].firstMatch
                 .waitForExistence(timeout: 20), app.debugDescription)
         }
@@ -534,7 +534,7 @@ final class ProbeUITests: XCTestCase {
                     XCTAssertEqual(XCTWaiter.wait(for: [drawerOpen], timeout: 15), .completed, app.debugDescription)
                 }
                 revealSidebarItem(more, in: web)
-                if !tools.exists || !tools.isHittable { tapSettledButton(more, in: web, app: app) }
+                expandMore(more, in: web, app: app)
             }
             revealSidebarItem(tools, in: web); tools.tap()
             let card = web.links.matching(NSPredicate(format: "label CONTAINS %@", "Forwarder")).firstMatch
@@ -606,7 +606,7 @@ final class ProbeUITests: XCTestCase {
                     XCTAssertEqual(XCTWaiter.wait(for: [drawerOpen], timeout: 15), .completed, app.debugDescription)
                 }
                 revealSidebarItem(more, in: web)
-                if !tools.exists || !tools.isHittable { tapSettledButton(more, in: web, app: app) }
+                expandMore(more, in: web, app: app)
             }
             revealSidebarItem(tools, in: web); tools.tap()
             let card = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "package-variant Repository server")).firstMatch
@@ -682,7 +682,7 @@ final class ProbeUITests: XCTestCase {
                 // identity footer. Scroll the actual navigation area before tapping.
                 revealSidebarItem(more, in: web)
                 XCTAssertTrue(more.waitForExistence(timeout: 15) && more.isHittable, app.debugDescription)
-                if !tools.exists || !tools.isHittable { tapSettledButton(more, in: web, app: app) }
+                expandMore(more, in: web, app: app)
             }
             // Expanding More can place its children below the fixed identity
             // footer. Reveal Tools inside the same navigation scroll area.
@@ -753,7 +753,7 @@ final class ProbeUITests: XCTestCase {
                     // More must be inside the navigation viewport, above the fixed
                     // identity footer, before the actual expansion tap.
                     revealSidebarItem(more, in: web)
-                    XCTAssertTrue(more.isHittable, app.debugDescription); tapSettledButton(more, in: web, app: app)
+                    XCTAssertTrue(more.isHittable, app.debugDescription); expandMore(more, in: web, app: app)
                 }
             }
             revealSidebarItem(tools, in: web)
@@ -1890,6 +1890,19 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: timeout), app.debugDescription)
     }
 
+    private func expandMore(_ more: XCUIElement, in web: XCUIElement, app: XCUIApplication) {
+        // The original iPad recording retained a collapsed More after its
+        // coordinate tap. Activate the actual settled element once and require
+        // its expanded state before trying to scroll a child into view.
+        // A child below the viewport does not mean More should be collapsed.
+        if more.label.hasSuffix("chevron-down") {
+            tapSettledButton(more, in: web, app: app, native: true)
+        }
+        let expanded = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label ENDSWITH %@", "chevron-up"), object: more)
+        XCTAssertEqual(XCTWaiter.wait(for: [expanded], timeout: 15), .completed, app.debugDescription)
+    }
+
     private func revealSidebarItem(_ item: XCUIElement, in web: XCUIElement) {
         // The retained compact-phone hierarchy exposes the actual scroll area
         // as Primary, navigation. A whole-WebView swipe can start on its fixed
@@ -1906,11 +1919,14 @@ final class ProbeUITests: XCTestCase {
                       "The sidebar item must be inside its own visible scroll area: \(XCUIApplication().debugDescription)")
     }
 
-    private func revealWebButton(_ button: XCUIElement, in web: XCUIElement, timeout: TimeInterval = 10) {
+    private func revealWebButton(_ button: XCUIElement, in web: XCUIElement, timeout: TimeInterval = 10, maximumDrags: Int = 8) {
         let app = XCUIApplication()
         XCTAssertTrue(button.waitForExistence(timeout: timeout), app.debugDescription)
         let main = web.otherElements.matching(NSPredicate(format: "label == %@", "main")).firstMatch
-        for _ in 0..<8 {
+        // The Bots card is below the other tools. Its scoped 20-drag bound
+        // covers the retained 3,848-point compact layout at <=360 points/drag.
+        // Other controls retain eight drags and every case keeps its deadline.
+        for _ in 0..<maximumDrags {
             let target = button.frame
             let visibleWeb = web.frame.intersection(app.frame)
             // Keep tool-page drags out of the fixed sidebar. A modal control
