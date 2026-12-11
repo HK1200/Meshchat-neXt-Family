@@ -446,7 +446,7 @@ final class ProbeUITests: XCTestCase {
                         predicate: NSPredicate(format: "exists == true AND hittable == true"), object: messages)
                     XCTAssertEqual(XCTWaiter.wait(for: [drawerOpen], timeout: 15), .completed, app.debugDescription)
                 }
-                revealWebButton(more, in: web)
+                revealSidebarItem(more, in: web)
                 if !tools.exists || !tools.isHittable { tapSettledButton(more, in: web, app: app) }
             }
             revealSidebarItem(tools, in: web); tools.tap()
@@ -518,7 +518,7 @@ final class ProbeUITests: XCTestCase {
                         predicate: NSPredicate(format: "exists == true AND hittable == true"), object: messages)
                     XCTAssertEqual(XCTWaiter.wait(for: [drawerOpen], timeout: 15), .completed, app.debugDescription)
                 }
-                revealWebButton(more, in: web)
+                revealSidebarItem(more, in: web)
                 if !tools.exists || !tools.isHittable { tapSettledButton(more, in: web, app: app) }
             }
             revealSidebarItem(tools, in: web); tools.tap()
@@ -591,9 +591,9 @@ final class ProbeUITests: XCTestCase {
                         predicate: NSPredicate(format: "exists == true AND hittable == true"), object: messages)
                     XCTAssertEqual(XCTWaiter.wait(for: [drawerOpen], timeout: 15), .completed, app.debugDescription)
                 }
-                // More can sit outside the navigation viewport. Require it to be
-                // visible in the web view before the actual expansion tap.
-                revealWebButton(more, in: web)
+                // The retained large-phone recording shows More behind the fixed
+                // identity footer. Scroll the actual navigation area before tapping.
+                revealSidebarItem(more, in: web)
                 XCTAssertTrue(more.waitForExistence(timeout: 15) && more.isHittable, app.debugDescription)
                 if !tools.exists || !tools.isHittable { tapSettledButton(more, in: web, app: app) }
             }
@@ -663,9 +663,9 @@ final class ProbeUITests: XCTestCase {
                 }
                 XCTAssertTrue(more.waitForExistence(timeout: 15), app.debugDescription)
                 if !tools.exists || !tools.isHittable {
-                    // Require a visible More control before expanding it; actual
-                    // sidebar links retain their navigation-area checks.
-                    revealWebButton(more, in: web)
+                    // More must be inside the navigation viewport, above the fixed
+                    // identity footer, before the actual expansion tap.
+                    revealSidebarItem(more, in: web)
                     XCTAssertTrue(more.isHittable, app.debugDescription); tapSettledButton(more, in: web, app: app)
                 }
             }
