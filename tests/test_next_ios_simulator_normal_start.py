@@ -596,3 +596,90 @@ def test_expired_inspection_budget_cannot_start_a_second_query(tmp_path):
     assert [c[2] for c in fixture.calls] == ["list"] and fixture.requests == []
     assert len(result["read_only_control_attempts"]) == 1
     assert result["all_XCTest_UI_journeys_still_required"]
+
+
+def test_owned_kernel_exit_can_verify_a_missing_simulator_stop_ack(tmp_path):
+    fixture = PrivateSimulator(tmp_path, stop=1)
+    calls = []
+    report = tmp_path / "proof.json"
+    result = MODULE["prepare"](
+        IDENTIFIER, report, timeout=0.5, run=fixture.run, request_status=fixture.request,
+        clock=lambda: fixture.elapsed, epoch=lambda: 1000, sleep=fixture.sleep,
+        executable=lambda pid: kernel_path(fixture),
+        stop_process=lambda pid, identifier: calls.append((pid, identifier)) or
+            dict(ok=True, process_exited=True, kernel_ownership_verified=True))
+    assert result["ok"] and result["normal_stop_verified_by_kernel"]
+    assert result["all_XCTest_UI_journeys_still_required"]
+    assert calls == [(27100, IDENTIFIER)]
+
+
+def test_verified_cleanup_cannot_promote_an_unpainted_startup(tmp_path):
+    fixture = PrivateSimulator(tmp_path, painted=False, stop=1)
+    report = tmp_path / "proof.json"
+    with pytest.raises(TimeoutError):
+        MODULE["prepare"](
+            IDENTIFIER, report, timeout=0.5, run=fixture.run, request_status=fixture.request,
+            clock=lambda: fixture.elapsed, epoch=lambda: 1000, sleep=fixture.sleep,
+            executable=lambda pid: kernel_path(fixture),
+            stop_process=lambda *_: dict(ok=True, process_exited=True))
+    result = json.loads(report.read_text())
+    assert not result["ok"] and result["normal_app_terminated_before_XCTest"]
+    assert fixture.requests == []
+
+
+def test_kernel_stop_is_owned_bounded_and_does_not_escalate(tmp_path):
+    fixture = PrivateSimulator(tmp_path)
+    now = [0.0]
+    signals = []
+    alive = [True]
+    def send(pid, sig):
+        signals.append((pid, sig))
+        alive[0] = False
+    result = MODULE["stop_owned_process"](
+        27100, IDENTIFIER, executable=lambda _: kernel_path(fixture),
+        alive=lambda _: alive[0], send_signal=send,
+        clock=lambda: now[0], sleep=lambda seconds: now.__setitem__(0, now[0] + seconds))
+    import signal
+    assert result["ok"] and result["process_exited"] and result["kernel_ownership_verified"]
+    assert signals == [(27100, signal.SIGTERM)]
+
+
+@pytest.mark.parametrize("path", [None, "/bin/sleep", "/tmp/NextRuntimeProbe.app/NextRuntimeProbe",
+    "/CoreSimulator/Devices/ffffffff-ffff-4fff-bfff-ffffffffffff/data/NextRuntimeProbe.app/NextRuntimeProbe"])
+def test_kernel_stop_never_signals_a_foreign_or_unknown_process(path):
+    signals = []
+    result = MODULE["stop_owned_process"](
+        27100, IDENTIFIER, executable=lambda _: path, alive=lambda _: True,
+        send_signal=lambda *args: signals.append(args))
+    assert not result["ok"] and signals == []
+
+
+def test_already_exited_kernel_process_needs_no_signal():
+    signals = []
+    result = MODULE["stop_owned_process"](
+        27100, IDENTIFIER, executable=lambda _: None, alive=lambda _: False,
+        send_signal=lambda *args: signals.append(args))
+    assert result["ok"] and result["already_exited"] and signals == []
+
+
+def test_lingering_owned_process_does_not_gain_an_unbounded_or_force_kill(tmp_path):
+    fixture = PrivateSimulator(tmp_path)
+    now = [0.0]
+    signals = []
+    result = MODULE["stop_owned_process"](
+        27100, IDENTIFIER, executable=lambda _: kernel_path(fixture), alive=lambda _: True,
+        send_signal=lambda *args: signals.append(args), clock=lambda: now[0],
+        sleep=lambda seconds: now.__setitem__(0, now[0] + seconds))
+    import signal
+    assert not result["ok"] and not result["process_exited"]
+    assert 5 <= now[0] < 5.11 and signals == [(27100, signal.SIGTERM)]
+
+
+def test_recycled_process_blocks_handoff_without_a_second_signal(tmp_path):
+    fixture = PrivateSimulator(tmp_path)
+    paths = iter([kernel_path(fixture), "/bin/sleep"])
+    signals = []
+    result = MODULE["stop_owned_process"](
+        27100, IDENTIFIER, executable=lambda _: next(paths), alive=lambda _: True,
+        send_signal=lambda *args: signals.append(args))
+    assert not result["ok"] and len(signals) == 1

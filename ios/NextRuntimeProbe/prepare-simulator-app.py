@@ -12,6 +12,7 @@ import sys
 import json
 from pathlib import Path
 import re
+import signal
 import subprocess
 import time
 from urllib.parse import urlsplit
@@ -36,6 +37,66 @@ def native_process_path(pid):
     buffer = ctypes.create_string_buffer(4096)
     length = function(pid, buffer, len(buffer))
     return os.fsdecode(buffer.value) if 0 < length < len(buffer) else None
+
+
+def process_alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def stop_owned_process(pid, identifier, *, executable=None, alive=process_alive,
+                       send_signal=os.kill, clock=time.monotonic, sleep=time.sleep):
+    """Stop a previously verified normal app, never trust a process argv.
+
+    No process lookup or signal is attempted on non-macOS hosts by default.
+    Test callbacks can replace kernel reads and signals with isolated fixtures.
+    A disappeared process needs no signal; a live one must still have the exact
+    owned simulator's neXt executable. Only SIGTERM is used, with five seconds
+    to prove exit. Any uncertain or reused process blocks the handoff.
+    """
+    result = dict(ok=False, kernel_ownership_verified=False, process_exited=False,
+                  maximum_seconds=5, foreign_process_signaled=False)
+    identifier = str(uuid.UUID(identifier))
+    if type(pid) is not int or not 0 < pid < 2**31:
+        return result
+    if executable is None:
+        if sys.platform != "darwin":
+            return result
+        executable = native_process_path
+    if not alive(pid):
+        result.update(ok=True, process_exited=True, already_exited=True)
+        return result
+    path = executable(pid)
+    if (not isinstance(path, str)
+            or "/coresimulator/devices/" + identifier + "/" not in path.lower()
+            or not path.lower().endswith("/nextruntimeprobe.app/nextruntimeprobe")):
+        return result
+    result["kernel_ownership_verified"] = True
+    try:
+        send_signal(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        result.update(ok=True, process_exited=True)
+        return result
+    except OSError:
+        return result
+    deadline = clock() + 5
+    while clock() < deadline:
+        if not alive(pid):
+            result.update(ok=True, process_exited=True)
+            return result
+        # A recycled PID must never receive another signal or qualify as the
+        # previously verified app. Do not retry or escalate to SIGKILL.
+        if executable(pid) != path:
+            return result
+        sleep(0.1)
+    result["process_exited"] = not alive(pid)
+    result["ok"] = result["process_exited"]
+    return result
 
 
 def owned(inventory, identifier):
@@ -126,10 +187,16 @@ def prepare(
     epoch=time.time,
     sleep=time.sleep,
     executable=None,
+    stop_process=None,
 ):
     if not 0 < timeout <= MAX_SECONDS:
         raise ValueError("Normal startup needs a bounded positive deadline")
+    native_kernel_proof = executable is None or executable is native_process_path
     executable = native_process_path if executable is None else executable
+    # An injected readiness fixture must never authorize real host signals.
+    # Tests that exercise fallback explicitly supply their own harmless stopper.
+    stopper = stop_owned_process if stop_process is None and native_kernel_proof else stop_process
+    owned_pid = None
     # Parse before any command; a physical iPad UDID cannot reach simctl.
     identifier = str(uuid.UUID(identifier))
     report = Path(report)
@@ -261,6 +328,8 @@ def prepare(
                 value["last_condition"] = {
                     "stage": "owned-live-executable", "matched": owned_process
                 }
+                if owned_process:
+                    owned_pid = runtime_pid
                 if (
                     owned_process
                     and render_file.is_file()
@@ -302,6 +371,7 @@ def prepare(
         value.update(ok=False, error_kind=type(error).__name__)
         raise
     finally:
+        normal_ready = value.get("ok") is True
         if attempted:
             try:
                 # Stopping is independently bounded and still mandatory: a
@@ -323,6 +393,16 @@ def prepare(
                     cleanup_failed=True,
                     cleanup_error_kind=type(cleanup).__name__,
                 )
+            if value.get("cleanup_failed") and owned_pid is not None and stopper is not None:
+                try:
+                    stopped = stopper(owned_pid, identifier)
+                except (OSError, ValueError):
+                    stopped = dict(ok=False, process_exited=False)
+                value["normal_stop_kernel_fallback"] = stopped
+                if stopped.get("ok") is True and stopped.get("process_exited") is True:
+                    value.update(ok=normal_ready, cleanup_failed=False,
+                                 normal_app_terminated_before_XCTest=True,
+                                 normal_stop_verified_by_kernel=True)
         report.write_text(json.dumps(value, indent=2) + "\n")
     if not value["ok"]:
         raise RuntimeError("The normal simulator app could not be stopped safely")
