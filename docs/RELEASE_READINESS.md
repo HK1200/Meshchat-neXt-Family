@@ -18,7 +18,7 @@ TestFlight and App Store submission remain on hold.
 · [Family downloads](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.35)
 
 CI, Security and Scorecard passed for the tested application sources:
-Family `e71edaa` and neXt `b4c86e1`. Passing those checks does not qualify an
+Family `8fa8345` and neXt `b4c86e1`. Passing those checks does not qualify an
 incomplete native journey or complete the store-distribution requirements.
 
 ## Android and desktop evidence
@@ -74,17 +74,21 @@ Private standard RNX and RNSh checks passed, and legacy sessions remain readable
 Invalid saved command metadata is rejected without overwriting the file.
 
 The complete native workflows still require **1,413 actual passing cases**:
-446 native and 25 interface cases per display. The current iPad rerun completed
-RNX, backup and the first signed-message/file-export checks before encountering
-iPadOS's collapsed keyboard assistant. Compact-phone recordings show the Tools
-list scrolled past its target; an earlier large-phone run lost keyboard focus.
-Original failed results and recordings are retained. The test repair expands the
-visible system Keyboard control after file export, confirms focus and exact
-Forwarder values, and uses bounded drags inside the main pane in either direction.
-Every original signed-reply, file-export, identity, status and restart assertion
-remains required. Case deadlines and application inputs are unchanged. Reusing
-an immutable archive requires an exact source comparison; any runtime change
-requires fresh archives. The candidate is not installed or publicly qualified.
+446 native and 25 interface cases per display. Both compact and large iPhone
+runs now passed all **471 actual cases each**, independently checked against
+their original artifacts. The iPad rerun passed the earlier keyboard and
+messaging checks before its RNode toolbar tap failed to open the settings sheet.
+That journey now uses the existing settled native-toolbar helper, including its
+system-banner check, before one real tap. The original sheet, radio-profile,
+identity, disabled-transmission and restart assertions remain required.
+
+Original failed results and recordings are retained. The preceding repairs
+expand the visible system Keyboard control after file export, confirm focus and
+exact Forwarder values, and use bounded drags inside the main pane in either
+direction. Every original signed-reply and file-export assertion remains.
+Case deadlines and application inputs are unchanged. Reusing an immutable
+archive requires an exact source comparison; any runtime change requires fresh
+archives. The candidate is not installed or publicly qualified.
 
 The earlier forwarding failure was a real HTTP 403: an absolute URL caused the
 released request client to omit its required CSRF token. Relative API paths pass

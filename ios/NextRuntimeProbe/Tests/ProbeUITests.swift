@@ -1420,7 +1420,9 @@ final class ProbeUITests: XCTestCase {
     }
 
     private func verifyRNodeEditor(_ app: XCUIApplication) {
-        app.buttons["next-rnode-settings"].tap()
+        // Settle the native toolbar and let any system banner clear first.
+        // Send one real tap; retain the existing sheet and saved-value waits.
+        tapSettledButton(app.buttons["next-rnode-settings"], in: app, app: app, native: true)
         let form = app.collectionViews["next-rnode-form"]
         XCTAssertTrue(form.waitForExistence(timeout: 15), app.debugDescription)
         let status = app.staticTexts["next-rnode-status"]
@@ -1452,7 +1454,9 @@ final class ProbeUITests: XCTestCase {
     }
 
     private func verifySavedRNodeEditor(_ app: XCUIApplication) {
-        app.buttons["next-rnode-settings"].tap()
+        // Settle the native toolbar and let any system banner clear first.
+        // Send one real tap; retain the existing sheet and saved-value waits.
+        tapSettledButton(app.buttons["next-rnode-settings"], in: app, app: app, native: true)
         let endpoint = app.textFields["next-rnode-endpoint"]
         XCTAssertTrue(endpoint.waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertEqual(endpoint.value as? String, "127.0.0.1")
