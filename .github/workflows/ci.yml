@@ -178,6 +178,15 @@ jobs:
             --basetemp "$PWD/temp-tests/repository-controls"
           NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
             python ios/test-next-repository-app.py temp-tests/repository-app
+      - name: Verify durable message forwarding and private alias replies
+        run: |
+          NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
+            python -m pytest -q ios/test-next-forwarder-runtime.py ios/test-next-forwarder-durability.py \
+            --basetemp "$PWD/temp-tests/forwarder-controls"
+          NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
+            python ios/test-next-forwarder-alias-lifecycle.py temp-tests/forwarder-alias-lifecycle
+          NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
+            python ios/test-next-forwarder-wire.py --folder temp-tests/forwarder-wire
       - name: Verify FileSync with the unchanged peer and segmented resources
         run: |
           NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \

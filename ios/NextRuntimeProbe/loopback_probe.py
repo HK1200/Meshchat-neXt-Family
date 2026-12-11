@@ -245,7 +245,7 @@ class ConversationHistory:
         return bool(isinstance(address, str) and re.fullmatch(r"[a-f0-9]{32}", address)
                     and self.db.execute("SELECT 1 FROM messages WHERE peer = ? AND " + self.VISIBLE + " LIMIT 1", (address,)).fetchone())
 
-    def save(self, peer, row, *, pending=None, replace_failed=None):
+    def save(self, peer, row, *, pending=None, replace_failed=None, before_commit=None):
         with self.db:
             if replace_failed is not None:
                 prior = self.message_record(replace_failed)
@@ -295,6 +295,8 @@ class ConversationHistory:
                 durable_outbox.remove(self.db, replace_failed)
                 self.db.execute("DELETE FROM messages WHERE hash = ?", (replace_failed,))
                 self.db.execute("DELETE FROM notification_metadata WHERE hash = ?", (replace_failed,))
+            if before_commit is not None:
+                before_commit()
         return {**row, "id": message_id}
 
     def cancel_message(self, key):
@@ -430,7 +432,7 @@ class ConversationHistory:
         self.db.close()
 
 
-async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=None, meshcore_factory=None, sip_factory=None, voice_factory=None, map_factory=None, relay_factory=None, telemetry_factory=None, location_factory=None, network_factory=None, file_factory=None, terminal_factory=None, nomad_factory=None, remote_factory=None, filesync_factory=None, repository_factory=None):
+async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=None, meshcore_factory=None, sip_factory=None, voice_factory=None, map_factory=None, relay_factory=None, telemetry_factory=None, location_factory=None, network_factory=None, file_factory=None, terminal_factory=None, nomad_factory=None, remote_factory=None, filesync_factory=None, repository_factory=None, forwarder_factory=None):
     loop = asyncio.get_running_loop()
     clients = set()
     tasks = set()
@@ -446,13 +448,14 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
     remote_execution = None
     filesync = None
     repository = None
+    forwarder = None
     nomad = None
     closing = False
     pending_active = set()
     pending_retry_at = {}
     outbound_stops = {}
 
-    def persist(row):
+    def persist(row, *, incoming_message=None):
         address = row["destination_hash"] if row["is_outbound"] else row["source_hash"]
         if not re.fullmatch(r"[a-f0-9]{32}", address):
             return None, False
@@ -471,7 +474,8 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
             # A database error is different: it must leave mailbox data unacked.
             if row["is_outbound"] or row.get("is_private_telemetry"):
                 return None, True
-        saved = history.save(address, row)
+        before_commit = (lambda: forwarder.accept(incoming_message, in_transaction=True)) if forwarder is not None and incoming_message is not None else None
+        saved = history.save(address, row, before_commit=before_commit)
         return (None if row.get("is_private_telemetry") else saved), True
 
     async def notify(kind, row):
@@ -495,8 +499,9 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
     def schedule(kind, row):
         track(publish(kind, row))
 
-    def commit_received(row):
-        saved, accepted = persist(row)
+    def commit_received(received):
+        row, message = received
+        saved, accepted = persist(row, incoming_message=message)
         if saved is not None:
             # Notify after commit, without making transport receipt depend on
             # a slow or disconnected web view consuming the WebSocket event.
@@ -506,7 +511,7 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
     inbox = DurableInbox(loop, commit_received)
 
     def inbound(message):
-        return inbox.receive(record(message, "received"))
+        return inbox.receive((record(message, "received"), message))
 
     settings = json.loads(fixture.read_text(encoding="utf-8"))
     if not device and peer_settings is not None:
@@ -1315,6 +1320,8 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
                         continue
                     if isinstance(data, dict) and data.get("type") == "ping":
                         await client.send_json({"type": "pong"})
+                    elif forwarder is not None and isinstance(data, dict) and data.get("type") == "lxmf.forwarding.rules.get":
+                        await client.send_json(forwarder.status())
                     elif nomad is not None:
                         await nomad.handle(client, data)
         finally:
@@ -1372,6 +1379,14 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
                 except (ConnectionError, RuntimeError): clients.discard(client)
         filesync = filesync_factory(probe, ready_file.parent / 'filesync' / own, blocks.denies, filesync_event)
         filesync.register(app.router)
+    if forwarder_factory:
+        async def forwarder_event(value):
+            for client in tuple(clients):
+                try: await client.send_json(value)
+                except (ConnectionError, RuntimeError): clients.discard(client)
+        forwarder = forwarder_factory(probe, ready_file.parent / "forwarder" / own,
+            blocks.denies, forwarder_event, journal_database=history.db)
+        forwarder.register(app.router)
     if repository_factory:
         repository = repository_factory(ready_file.parent / 'repository' / own,
             bundled_source=Path(frontend) / 'repository-server-bundled' / 'bundled')
@@ -1477,6 +1492,7 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
             with contextlib.suppress(OSError, ValueError): call_alerts.save_route(ready_file.parent, key, None)
 
     async def blocks_changed():
+        if forwarder: forwarder.refresh()
         if nomad: nomad.reconcile_blocks()
         contacts.clear(); contacts.update(history.contacts())
         if relay: relay.refresh_contacts()
@@ -1542,6 +1558,7 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
                 pass
         if filesync: await filesync.close()
         if repository: await repository.close()
+        if forwarder: await forwarder.close()
         if files: await files.close()
         if terminal: await terminal.close()
         if remote_execution: await remote_execution.close()
@@ -1575,9 +1592,10 @@ def run_for_app(ready_file):
         from rnx_runtime import RemoteExecutionRuntime
         from filesync_runtime import FileSyncRuntime
         from repository_runtime import RepositoryRuntime
+        from forwarder_runtime import ForwarderRuntime
         from nomad_runtime import NomadRuntime
         asyncio.run(serve(ready, resources / "frontend", fixture, device=fixture != simulator,
-                          peer_settings=overrides, meshcore_factory=NextMeshCore, sip_factory=NextSIPRuntime, voice_factory=ReticulumVoice, map_factory=MapRuntime, relay_factory=RelayRuntime, telemetry_factory=TelemetryRuntime, location_factory=LocationRuntime, network_factory=NetworkRuntime, file_factory=FileRuntime, terminal_factory=TerminalRuntime, nomad_factory=NomadRuntime, remote_factory=RemoteExecutionRuntime, filesync_factory=FileSyncRuntime, repository_factory=RepositoryRuntime))
+                          peer_settings=overrides, meshcore_factory=NextMeshCore, sip_factory=NextSIPRuntime, voice_factory=ReticulumVoice, map_factory=MapRuntime, relay_factory=RelayRuntime, telemetry_factory=TelemetryRuntime, location_factory=LocationRuntime, network_factory=NetworkRuntime, file_factory=FileRuntime, terminal_factory=TerminalRuntime, nomad_factory=NomadRuntime, remote_factory=RemoteExecutionRuntime, filesync_factory=FileSyncRuntime, repository_factory=RepositoryRuntime, forwarder_factory=ForwarderRuntime))
     except Exception as error:
         ready.with_suffix(".error").write_text(str(error), encoding="utf-8")
         raise

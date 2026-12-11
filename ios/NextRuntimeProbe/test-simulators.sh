@@ -109,6 +109,8 @@ python3 "$probe/rnx_frontend.py" staged/frontend
 node --test "$probe/test-native-filesync-export.mjs"
 python3 "$probe/filesync_frontend.py" staged/frontend
 python3 "$probe/repository_frontend.py" staged/frontend
+python3 "$probe/forwarder_frontend.py" staged/frontend
+NEXT_FORWARDER_PAGE="$PWD/staged/frontend/assets/ForwarderPage-Ddc-0EjJ.js" node --test "$probe/test-forwarder-frontend.mjs"
 python3 "$probe/network_frontend.py" staged/frontend
 node --test "$probe/test-native-archive-export.mjs"
 python3 "$probe/nomad_frontend.py" staged/frontend
@@ -137,7 +139,7 @@ cp "$family_ios/../app/src/main/python/family_call_wake.py" "$family_ios/../app/
 cp "$probe/voice_codec_probe.py" staged/voice_codec_probe.py
 cp "$probe/voice_runtime.py" staged/voice_runtime.py
 cp "$probe/blocked_destinations.py" "$probe/block_runtime.py" "$probe/contact_import.py" staged/
-cp "$probe/network_runtime.py" "$probe/remote_diagnostics.py" "$probe/file_runtime.py" "$probe/mobile_rncp_guard.py" "$probe/terminal_runtime.py" "$probe/rnx_runtime.py" "$probe/filesync_runtime.py" "$probe/repository_runtime.py" staged/
+cp "$probe/network_runtime.py" "$probe/remote_diagnostics.py" "$probe/file_runtime.py" "$probe/mobile_rncp_guard.py" "$probe/terminal_runtime.py" "$probe/rnx_runtime.py" "$probe/filesync_runtime.py" "$probe/repository_runtime.py" "$probe/forwarder_runtime.py" "$probe/forwarder_journal.py" "$probe/native_lxmf_aliases.py" staged/
 cp "$probe/location_sessions.py" "$probe/location_runtime.py" staged/
 test -s staged/location_sessions.py && test -s staged/location_runtime.py
 cp "$probe/map_runtime.py" staged/map_runtime.py

@@ -679,3 +679,30 @@ chooses an available port. Keep neXt running during the transfer. **Stop**
 closes the listener, and reopening neXt leaves it stopped while retaining its
 chosen files. This feature still requires current native/device qualification
 and is not present in the installed 819.1 preview.
+
+
+## neXt message forwarding (development candidate)
+
+Open **Tools → Forwarder**. Choose a rule name, enter the receiving contact's
+LXMF address, and optionally limit the rule to one sender's LXMF address.
+Save the rule. A successful save appears only after the app has stored it;
+a failed save leaves the typed rule available to correct and retry.
+
+An enabled rule forwards matching private messages and their supported file,
+photo or audio attachments. Replies use a separate return address for that
+sender and recipient so they can reach the original sender. Reticulum
+announces its public verification key; message contents remain encrypted to
+the recipient. Only the expected recipient's verified replies are accepted. Blocking a participant takes priority over forwarding rules. Private
+location updates and control packets are excluded.
+
+Use the rule's toggle to pause it or Delete to remove it. Pending forwarding
+work survives reopening the app and retries with the same signed message ID.
+The private queue holds up to 100 pending forwards and 50 MB of packet data.
+If it fills, the original message is still saved in the ordinary inbox and the
+Forwarder page reports the failure. Disabling a rule cancels its pending work
+and releases its return-address links.
+
+Keep neXt running for forwarding. iOS can suspend a TCP connection while the
+app is closed; pending forwards resume after reopening. Radio/background
+forwarding and the complete native interface journey still need qualification
+for this development candidate. No public iOS release is claimed.

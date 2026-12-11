@@ -422,6 +422,62 @@ final class ProbeUITests: XCTestCase {
         return text
     }
 
+    func testForwardingRulesCommitToggleAndSurviveReopen() throws {
+        executionTimeAllowance = 600
+        continueAfterFailure = false
+        let app = XCUIApplication(); app.terminate(); app.launchArguments = []; launchReady(app)
+        XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 120), app.debugDescription)
+        let original = ownLXMFAddress(in: app).label
+        func openForwarder() {
+            requireWebInterfaceReady(app)
+            let web = app.webViews.firstMatch
+            let tools = web.links["Tools"].firstMatch
+            if !tools.exists || !tools.isHittable {
+                let menu = web.buttons["menu"].firstMatch
+                if menu.exists && menu.isHittable { menu.tap() }
+                let more = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "dots-horizontal More ")).firstMatch
+                revealSidebarItem(more, in: web)
+                if !tools.exists || !tools.isHittable { more.tap() }
+            }
+            revealSidebarItem(tools, in: web); tools.tap()
+            let card = web.links.matching(NSPredicate(format: "label CONTAINS %@", "Forwarder")).firstMatch
+            revealWebButton(card, in: web); card.tap()
+            XCTAssertTrue(web.staticTexts["Forward private messages while neXt is running. Pending forwards resume when you reopen the app. Location updates are never forwarded."].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+        }
+        openForwarder()
+        let web = app.webViews.firstMatch
+        for (label, value) in [("Forwarding rule name", "Private UI forward"),
+                               ("Forwarding destination", String(repeating: "ab", count: 16)),
+                               ("Only from sender", String(repeating: "cd", count: 16))] {
+            let field = web.textFields[label].firstMatch
+            revealWebButton(field, in: web); field.tap(); field.typeText(value)
+            let done = app.toolbars.buttons["Done"].firstMatch
+            let hide = app.keyboards.buttons["Hide keyboard"].firstMatch
+            if done.exists && done.isHittable { done.tap() }
+            else if hide.exists && hide.isHittable { hide.tap() }
+            else { field.typeText("\n") }
+            XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
+        }
+        let add = web.buttons["Add forwarding rule"].firstMatch
+        revealWebButton(add, in: web); add.tap()
+        let name = web.staticTexts["Private UI forward"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 20), app.debugDescription)
+        let toggle = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Toggle forwarding rule ")).firstMatch
+        revealWebButton(toggle, in: web); toggle.tap()
+        let disabled = web.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Disabled")).firstMatch
+        XCTAssertTrue(disabled.waitForExistence(timeout: 20), app.debugDescription)
+        app.terminate(); launchReady(app); openForwarder()
+        XCTAssertTrue(name.waitForExistence(timeout: 20) && disabled.exists, app.debugDescription)
+        revealWebButton(toggle, in: web); toggle.tap()
+        XCTAssertTrue(disabled.waitForNonExistence(timeout: 20), app.debugDescription)
+        let delete = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Delete forwarding rule ")).firstMatch
+        revealWebButton(delete, in: web); delete.tap()
+        let confirm = web.buttons["Confirm"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10), app.debugDescription); confirm.tap()
+        XCTAssertTrue(name.waitForNonExistence(timeout: 20), app.debugDescription)
+        XCTAssertEqual(ownLXMFAddress(in: app).label, original)
+    }
+
     func testRepositorySharingRequiresStartAndReopensStopped() throws {
         executionTimeAllowance = 600
         continueAfterFailure = false

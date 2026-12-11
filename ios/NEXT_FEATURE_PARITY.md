@@ -13,17 +13,17 @@ same-account upgrade preserved all 6,313 files checked at that upgrade. Actual
 iPad messaging, readable keyboard/composer, the bell and own contact QR passed.
 Regular Family **47.6** remains intact.
 
-The development candidate adds RNX, RNS FileSync and the repository tool.
-RNX/FileSync **839.1** archives passed integrity verification. Their older
-simulator failures remain retained: sidebar targets outside the visible scroll
-area, an iPad keyboard that Return did not dismiss, and simulator input/startup
-observation timeouts. Repairs preserve the original checks. The repository
-addition changes application inputs and needs fresh archives and complete
-native verification; the 839.1 archive alone does not qualify it.
+The development candidate adds RNX, RNS FileSync, repository sharing and the
+message forwarder. The three **855.1** archives passed integrity verification
+before the forwarder was added. Simulator failure originals are retained:
+multiline tool-card labels, simulator launch/readiness limits and earlier input
+or startup-observer failures. The label repair preserves every interface check;
+an Apple Silicon comparison keeps the same readiness and test requirements.
 
-The complete new suites require **1,410 actual passing cases**: 446 native and
-24 interface cases on compact iPhone, large iPhone and iPad. These have not yet
-passed. This candidate has not been installed or publicly released.
+The forwarder changes application inputs and requires three fresh archives and
+**1,413 actual passing cases**: 446 native and 25 interface cases on compact
+iPhone, large iPhone and iPad. Complete current qualification is pending.
+This candidate has not been installed or publicly released.
 
 [819 complete checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48555217569)
 · [839 archives](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48628103381)
@@ -46,11 +46,12 @@ passed. This candidate has not been installed or publicly released.
 | RNX client | Standard authenticated command/result exchange, bounded output, cancellation, history and no replay passed local checks. No local shell listener is offered on iOS. | Complete candidate qualification, preserving upgrade and actual RNX controls. |
 | RNS FileSync | The unchanged pinned upstream protocol passed exact-byte segmented exchanges in both directions. Protected-server checks cover capability, CSRF, origin, path confinement, 64 MiB streaming and failed replacement. Related backend and JavaScript checks passed. | Complete current native suites and physical Start/Stop, file selection and export. |
 | Repository | Explicit Start/Stop and chosen-file sharing are wired into the real app server. Local checks passed 256 MiB streaming, exact failed-replacement preservation, access controls, shutdown and repeated requests without descriptor growth. The listener starts off. | Fresh archives, the new complete native journey and actual iPad controls. No device install is claimed. |
+| Message forwarder | Saved rules, sender filters, verified alias replies, ordinary inbox preservation, signed restart recovery, files/photos and committed interface saves passed local checks. A real protected-server crash/restart test verified both signatures and exact bytes; disabling its rule closes the alias links and preserves ordinary messaging. | Fresh archives, complete native interface suites, physical controls and radio/background forwarding. |
 | Mailbox and alerts | Offline recovery, signed hints/routes, provider mocks and native enrollment/cancellation are implemented. | Real APNs/PushKit tokens, deployed provider, suspended retrieval and alert taps. Personal signing and mocks do not establish Apple push delivery. |
 | Permissions and recovery | First-run/checkup, encrypted backup and native Files cancellation/restore have complete simulator checks. The owner saved an actual iPad backup. | Remaining OS prompts, disposable-profile restore and physical iPhone. |
 
-Bots and the message forwarder still lack dedicated iOS runtime support. Full
-desktop parity and public Apple readiness are not claimed.
+Bots still lack dedicated iOS runtime support. Full desktop parity and public
+Apple readiness are not claimed.
 
 ## Release requirements
 

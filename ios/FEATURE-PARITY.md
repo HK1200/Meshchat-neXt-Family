@@ -38,10 +38,18 @@ verified-signature status. Seven contacts, identity and saved radio/TCP profiles
 were preserved. Regular Family and neXt's six checked critical files remained
 byte-identical. This was an awake test, not a locked-screen delivery test.
 
-On 777.1, explicit Stop and automatic 15-minute expiry passed, but no fresh
-location reached the receiver. Current location acquisition and locked sharing
-remain unqualified. Sharing and background sharing remain off. The new bounded
-native log separates permission, coarse-fix, network and connection states.
+On 830.1, a fresh, signed private location update reached Mint over the isolated
+LoRa route while the iPad was securely locked. No iPad queries occurred during
+the measurement. The 15-minute session expired, followed by 90 seconds without
+fixes sampled after expiry. Saved policy readback then confirmed expiry and
+background sharing restored off. All seven contacts, 47 pre-test messages,
+identity and radio/TCP profiles were preserved. The separate test app was
+closed afterward to release its radios; regular Family was not launched.
+This does not qualify MeshCore location or a physical iPhone.
+
+A separate Guardian navigation repair returns an expired unlock to the password
+form instead of leaving an empty protected page. Its fresh unsigned archives
+and complete native checks remain required.
 
 ## Feature coverage
 
@@ -51,7 +59,7 @@ native log separates permission, coarse-fix, network and connection states.
 | Messages and attachments | Automatic/manual routes, fallback, signed Reticulum delivery, MeshCore, files/photos and native export are integrated. Physical attachment tests passed on 777.1; current awake incoming LoRa passed on 830.1. | Current reverse/incoming MeshCore, interruption/fallback and Wi-Fi handover. |
 | Radios | Selection, pairing help, reconnect lifecycle, batteries and private delivery are implemented. Current reconnection and incoming LoRa passed after releasing the competing phone. | Current power-cycle reconnect, locked alerts/taps, both message directions and physical iPhone. |
 | Calls | Approved callers, Automatic/manual routes, native controls, audio routes and signalling tests exist. Earlier iPad/9 SIP speech passed both ways. | Current speech/echo, headset/interruption, reconnect and locked incoming. |
-| Maps and location | Offline regions/downloads/imports, point ages, approved recipients, optional background sharing, expiry and Stop are implemented. Earlier Stop/expiry results remain scoped. | Diagnose current fresh acquisition, then prove locked delivery, expiry silence and restored settings. |
+| Maps and location | Offline regions/downloads/imports, point ages, approved recipients, optional background sharing, expiry and Stop are implemented. Current locked LoRa sharing, 15-minute expiry, post-expiry silence and restored preferences passed. | MeshCore location, current map import/export controls, handover and physical iPhone. |
 | Rooms and Relay Chat | GitHub builds retain approved rooms, discovery/QR and participant labels. Store editions exclude rooms and Relay Chat as directed. | Current GitHub physical-room controls and each new Store restriction check. |
 | Mailbox and push | Reconnect, inbox signals, opt-in enrollment, signed hints/routes and mock-provider checks are implemented. | Real Apple tokens, deployed provider and reliable suspended notifications. |
 | Recovery and distribution | Preserving upgrades, setup/recovery guidance and unsigned Store archives exist. | Physical iPhone, current reliability matrix, production signing, TestFlight and App Store review. |
