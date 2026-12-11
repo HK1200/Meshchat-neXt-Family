@@ -18,7 +18,7 @@ TestFlight and App Store submission remain on hold.
 · [Family downloads](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.35)
 
 CI, Security and Scorecard passed for the tested application sources:
-Family `a390f01` and neXt `b4c86e1`. Passing those checks does not qualify an
+Family `447f880` and neXt `b4c86e1`. Passing those checks does not qualify an
 incomplete native journey or complete the store-distribution requirements.
 
 ## Android and desktop evidence
@@ -68,14 +68,17 @@ radio attribution or suspended incoming calls.
 The development candidate adds RNX, RNS FileSync, repository sharing and
 message forwarding. All three **879.1** archives passed integrity checks after
 the forwarding authentication and listener-cleanup repairs. Each display passed
-all 446 native cases. The complete Forwarder and repository journeys passed on
-iPad and large iPhone; FileSync also passed on iPad. The whole workflows still
-failed: compact iPhone hit an XCTest snapshot timeout despite a visibly loaded
-app; the large-phone test searched for Open text hidden in its compact layout;
-the iPad RNX test encountered the collapsed system keyboard bar. These original
-failures and recordings are retained. Repairs use both actual folder-button
-labels and iPadOS's visible Keyboard control, preserving keyboard, typed-value,
-Files, identity and restart assertions. No application inputs changed in these
+all 446 native cases. In the latest full rerun, the complete Forwarder,
+repository and FileSync journeys passed on iPad and large iPhone. RNX also
+received its verified reply and remote exit status zero on both. The whole
+workflows still failed: compact iPhone's element-relative More event stalled
+while resolving its target, and the RNX test looked for a separate Stopped
+label instead of the actual session-list button. All three original archives,
+failed results, recordings and 1,338 native plus six completed UI case records
+are retained. Repairs target More through its captured visible frame and check
+the named RNX session's real status, opening the actual Sessions drawer on
+narrow displays. Signed reply, keyboard, typed-value, Files, identity and
+restart assertions remain required. No application inputs changed in these
 test repairs; reusing an immutable archive still requires explicit source
 comparison. Every fresh workflow must pass **1,413 actual cases**: 446 native
 and 25 interface cases per display. The neXt candidate is not installed or

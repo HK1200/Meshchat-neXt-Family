@@ -437,7 +437,7 @@ final class ProbeUITests: XCTestCase {
                 if menu.exists && menu.isHittable { menu.tap() }
                 let more = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "dots-horizontal More ")).firstMatch
                 revealSidebarItem(more, in: web)
-                if !tools.exists || !tools.isHittable { tapSettledButton(more, in: web, app: app, explicitCenter: true) }
+                if !tools.exists || !tools.isHittable { tapSettledButton(more, in: web, app: app) }
             }
             revealSidebarItem(tools, in: web); tools.tap()
             let card = web.links.matching(NSPredicate(format: "label CONTAINS %@", "Forwarder")).firstMatch
@@ -493,7 +493,7 @@ final class ProbeUITests: XCTestCase {
                 if menu.exists && menu.isHittable { menu.tap() }
                 let more = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "dots-horizontal More ")).firstMatch
                 revealSidebarItem(more, in: web)
-                if !tools.exists || !tools.isHittable { tapSettledButton(more, in: web, app: app, explicitCenter: true) }
+                if !tools.exists || !tools.isHittable { tapSettledButton(more, in: web, app: app) }
             }
             revealSidebarItem(tools, in: web); tools.tap()
             let card = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "package-variant Repository server")).firstMatch
@@ -563,7 +563,7 @@ final class ProbeUITests: XCTestCase {
                 // identity footer. Scroll the open sidebar before tapping it.
                 revealSidebarItem(more, in: web)
                 XCTAssertTrue(more.waitForExistence(timeout: 15) && more.isHittable, app.debugDescription)
-                if !tools.exists || !tools.isHittable { tapSettledButton(more, in: web, app: app, explicitCenter: true) }
+                if !tools.exists || !tools.isHittable { tapSettledButton(more, in: web, app: app) }
             }
             // Expanding More can place its children below the fixed identity
             // footer. Reveal Tools inside the same navigation scroll area.
@@ -624,7 +624,7 @@ final class ProbeUITests: XCTestCase {
                     // Require an actual visible target inside the scrollable
                     // sidebar, as the existing Tools journeys do.
                     revealSidebarItem(more, in: web)
-                    XCTAssertTrue(more.isHittable, app.debugDescription); tapSettledButton(more, in: web, app: app, explicitCenter: true)
+                    XCTAssertTrue(more.isHittable, app.debugDescription); tapSettledButton(more, in: web, app: app)
                 }
             }
             revealSidebarItem(tools, in: web)
@@ -675,21 +675,33 @@ final class ProbeUITests: XCTestCase {
         let create = web.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Create and start", "plus Create and start")).firstMatch
         revealWebButton(create, in: web); create.tap()
         let output = web.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", reply)).firstMatch
+        func stoppedSession() -> XCUIElement {
+            // The released page renders status inside its session-list button;
+            // there is no independent Stopped text in the output pane. Open the
+            // real Sessions drawer on narrow displays and require this exact
+            // named session to be stopped, both before and after restarting.
+            let saved = web.buttons.matching(NSPredicate(
+                format: "label BEGINSWITH[c] %@", "Private native RNX Stopped "
+            )).firstMatch
+            if !saved.exists || !saved.isHittable {
+                let sessions = web.buttons["Sessions"].firstMatch
+                if sessions.exists && sessions.isHittable {
+                    tapSettledButton(sessions, in: web, app: app)
+                }
+            }
+            XCTAssertTrue(saved.waitForExistence(timeout: 15) && saved.isHittable, app.debugDescription)
+            return saved
+        }
         XCTAssertTrue(output.waitForExistence(timeout: 75), app.debugDescription)
-        XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Stopped")).firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+        _ = stoppedSession()
         XCTAssertEqual(ownLXMFAddress(in: app).label, original)
         app.terminate(); launchReady(app)
         XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 120), app.debugDescription)
         openRNX()
-        let saved = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Private native RNX")).firstMatch
-        if !saved.exists || !saved.isHittable {
-            let showSessions = web.buttons["Show sessions"].firstMatch
-            if showSessions.exists && showSessions.isHittable { showSessions.tap() }
-        }
-        XCTAssertTrue(saved.waitForExistence(timeout: 20), app.debugDescription)
+        let saved = stoppedSession()
         revealWebButton(saved, in: web); saved.tap()
         XCTAssertTrue(output.waitForExistence(timeout: 20), app.debugDescription)
-        XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Stopped")).firstMatch.exists, app.debugDescription)
+        _ = stoppedSession()
         XCTAssertEqual(ownLXMFAddress(in: app).label, original)
     }
 
@@ -1723,6 +1735,10 @@ final class ProbeUITests: XCTestCase {
             button.tap()
             return
         }
+        // Use the verified frame already captured above. An element-relative
+        // coordinate re-queries WebKit accessibility during event synthesis;
+        // the retained compact-phone recording stalled there without opening
+        // More. The app-relative point still targets this same visible control.
         let origin = app.frame.origin
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
             dx: frame.midX - origin.x, dy: frame.midY - origin.y
