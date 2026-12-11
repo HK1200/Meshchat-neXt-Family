@@ -475,8 +475,17 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(composer.waitForExistence(timeout: 20), app.debugDescription)
         let send = web.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", "Send", "Send (")).firstMatch
         func sendText(_ text: String) {
-            tapSettledButton(composer, in: web, app: app, native: true)
+            // The retained iPad run typed the greeting normally, then its
+            // keyboard was minimized after a second focus tap; XCTest spent each
+            // later action waiting for an animation-complete notification.
+            // Reuse a visible keyboard; reacquire it only when absent. Real
+            // typing, the exact draft and both signed replies remain required.
+            retainScreen("Bot composer before typing")
+            if !app.keyboards.firstMatch.exists {
+                tapSettledButton(composer, in: web, app: app, native: true)
+            }
             requireSoftwareKeyboard(app, timeout: 5)
+            retainScreen("Bot composer keyboard ready")
             app.typeText(text)
             let typed = web.textViews.matching(NSPredicate(format: "value == %@", text)).firstMatch
             XCTAssertTrue(typed.waitForExistence(timeout: 15), app.debugDescription)
@@ -632,8 +641,12 @@ final class ProbeUITests: XCTestCase {
         let port = web.textFields["Repository port"].firstMatch
         revealWebButton(port, in: web)
         XCTAssertEqual(port.value as? String, "8787", app.debugDescription)
-        port.tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        // Use the same settled activation and real keyboard expansion as
+        // the passing Forwarder fields. The retained large-phone failure
+        // reached this form but its inferred tap left no software keyboard.
+        tapSettledButton(port, in: web, app: app, native: true)
+        requireSoftwareKeyboard(app, timeout: 10)
+        retainScreen("Repository port keyboard ready")
         port.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         port.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "0")
         let done = app.toolbars.buttons["Done"].firstMatch
@@ -1910,6 +1923,16 @@ final class ProbeUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
             dx: frame.midX - origin.x, dy: frame.midY - origin.y
         )).tap()
+    }
+
+    private func retainScreen(_ name: String) {
+        // XCTest left its video attachment pending after the keyboard timeout.
+        // Keep an actual screen image as well as AX snapshots in this disposable
+        // simulator; these contain only the synthetic test profile.
+        let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        image.name = name
+        image.lifetime = .keepAlways
+        add(image)
     }
 
     private func requireSoftwareKeyboard(_ app: XCUIApplication, timeout: TimeInterval) {
