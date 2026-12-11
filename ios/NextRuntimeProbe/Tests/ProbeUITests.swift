@@ -450,13 +450,17 @@ final class ProbeUITests: XCTestCase {
                                ("Forwarding destination", String(repeating: "ab", count: 16)),
                                ("Only from sender", String(repeating: "cd", count: 16))] {
             let field = web.textFields[label].firstMatch
-            revealWebButton(field, in: web); field.tap(); field.typeText(value)
+            revealWebButton(field, in: web)
+            tapSettledButton(field, in: web, app: app)
+            requireSoftwareKeyboard(app, timeout: 5)
+            app.typeText(value)
             let done = app.toolbars.buttons["Done"].firstMatch
             let hide = app.keyboards.buttons["Hide keyboard"].firstMatch
             if done.exists && done.isHittable { done.tap() }
             else if hide.exists && hide.isHittable { hide.tap() }
-            else { field.typeText("\n") }
+            else { app.typeText("\n") }
             XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
+            XCTAssertEqual(field.value as? String, value, app.debugDescription)
         }
         let add = web.buttons["Add forwarding rule"].firstMatch
         revealWebButton(add, in: web); add.tap()
@@ -545,11 +549,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 120), app.debugDescription)
         let original = ownLXMFAddress(in: app).label
         func reveal(_ element: XCUIElement, web: XCUIElement) {
-            for _ in 0..<8 where !element.isHittable {
-                if element.exists && element.frame.maxY < web.frame.minY { web.swipeDown() }
-                else { web.swipeUp() }
-            }
-            XCTAssertTrue(element.waitForExistence(timeout: 15) && element.isHittable, app.debugDescription)
+            revealWebButton(element, in: web, timeout: 15)
         }
         func openFileSync() {
             requireWebInterfaceReady(app)
@@ -644,28 +644,15 @@ final class ProbeUITests: XCTestCase {
         func enter(_ placeholder: String, _ value: String) {
             let field = web.textFields[placeholder].firstMatch
             revealWebButton(field, in: web); field.tap()
-            // iPadOS can retain its collapsed input-assistant bar after Done.
-            // Use the visible system Keyboard control before requiring the
-            // full keyboard; do not skip typing or relax the exact value check.
-            if !app.keyboards.firstMatch.waitForExistence(timeout: 2) {
-                let assistant = app.otherElements["inputAssistantView"].firstMatch
-                let keyboard = assistant.buttons["Keyboard"].firstMatch
-                if keyboard.exists && keyboard.isHittable {
-                    tapSettledButton(keyboard, in: app, app: app, native: true)
-                    let show = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@",
-                        "Show Keyboard", "Show keyboard")).firstMatch
-                    if show.waitForExistence(timeout: 2) && show.isHittable { show.tap() }
-                }
-            }
-            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), app.debugDescription)
-            field.typeText(value)
+            requireSoftwareKeyboard(app, timeout: 10)
+            app.typeText(value)
             // Return does not consistently dismiss an iPad floating keyboard.
             // Use the real visible system control before checking the value.
             let done = app.toolbars.buttons["Done"].firstMatch
             let hide = app.keyboards.buttons["Hide keyboard"].firstMatch
             if done.exists && done.isHittable { done.tap() }
             else if hide.exists && hide.isHittable { hide.tap() }
-            else { field.typeText("\n") }
+            else { app.typeText("\n") }
             XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
             XCTAssertEqual(field.value as? String, value, app.debugDescription)
         }
@@ -976,7 +963,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(composer.waitForExistence(timeout: 60), app.debugDescription)
         composer.tap()
         if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { composer.tap() }
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        requireSoftwareKeyboard(app, timeout: 5)
         // Keep typing attached to the keyboard focus already established.
         // Retargeting a WebKit field can move focus during viewport updates.
         app.typeText(fixture.message)
@@ -996,7 +983,7 @@ final class ProbeUITests: XCTestCase {
         for exchange in dialogue {
             composer.tap()
             if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { composer.tap() }
-            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+            requireSoftwareKeyboard(app, timeout: 5)
             app.typeText(exchange.message)
             let draft = web.textViews.matching(NSPredicate(format: "value == %@", exchange.message)).firstMatch
             XCTAssertTrue(draft.waitForExistence(timeout: 15), app.debugDescription)
@@ -1753,6 +1740,23 @@ final class ProbeUITests: XCTestCase {
         )).tap()
     }
 
+    private func requireSoftwareKeyboard(_ app: XCUIApplication, timeout: TimeInterval) {
+        // iPadOS can retain its collapsed assistant bar after native file export
+        // or Done. Expand that visible system control before requiring real
+        // keyboard focus; never substitute direct value injection for typing.
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 2) {
+            let assistant = app.otherElements["inputAssistantView"].firstMatch
+            let keyboard = assistant.buttons["Keyboard"].firstMatch
+            if keyboard.exists && keyboard.isHittable {
+                tapSettledButton(keyboard, in: app, app: app, native: true)
+                let show = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@",
+                    "Show Keyboard", "Show keyboard")).firstMatch
+                if show.waitForExistence(timeout: 2) && show.isHittable { show.tap() }
+            }
+        }
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: timeout), app.debugDescription)
+    }
+
     private func revealSidebarItem(_ item: XCUIElement, in web: XCUIElement) {
         // The retained compact-phone hierarchy exposes the actual scroll area
         // as Primary, navigation. A whole-WebView swipe can start on its fixed
@@ -1769,9 +1773,41 @@ final class ProbeUITests: XCTestCase {
                       "The sidebar item must be inside its own visible scroll area: \(XCUIApplication().debugDescription)")
     }
 
-    private func revealWebButton(_ button: XCUIElement, in web: XCUIElement) {
-        for _ in 0..<8 where !button.isHittable { web.swipeUp() }
-        XCTAssertTrue(button.waitForExistence(timeout: 10) && button.isHittable, XCUIApplication().debugDescription)
+    private func revealWebButton(_ button: XCUIElement, in web: XCUIElement, timeout: TimeInterval = 10) {
+        let app = XCUIApplication()
+        XCTAssertTrue(button.waitForExistence(timeout: timeout), app.debugDescription)
+        let main = web.otherElements.matching(NSPredicate(format: "label == %@", "main")).firstMatch
+        for _ in 0..<8 {
+            let target = button.frame
+            let visibleWeb = web.frame.intersection(app.frame)
+            // Keep tool-page drags out of the fixed sidebar. A modal control
+            // outside main's horizontal bounds still uses its own WebView.
+            let area = main.exists && target.minX >= main.frame.minX && target.maxX <= main.frame.maxX
+                ? main.frame.intersection(visibleWeb) : visibleWeb
+            if button.isHittable && area.contains(target) { return }
+            guard !target.isEmpty && !area.isEmpty else {
+                Thread.sleep(forTimeInterval: 0.15)
+                continue
+            }
+            // The retained compact recordings scrolled past RNX/Repository.
+            // Recheck the actual frame after each short, slow drag and reverse
+            // direction when necessary. Hold briefly to avoid inertial flings.
+            let up = target.maxY > area.maxY
+            let gap = up ? target.maxY - area.maxY : area.minY - target.minY
+            if gap <= 0 {
+                Thread.sleep(forTimeInterval: 0.15)
+                continue
+            }
+            let travel = min(min(360, area.height * 0.6), max(60, gap + 24))
+            let x = min(max(target.midX, area.minX + 24), area.maxX - 24)
+            let startY = up ? area.maxY - 24 : area.minY + 24
+            let endY = startY + (up ? -travel : travel)
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            let start = origin.withOffset(CGVector(dx: x - app.frame.minX, dy: startY - app.frame.minY))
+            let end = origin.withOffset(CGVector(dx: x - app.frame.minX, dy: endY - app.frame.minY))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.15)
+        }
+        XCTAssertTrue(button.isHittable && web.frame.intersection(app.frame).contains(button.frame), app.debugDescription)
     }
 
     private func revealConversationText(_ text: String, in app: XCUIApplication) {

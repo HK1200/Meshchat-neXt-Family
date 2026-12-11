@@ -18,7 +18,7 @@ TestFlight and App Store submission remain on hold.
 · [Family downloads](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.35)
 
 CI, Security and Scorecard passed for the tested application sources:
-Family `447f880` and neXt `b4c86e1`. Passing those checks does not qualify an
+Family `e71edaa` and neXt `b4c86e1`. Passing those checks does not qualify an
 incomplete native journey or complete the store-distribution requirements.
 
 ## Android and desktop evidence
@@ -66,31 +66,25 @@ Reticulum audio counters passed; this does not establish subjective speech,
 radio attribution or suspended incoming calls.
 
 The development candidate adds RNX, RNS FileSync, repository sharing and
-message forwarding. All three **879.1** archives passed integrity checks after
-the forwarding authentication and listener-cleanup repairs. Each display passed
-all 446 native cases. In the latest full rerun, the complete Forwarder,
-repository and FileSync journeys passed on iPad and large iPhone. RNX also
-received its verified reply and remote exit status zero on both. The whole
-workflows still failed: compact iPhone's element-relative More event stalled
-while resolving its target, and the RNX test looked for a separate Stopped
-label instead of the actual session-list button. All three original archives,
-failed results, recordings and 1,338 native plus six completed UI case records
-are retained. Repairs target More through its captured visible frame and check
-the named RNX session's real status, opening the actual Sessions drawer on
-narrow displays. Signed reply, keyboard, typed-value, Files, identity and
-restart assertions remain required. No application inputs changed in these
-test repairs; reusing an immutable archive still requires explicit source
-comparison. Every fresh workflow must pass **1,413 actual cases**: 446 native
-and 25 interface cases per display. The neXt candidate is not installed or
-publicly qualified.
+message forwarding. All three fresh **889.1** archives passed original-artifact,
+framework, resource and runtime integrity checks, including all 1,228 packaged
+Python sources. The runtime correction preserves the last accepted remote
+command, including interactive input, without executing it again after restart.
+Private standard RNX and RNSh checks passed, and legacy sessions remain readable.
+Invalid saved command metadata is rejected without overwriting the file.
 
-A separate runtime follow-up fixes the misleading “No command started yet”
-header after an accepted RNX request. It saves the last accepted command,
-including interactive input, and restores it without executing it again.
-Private standard RNX and RNSh checks passed. Legacy sessions remain readable;
-invalid saved command metadata is rejected without overwriting the file. This
-changes runtime inputs and therefore requires fresh archives and a complete
-native rerun before installation or qualification.
+The complete native workflows still require **1,413 actual passing cases**:
+446 native and 25 interface cases per display. The current iPad rerun completed
+RNX, backup and the first signed-message/file-export checks before encountering
+iPadOS's collapsed keyboard assistant. Compact-phone recordings show the Tools
+list scrolled past its target; an earlier large-phone run lost keyboard focus.
+Original failed results and recordings are retained. The test repair expands the
+visible system Keyboard control after file export, confirms focus and exact
+Forwarder values, and uses bounded drags inside the main pane in either direction.
+Every original signed-reply, file-export, identity, status and restart assertion
+remains required. Case deadlines and application inputs are unchanged. Reusing
+an immutable archive requires an exact source comparison; any runtime change
+requires fresh archives. The candidate is not installed or publicly qualified.
 
 The earlier forwarding failure was a real HTTP 403: an absolute URL caused the
 released request client to omit its required CSRF token. Relative API paths pass
