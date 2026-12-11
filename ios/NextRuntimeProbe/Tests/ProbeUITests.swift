@@ -459,7 +459,7 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(web.staticTexts["New Bot"].waitForExistence(timeout: 15), app.debugDescription)
         let create = web.buttons.matching(NSPredicate(format: "label == %@ OR label == %@",
             "Create & Start", "robot-plus Create & Start")).firstMatch
-        revealWebButton(create, in: web)
+        revealWebButton(create, in: web, leadingGutter: true)
         XCTAssertTrue(create.isEnabled, app.debugDescription); create.tap()
         let stop = web.buttons["Stop Bot"].firstMatch
         XCTAssertTrue(stop.waitForExistence(timeout: 30), app.debugDescription)
@@ -633,7 +633,12 @@ final class ProbeUITests: XCTestCase {
         let done = app.toolbars.buttons["Done"].firstMatch
         let hide = app.keyboards.buttons["Hide keyboard"].firstMatch
         if done.exists && done.isHittable { done.tap() }
-        else if hide.exists && hide.isHittable { hide.tap() }
+        else if hide.exists && hide.isHittable {
+            // The retained iPad run left the numeric keyboard open after an
+            // inferred tap. Press its visible hide glyph once; preserve the
+            // keyboard-dismissal and exact port-value assertions below.
+            hide.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).press(forDuration: 0.1)
+        }
         else { port.typeText("\n") }
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
         XCTAssertEqual(port.value as? String, "0", app.debugDescription)
@@ -1920,7 +1925,7 @@ final class ProbeUITests: XCTestCase {
                       "The sidebar item must be inside its own visible scroll area: \(XCUIApplication().debugDescription)")
     }
 
-    private func revealWebButton(_ button: XCUIElement, in web: XCUIElement, timeout: TimeInterval = 10, maximumDrags: Int = 8) {
+    private func revealWebButton(_ button: XCUIElement, in web: XCUIElement, timeout: TimeInterval = 10, maximumDrags: Int = 8, leadingGutter: Bool = false) {
         let app = XCUIApplication()
         XCTAssertTrue(button.waitForExistence(timeout: timeout), app.debugDescription)
         let main = web.otherElements.matching(NSPredicate(format: "label == %@", "main")).firstMatch
@@ -1949,7 +1954,12 @@ final class ProbeUITests: XCTestCase {
                 continue
             }
             let travel = min(min(360, area.height * 0.6), max(60, gap + 24))
-            let x = min(max(target.midX, area.minX + 24), area.maxX - 24)
+            // Bot setup contains its own 7,447-icon scroll grid. The retained
+            // recording moved that grid while the form's name stayed fixed.
+            // Its page gutter remains inside the full-width form scroll area
+            // and outside the nested picker; other controls keep their path.
+            let x = leadingGutter ? area.minX + min(8, area.width * 0.02)
+                : min(max(target.midX, area.minX + 24), area.maxX - 24)
             let startY = up ? area.maxY - 24 : area.minY + 24
             let endY = startY + (up ? -travel : travel)
             let origin = app.coordinate(withNormalizedOffset: .zero)
