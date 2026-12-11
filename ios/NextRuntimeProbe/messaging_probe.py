@@ -38,6 +38,7 @@ class MessagingProbe:
             raise ValueError("Invalid LXMF contact address")
         self.address = bytes.fromhex(raw_address) if raw_address else None
         self.on_receive = on_receive
+        self.local_bots = None
         folder = workspace / ("reticulum" if device else "reticulum-simulator")
         folder.mkdir(mode=0o700, exist_ok=True)
         (folder / "config").write_text(
@@ -100,6 +101,11 @@ class MessagingProbe:
             raise ValueError("Choose Automatic, Direct, Opportunistic or Propagated delivery")
         if delivery_method == "propagated" and propagation_node is None:
             raise ValueError("Enable failed-send fallback and save a mailbox before using propagated delivery")
+        local_bots = getattr(self, "local_bots", None)
+        if local_bots is not None and delivery_method != "propagated":
+            local_identity = local_bots.identity_for(address)
+            if local_identity is not None:
+                return self._message(local_identity, content, fields, LXMF.LXMessage.DIRECT)
         identity = RNS.Identity.recall(address)
         if delivery_method == "propagated":
             if identity is None:
@@ -145,6 +151,9 @@ class MessagingProbe:
         )
 
     def send(self, message):
+        local_bots = getattr(self, "local_bots", None)
+        if local_bots is not None and local_bots.send_local(message):
+            return
         # The durable journal packs a message before the router sees it. The
         # router can then apply a reply ticket and disable deferred stamping,
         # while reusing those already-packed bytes without the ticket stamp.

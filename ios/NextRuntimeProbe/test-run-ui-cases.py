@@ -255,7 +255,8 @@ class UICaseRunnerTests(unittest.TestCase):
 
     def test_actual_ui_inventory_and_duplicate_source_rejection(self):
         names=m.case_names(HERE/'Tests/ProbeUITests.swift')
-        self.assertEqual(len(names),25)
+        self.assertEqual(len(names),26)
+        self.assertIn("testNativeBotsCreateChatStopAndReopenWithSignedReplies", names)
         self.assertIn("testRepositorySharingRequiresStartAndReopensStopped", names)
         self.assertIn("testFileSyncControlsStartStopAndReopenWithoutChangingIdentity", names)
         self.assertIn("testRemoteCommandUsesNativeInterfaceAndKeepsItsResultAfterRestart", names)

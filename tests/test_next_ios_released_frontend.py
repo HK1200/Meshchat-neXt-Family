@@ -12,7 +12,7 @@ import pytest
 ROOT=Path(__file__).resolve().parents[1]
 PROBE=ROOT/'ios/NextRuntimeProbe'
 ADAPTERS=('sip_frontend.py','voice_frontend.py','audio_frontend.py','location_frontend.py',
-          'rncp_frontend.py','terminal_frontend.py','rnx_frontend.py','repository_frontend.py','forwarder_frontend.py','network_frontend.py','nomad_frontend.py','nomad_accessibility.py','updates_frontend.py')
+          'rncp_frontend.py','terminal_frontend.py','rnx_frontend.py','repository_frontend.py','forwarder_frontend.py','bot_frontend.py','network_frontend.py','nomad_frontend.py','nomad_accessibility.py','updates_frontend.py')
 
 
 @pytest.mark.parametrize("app_store", [False, True])
@@ -58,6 +58,12 @@ def test_actual_released_frontend_stages_all_native_adapters(tmp_path, app_store
     assert 'remote command may continue' in text
     assert text.count('onKeydown:e=>{e.key==="Enter"&&e.target.blur()}') == 4
     subprocess.run(['node','--input-type=module','--check'],input=text.encode(),check=True)
+    bots = frontend/'assets/BotsPage-CVazCcYb.js'
+    bot_source = bots.read_text()
+    assert 'Bots run while neXt is active.' in bot_source
+    assert bot_source.count('"aria-label":e.$t("bots.') == 7
+    assert bot_source.count('["title","aria-label","onClick"]') == 7
+    subprocess.run(['node','--input-type=module','--check'],input=bot_source.encode(),check=True)
     assert (frontend/'index.html').is_file()
     subprocess.run(['node', str(PROBE/'test-network-frontend.mjs'), str(frontend)], check=True)
 

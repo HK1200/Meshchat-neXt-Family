@@ -64,7 +64,7 @@ def verify(archive):
     for name in ('NextRuntimeProbe', 'Frameworks/Python.framework/Python',
                  'Frameworks/FamilyVoiceCodecs.framework/FamilyVoiceCodecs',
                  'staged/frontend/index.html', 'staged/nomad_crawler.py', 'staged/network_runtime.py', 'staged/remote_diagnostics.py',
-                 'staged/page_host.py', 'staged/voice_runtime.py', 'staged/lxmf_reconnect.py', 'staged/file_runtime.py', 'staged/mobile_rncp_guard.py', 'staged/terminal_runtime.py', 'staged/rnx_runtime.py', 'staged/filesync_runtime.py', 'staged/repository_runtime.py', 'staged/forwarder_runtime.py', 'staged/forwarder_journal.py', 'staged/native_lxmf_aliases.py',
+                 'staged/page_host.py', 'staged/voice_runtime.py', 'staged/lxmf_reconnect.py', 'staged/file_runtime.py', 'staged/mobile_rncp_guard.py', 'staged/terminal_runtime.py', 'staged/rnx_runtime.py', 'staged/filesync_runtime.py', 'staged/repository_runtime.py', 'staged/forwarder_runtime.py', 'staged/forwarder_journal.py', 'staged/native_lxmf_aliases.py', 'staged/bot_runtime.py', 'staged/bot_controls.py', 'staged/lxmfy/core.py', 'staged/notices/LXMFy-LICENSE.txt',
                  'SIP-NOTICES.txt', 'staged/voice-notices/Opus-COPYING',
                  'staged/voice-notices/Codec2-COPYING', 'staged/voice-notices/audioop-LICENSE'):
         assert (app / name).is_file() and (app / name).stat().st_size > 0, name

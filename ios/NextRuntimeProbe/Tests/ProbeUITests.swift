@@ -422,6 +422,93 @@ final class ProbeUITests: XCTestCase {
         return text
     }
 
+    func testNativeBotsCreateChatStopAndReopenWithSignedReplies() throws {
+        executionTimeAllowance = 600
+        continueAfterFailure = false
+        let app = XCUIApplication(); app.terminate(); app.launchArguments = []; launchReady(app)
+        XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 120), app.debugDescription)
+        let original = ownLXMFAddress(in: app).label
+        func openBots() {
+            requireWebInterfaceReady(app)
+            let web = app.webViews.firstMatch
+            let tools = web.links["Tools"].firstMatch
+            if !tools.exists || !tools.isHittable {
+                let more = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "dots-horizontal More ")).firstMatch
+                let navigation = web.otherElements.matching(NSPredicate(format: "label == %@ OR label == %@", "Primary, navigation", "Primary")).firstMatch
+                let messages = navigation.links["Messages"].firstMatch
+                if !(more.exists && more.isHittable) && !(messages.exists && messages.isHittable) {
+                    tapSettledButton(web.buttons["menu"].firstMatch, in: web, app: app)
+                    let drawerOpen = XCTNSPredicateExpectation(
+                        predicate: NSPredicate(format: "exists == true AND hittable == true"), object: messages)
+                    XCTAssertEqual(XCTWaiter.wait(for: [drawerOpen], timeout: 15), .completed, app.debugDescription)
+                }
+                revealSidebarItem(more, in: web)
+                if !tools.exists || !tools.isHittable { tapSettledButton(more, in: web, app: app) }
+            }
+            revealSidebarItem(tools, in: web); tools.tap()
+            let card = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "robot Bots")).firstMatch
+            revealWebButton(card, in: web); card.tap()
+            XCTAssertTrue(web.staticTexts["Bots run while neXt is active. iOS may pause them when the app is in the background."].firstMatch
+                .waitForExistence(timeout: 20), app.debugDescription)
+        }
+        openBots()
+        let web = app.webViews.firstMatch
+        let template = web.staticTexts["Echo Bot"].firstMatch
+        revealWebButton(template, in: web)
+        tapSettledButton(template, in: web, app: app, native: true)
+        XCTAssertTrue(web.staticTexts["New Bot"].waitForExistence(timeout: 15), app.debugDescription)
+        let create = web.buttons.matching(NSPredicate(format: "label == %@ OR label == %@",
+            "Create & Start", "robot-plus Create & Start")).firstMatch
+        revealWebButton(create, in: web)
+        XCTAssertTrue(create.isEnabled, app.debugDescription); create.tap()
+        let stop = web.buttons["Stop Bot"].firstMatch
+        XCTAssertTrue(stop.waitForExistence(timeout: 30), app.debugDescription)
+        let chat = web.buttons["Chat"].firstMatch
+        revealWebButton(chat, in: web); chat.tap()
+        let composer = web.textViews.firstMatch
+        XCTAssertTrue(composer.waitForExistence(timeout: 20), app.debugDescription)
+        let send = web.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", "Send", "Send (")).firstMatch
+        func sendText(_ text: String) {
+            tapSettledButton(composer, in: web, app: app, native: true)
+            requireSoftwareKeyboard(app, timeout: 5)
+            app.typeText(text)
+            let typed = web.textViews.matching(NSPredicate(format: "value == %@", text)).firstMatch
+            XCTAssertTrue(typed.waitForExistence(timeout: 15), app.debugDescription)
+            XCTAssertTrue(send.isEnabled && send.isHittable, app.debugDescription); send.tap()
+            XCTAssertTrue(typed.waitForNonExistence(timeout: 15), "Sending must clear the actual draft")
+        }
+        // The unchanged template welcomes a new sender before processing its
+        // later commands. Exercise that default instead of disabling it in a fixture.
+        sendText("hello")
+        XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Hi! I'm an echo bot"))
+            .firstMatch.waitForExistence(timeout: 30), app.debugDescription)
+        sendText("echo Native iOS bot reply")
+        let reply = web.staticTexts["Native iOS bot reply"].firstMatch
+        XCTAssertTrue(reply.waitForExistence(timeout: 30), app.debugDescription)
+        app.terminate(); launchReady(app)
+        XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 120), app.debugDescription)
+        openBots()
+        XCTAssertTrue(stop.waitForExistence(timeout: 20), app.debugDescription)
+        revealWebButton(stop, in: web); stop.tap()
+        let start = web.buttons["Start Bot"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 15), app.debugDescription)
+        app.terminate(); launchReady(app)
+        XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 120), app.debugDescription)
+        openBots()
+        XCTAssertTrue(start.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertFalse(stop.exists, "A stopped bot must remain stopped after reopening")
+        revealWebButton(chat, in: web); chat.tap()
+        XCTAssertTrue(reply.waitForExistence(timeout: 20), "The same bot's private conversation must survive restart")
+        openBots()
+        let delete = web.buttons["Delete Bot"].firstMatch
+        revealWebButton(delete, in: web); delete.tap()
+        let confirm = web.buttons["Confirm"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10), app.debugDescription); confirm.tap()
+        XCTAssertTrue(delete.waitForNonExistence(timeout: 20), app.debugDescription)
+        XCTAssertEqual(ownLXMFAddress(in: app).label, original)
+    }
+
     func testForwardingRulesCommitToggleAndSurviveReopen() throws {
         executionTimeAllowance = 600
         continueAfterFailure = false

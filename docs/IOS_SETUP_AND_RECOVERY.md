@@ -266,6 +266,26 @@ this journal existed remain failed; they cannot be safely reconstructed from
 preview text alone. This recovery runs while the app executes and does not
 wake a fully suspended device.
 
+### neXt bots (development source)
+
+Open **More → Tools → Bots**, choose a bundled template, review its settings
+and select **Create & Start**. The templates include Echo, Notes, Reminders,
+custom fixed replies and Relay Chat. A new Echo Bot sends a welcome on your
+first message; then try `echo Hello`. Select **Chat** beside a saved bot to open
+its private conversation. **Stop Bot** keeps its identity and saved data, and
+it stays stopped after reopening neXt. Delete only when you want to remove that
+bot's stored identity and data.
+
+Bots use your saved offline-mailbox choice unless you set an explicit choice
+in that bot's LXMF settings. Returning to **Inherit** removes its old override.
+Disabling inherited failed-send fallback clears that bot's cached relay; a
+separately configured per-bot relay remains an explicit independent choice.
+
+Bots run while neXt is active. iOS can pause them and their scheduled reminders
+when the app is suspended. They do not become continuously available servers.
+Native simulator and physical-device qualification of this new source is still
+pending; it is not part of the installed 819.1 preview.
+
 ### neXt preview: location and map updates
 
 Location sharing starts **Disabled**. In neXt Settings, choose Browser GPS for

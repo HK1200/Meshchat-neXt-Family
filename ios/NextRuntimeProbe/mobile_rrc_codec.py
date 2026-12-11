@@ -14,3 +14,17 @@ def portable_rrc(source):
         source=source.replace(before,after)
     compile(source,'mobile-rrc-protocol','exec')
     return source
+
+
+def portable_bot_rrc(source):
+    """Use the same pinned pure-Python wire codec for LXMFy's room client."""
+    changes = (
+        (b"import cborx\n", b"import cbor2 as cborx\n"),
+        (b"env = cborx.loads(bytes(data))", b"env = cborx.loads(bytes(data), max_depth=64)"),
+    )
+    for before, after in changes:
+        if source.count(before) != 1:
+            raise ValueError("The pinned bot RRC codec boundary changed")
+        source = source.replace(before, after)
+    compile(source, "mobile-bot-rrc-envelope", "exec")
+    return source

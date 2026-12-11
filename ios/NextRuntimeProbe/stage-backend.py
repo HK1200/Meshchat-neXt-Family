@@ -8,7 +8,7 @@ import shutil
 from pathlib import Path, PurePosixPath
 import zipfile
 
-from mobile_rrc_codec import portable_rrc
+from mobile_rrc_codec import portable_rrc, portable_bot_rrc
 
 NEXT_WHEEL_SHA256 = "87ac5348839a81a0d4d87802ee7b17e505c174de125541bb479f41770f24d7f8"
 
@@ -40,20 +40,22 @@ def stage(wheel, destination, family_ios, *, voice_only=False, cbor_wheel=None):
                 raise ValueError("Unsafe backend wheel member")
             if entry.is_dir():
                 continue
-            if path.parts[0] not in ("meshchatnext", "rns_filesync") and ".dist-info" not in path.parts[0]:
+            if path.parts[0] not in ("meshchatnext", "rns_filesync", "lxmfy") and ".dist-info" not in path.parts[0]:
                 continue
             # Code plus upstream notices; the frontend is already staged separately.
             map_resource = entry.filename in (
                 "meshchatnext/src/backend/data/map/starter_world.mbtiles",
                 "meshchatnext/src/backend/data/map/ne_110m_land.geojson",
             )
-            if path.parts[0] in ("meshchatnext", "rns_filesync") and path.suffix not in (".py", ".json", ".txt", ".md") and not map_resource:
+            if path.parts[0] in ("meshchatnext", "rns_filesync", "lxmfy") and path.suffix not in (".py", ".json", ".txt", ".md") and not map_resource:
                 continue
             target = destination.joinpath(*path.parts)
             target.parent.mkdir(parents=True, exist_ok=True)
             payload = archive.read(entry)
             if entry.filename == "meshchatnext/src/backend/rrc/protocol.py":
                 payload = portable_rrc(payload)
+            if entry.filename == "lxmfy/rrc/envelope.py":
+                payload = portable_bot_rrc(payload)
             if entry.filename == "meshchatnext/src/backend/http/routes/__init__.py":
                 # Desktop eagerly registers every route, including process and
                 # system-monitor tools. iOS explicitly registers only its real
@@ -100,6 +102,10 @@ def stage(wheel, destination, family_ios, *, voice_only=False, cbor_wheel=None):
     notices = destination / "notices"
     notices.mkdir(exist_ok=True)
     shutil.copyfile(license_file, notices / "RNSFileSync-LICENSE.txt")
+    bot_license = family_ios / "third-party/LXMFy-LICENSE.txt"
+    if hashlib.sha256(bot_license.read_bytes()).hexdigest() != "99538a5e359dfa6ca6d5061b6c596888cc40e4c98fc9ea855f398f21221218bb":
+        raise ValueError("The pinned upstream LXMFy license changed")
+    shutil.copyfile(bot_license, notices / "LXMFy-LICENSE.txt")
     shutil.copyfile(family_ios.parent / "app/src/main/python/family_pcm.py", destination / "family_pcm.py")
     if not voice_only:
         shutil.copyfile(family_ios.parent / "app/src/main/python/family_ios_meshcore_crypto.py",

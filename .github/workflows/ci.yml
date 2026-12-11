@@ -187,6 +187,15 @@ jobs:
             python ios/test-next-forwarder-alias-lifecycle.py temp-tests/forwarder-alias-lifecycle
           NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
             python ios/test-next-forwarder-wire.py --folder temp-tests/forwarder-wire
+      - name: Verify native bots with real signed private messages and the protected app
+        run: |
+          NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
+            python ios/test-next-bot-host.py temp-tests/native-bot-host
+          NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
+            python ios/test-next-bots-app.py temp-tests/native-bots-app
+          NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \
+            python ios/test-next-bot-rrc-wire.py --folder temp-tests/native-bot-rrc-wire \
+              --wheel temp-tests/voice-source/backend.whl
       - name: Verify FileSync with the unchanged peer and segmented resources
         run: |
           NEXT_TEST_BACKEND_SOURCE="$PWD/temp-tests/voice-source/staged" \

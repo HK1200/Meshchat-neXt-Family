@@ -18,7 +18,7 @@ TestFlight and App Store submission remain on hold.
 · [Family downloads](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.35)
 
 CI, Security and Scorecard passed for the tested application sources:
-Family `7a20c43` and neXt `b4c86e1`. Passing those checks does not qualify an
+Family `e55beef` and neXt `b4c86e1`. Passing those checks does not qualify an
 incomplete native journey or complete the store-distribution requirements.
 
 ## Android and desktop evidence
@@ -110,6 +110,23 @@ Case deadlines and application inputs are unchanged. Reusing an immutable
 archive requires an exact source comparison; any runtime change requires fresh
 archives. The candidate is not installed or publicly qualified.
 
+The next source candidate adds native hosting for Echo, Notes, Reminders,
+custom replies and Relay Chat bots. It uses the same pinned bundled templates
+and their own identities, without desktop child processes or downloaded code.
+Local checks passed real signed private replies, saved notes, twelve clean
+start/stop cycles and two identified room replies against the unchanged released
+hub. The protected app API also passed ordinary inbox delivery, mailbox
+inheritance, changing/removing the cached inherited relay, independent explicit
+bot choices, and preserving identities. All 1,271 backend tests passed locally.
+
+Its real Bots-page journey is an additional **26th interface case**, including
+the default first-message welcome, a signed command reply, stop/reopen and saved
+conversation checks. This integration changes application resources: it needs
+**1,416 actual native/interface records** and **three fresh archives**, and cannot
+reuse 889.1's app archives. Browser viewport checks do not qualify native iOS.
+The new bot source has not been installed on either owner app; current Xcode
+and physical verification remain pending.
+
 The earlier forwarding failure was a real HTTP 403: an absolute URL caused the
 released request client to omit its required CSRF token. Relative API paths pass
 a regression using the unchanged shipped client; missing tokens remain blocked.
@@ -149,11 +166,11 @@ unchanged.
 
 ## Work still required for public Apple launch
 
-1. Complete the new candidate's 1,413 actual simulator records and fresh
-   archives, then its preserving upgrade and physical RNX/FileSync/repository/
-   forwarder checks. Verify Family's Guardian relock navigation on the actual
-   iPad; its current complete normal and Store suites have passed. Bots remain
-   a neXt iOS implementation gap. A development installation with complete
+1. Complete the current candidate's actual simulator records (1,416 with bots)
+   and three fresh archives, then its preserving upgrade and physical
+   RNX/FileSync/repository/forwarder/bot checks. Verify Family's Guardian relock navigation on the actual
+   iPad; its current complete normal and Store suites have passed. Native bot
+   hosting is implemented in the next source candidate but remains unqualified. A development installation with complete
    simulator/archive evidence is not public qualification;
    every applicable complete release suite remains required.
 2. Complete current-build physical checks for calls, notification tapping,

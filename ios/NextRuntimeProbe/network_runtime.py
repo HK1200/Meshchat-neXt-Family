@@ -162,7 +162,9 @@ class NetworkRuntime:
     def path(self, address):
         destination = bytes.fromhex(address)
         own = getattr(self.probe, 'source', None)
-        if own and destination in (own.hash, own.identity.hash):
+        bots = getattr(self.probe, 'local_bots', None)
+        hosted = bots is not None and bots.identity_for(destination) is not None
+        if (own and destination in (own.hash, own.identity.hash)) or hosted:
             return {'path': {'hops': 0, 'next_hop': address, 'next_hop_interface': 'Local'},
                     'path_stale': False, 'path_unresponsive': False}
         metadata = path_metadata_for_api(destination)
