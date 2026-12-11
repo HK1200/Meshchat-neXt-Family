@@ -1948,19 +1948,40 @@ final class ProbeUITests: XCTestCase {
     }
 
     private func revealSidebarItem(_ item: XCUIElement, in web: XCUIElement) {
-        // The retained compact-phone hierarchy exposes the actual scroll area
-        // as Primary, navigation. A whole-WebView swipe can start on its fixed
-        // identity footer; keep the gesture within the navigation landmark.
+        let app = XCUIApplication()
         let navigation = web.otherElements.matching(NSPredicate(
             format: "label == %@ OR label == %@", "Primary, navigation", "Primary"
         )).firstMatch
-        XCTAssertTrue(navigation.waitForExistence(timeout: 10), XCUIApplication().debugDescription)
+        XCTAssertTrue(navigation.waitForExistence(timeout: 10), app.debugDescription)
+        // The retained large-phone run leaves More at y805 below the visible
+        // y285...785 navigation after eight inferred swipes. Start a short drag
+        // in the actual visible gutter, away from nested link hit points and
+        // the fixed identity footer. Reverse if a saved scroll puts an item above.
         for _ in 0..<8 {
-            if item.exists && item.isHittable && navigation.frame.contains(item.frame) { return }
-            navigation.swipeUp()
+            let visible = navigation.frame.intersection(web.frame).intersection(app.frame)
+            guard visible.width > 60 && visible.height > 80 else {
+                XCTFail("The sidebar must have a visible scroll area: \(app.debugDescription)")
+                return
+            }
+            let target = item.exists ? item.frame : .zero
+            if item.exists && item.isHittable && visible.contains(target) { return }
+            guard !target.isEmpty else { Thread.sleep(forTimeInterval: 0.15); continue }
+            let up = target.maxY > visible.maxY
+            let gap = up ? target.maxY - visible.maxY : visible.minY - target.minY
+            guard gap > 0 else { Thread.sleep(forTimeInterval: 0.15); continue }
+            let travel = min(min(300, visible.height * 0.6), max(60, gap + 24))
+            let x = visible.minX + min(8, visible.width * 0.04)
+            let startY = up ? visible.maxY - 24 : visible.minY + 24
+            let endY = min(visible.maxY - 12, max(visible.minY + 12, startY + (up ? -travel : travel)))
+            let origin = app.frame.origin
+            let base = app.coordinate(withNormalizedOffset: .zero)
+            let start = base.withOffset(CGVector(dx: x - origin.x, dy: startY - origin.y))
+            let end = base.withOffset(CGVector(dx: x - origin.x, dy: endY - origin.y))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.15)
         }
-        XCTAssertTrue(item.waitForExistence(timeout: 10) && item.isHittable && navigation.frame.contains(item.frame),
-                      "The sidebar item must be inside its own visible scroll area: \(XCUIApplication().debugDescription)")
+        let visible = navigation.frame.intersection(web.frame).intersection(app.frame)
+        XCTAssertTrue(item.waitForExistence(timeout: 10) && item.isHittable && visible.contains(item.frame),
+                      "The sidebar item must be inside its own visible scroll area: \(app.debugDescription)")
     }
 
     private func revealWebButton(_ button: XCUIElement, in web: XCUIElement, timeout: TimeInterval = 10, maximumDrags: Int = 8, leadingGutter: Bool = false) {
