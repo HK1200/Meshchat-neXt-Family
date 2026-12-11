@@ -1849,7 +1849,26 @@ final class ProbeUITests: XCTestCase {
         // retrying a failed navigation. Do not change notification permissions.
         let banner: XCUIElement? = native ? XCUIApplication(bundleIdentifier: "com.apple.springboard")
             .descendants(matching: .any).matching(identifier: "NotificationShortLookView").firstMatch : nil
+        let intelligenceReady = native ? XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            .staticTexts["Ready for Apple Intelligence"].firstMatch : nil
         while Date() < deadline {
+            // The retained large-phone recording shows this one-time Settings
+            // banner while WebKit field snapshots stall. Dismiss only that
+            // visible system interruption with its normal upward gesture,
+            // before querying the field again. App alerts remain untouched.
+            if let intelligenceReady, intelligenceReady.exists, intelligenceReady.isHittable {
+                let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+                intelligenceReady.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                    .press(forDuration: 0.05,
+                           thenDragTo: system.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.005)),
+                           withVelocity: .fast, thenHoldForDuration: 0.05)
+                let dismissed = XCTNSPredicateExpectation(
+                    predicate: NSPredicate(format: "exists == false OR hittable == false"), object: intelligenceReady)
+                XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 10), .completed,
+                               "The known system banner must be visibly dismissed without opening Settings")
+                stableSamples = 0; previous = .zero
+                continue
+            }
             let frame = button.frame.integral
             if let banner, banner.exists, banner.frame.intersects(frame) {
                 stableSamples = 0; previous = .zero
