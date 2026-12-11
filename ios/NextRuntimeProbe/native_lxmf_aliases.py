@@ -47,6 +47,12 @@ class NativeAliasRouter(LXMF.LXMRouter):
 
     def exit_handler(self):
         self.native_stop.set()
+        # Upstream routers register two process-wide announce handlers. Their
+        # normal exit saves state, but does not deregister those listeners.
+        # Optional aliases can stop/restart while the primary router remains.
+        for handler in tuple(RNS.Transport.announce_handlers):
+            if getattr(handler, "lxmrouter", None) is self:
+                RNS.Transport.deregister_announce_handler(handler)
         worker = self.native_worker
         if worker is not None and worker is not threading.current_thread():
             worker.join(timeout=2)

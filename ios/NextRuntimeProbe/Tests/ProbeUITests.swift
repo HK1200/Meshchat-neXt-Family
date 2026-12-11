@@ -437,7 +437,7 @@ final class ProbeUITests: XCTestCase {
                 if menu.exists && menu.isHittable { menu.tap() }
                 let more = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "dots-horizontal More ")).firstMatch
                 revealSidebarItem(more, in: web)
-                if !tools.exists || !tools.isHittable { more.tap() }
+                if !tools.exists || !tools.isHittable { tapSettledButton(more, in: web, app: app, explicitCenter: true) }
             }
             revealSidebarItem(tools, in: web); tools.tap()
             let card = web.links.matching(NSPredicate(format: "label CONTAINS %@", "Forwarder")).firstMatch
@@ -493,7 +493,7 @@ final class ProbeUITests: XCTestCase {
                 if menu.exists && menu.isHittable { menu.tap() }
                 let more = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "dots-horizontal More ")).firstMatch
                 revealSidebarItem(more, in: web)
-                if !tools.exists || !tools.isHittable { more.tap() }
+                if !tools.exists || !tools.isHittable { tapSettledButton(more, in: web, app: app, explicitCenter: true) }
             }
             revealSidebarItem(tools, in: web); tools.tap()
             let card = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "package-variant Repository server")).firstMatch
@@ -563,7 +563,7 @@ final class ProbeUITests: XCTestCase {
                 // identity footer. Scroll the open sidebar before tapping it.
                 revealSidebarItem(more, in: web)
                 XCTAssertTrue(more.waitForExistence(timeout: 15) && more.isHittable, app.debugDescription)
-                if !tools.exists || !tools.isHittable { more.tap() }
+                if !tools.exists || !tools.isHittable { tapSettledButton(more, in: web, app: app, explicitCenter: true) }
             }
             // Expanding More can place its children below the fixed identity
             // footer. Reveal Tools inside the same navigation scroll area.
@@ -621,7 +621,7 @@ final class ProbeUITests: XCTestCase {
                     // Require an actual visible target inside the scrollable
                     // sidebar, as the existing Tools journeys do.
                     revealSidebarItem(more, in: web)
-                    XCTAssertTrue(more.isHittable, app.debugDescription); more.tap()
+                    XCTAssertTrue(more.isHittable, app.debugDescription); tapSettledButton(more, in: web, app: app, explicitCenter: true)
                 }
             }
             revealSidebarItem(tools, in: web)

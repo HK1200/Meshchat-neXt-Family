@@ -12,7 +12,7 @@ import pytest
 ROOT=Path(__file__).resolve().parents[1]
 PROBE=ROOT/'ios/NextRuntimeProbe'
 ADAPTERS=('sip_frontend.py','voice_frontend.py','audio_frontend.py','location_frontend.py',
-          'rncp_frontend.py','terminal_frontend.py','rnx_frontend.py','network_frontend.py','nomad_frontend.py','nomad_accessibility.py','updates_frontend.py')
+          'rncp_frontend.py','terminal_frontend.py','rnx_frontend.py','repository_frontend.py','forwarder_frontend.py','network_frontend.py','nomad_frontend.py','nomad_accessibility.py','updates_frontend.py')
 
 
 @pytest.mark.parametrize("app_store", [False, True])
@@ -60,3 +60,8 @@ def test_actual_released_frontend_stages_all_native_adapters(tmp_path, app_store
     subprocess.run(['node','--input-type=module','--check'],input=text.encode(),check=True)
     assert (frontend/'index.html').is_file()
     subprocess.run(['node', str(PROBE/'test-network-frontend.mjs'), str(frontend)], check=True)
+
+    forwarder=frontend/'assets/ForwarderPage-Ddc-0EjJ.js'
+    assert 'endpoint(){return "/api/v1/message-forwarder/rules"}' in forwarder.read_text()
+    environment={**os.environ,'NEXT_FORWARDER_PAGE':str(forwarder)}
+    subprocess.run(['node','--test',str(PROBE/'test-forwarder-frontend.mjs')],env=environment,check=True)

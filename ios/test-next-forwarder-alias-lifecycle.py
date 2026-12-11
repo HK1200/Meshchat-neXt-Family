@@ -15,6 +15,7 @@ sys.path[:0] = [
     str(ROOT.parent / "app/src/main/python"),
 ]
 RNS = importlib.import_module("RNS")
+LXMF = importlib.import_module("LXMF")
 NativeAliasRouter = importlib.import_module("native_lxmf_aliases").NativeAliasRouter
 
 folder = Path(sys.argv[1]).resolve()
@@ -28,6 +29,11 @@ reticulum = RNS.Reticulum(configdir=str(config), loglevel=1)
 assert RNS.Transport.interfaces == [], (
     "No radio, TCP, shared instance or internet interface is permitted"
 )
+primary = LXMF.LXMRouter(identity=RNS.Identity(), storagepath=str(folder / "primary"), autopeer=False)
+primary_destination = primary.register_delivery_identity(primary.identity)
+assert primary_destination is not None
+primary_handlers = tuple(RNS.Transport.announce_handlers)
+assert len([handler for handler in primary_handlers if getattr(handler, "lxmrouter", None) is primary]) == 2
 original = {key: signal.getsignal(key) for key in (signal.SIGINT, signal.SIGTERM)}
 workers = []
 addresses = []
@@ -49,6 +55,11 @@ for index in range(12):
         "An optional alias worker must actually exit"
     )
     assert destination not in RNS.Transport.destinations
+    assert tuple(RNS.Transport.announce_handlers) == primary_handlers, (
+        "Stopped forwarding routers must remove only their own announce handlers"
+    )
+    assert primary_destination in RNS.Transport.destinations
+    assert not primary.exit_handler_running
     assert {key: signal.getsignal(key) for key in original} == original
 assert all(not worker.is_alive() for worker in workers)
 assert not any(item.hash in addresses for item in RNS.Transport.destinations)
@@ -61,6 +72,8 @@ proof = dict(
     all_alias_workers_exited=True,
     main_signal_handlers_preserved=True,
     all_alias_destinations_removed=True,
+    all_alias_announce_handlers_removed=True,
+    primary_messaging_handlers_and_destination_preserved=True,
     no_radio_or_TCP_interfaces=True,
     no_owner_data_accessed=True,
 )

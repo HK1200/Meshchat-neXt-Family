@@ -12,13 +12,13 @@ TestFlight and App Store submission remain on hold.
 | neXt Android, Windows, macOS and Linux | 0.1.44; Android code 49 | Matching GitHub releases and updater selections verified; Play internal and closed tests published |
 | Family Android | 0.6.35; code 49 | GitHub release and regular updater verified; matching Play internal and closed tests published |
 | neXt iPhone/iPad | Separate preview 819.1 / 0.1.44 | All 1,398 actual cases and preserving upgrade passed; RNX/FileSync/repository development qualification remains pending |
-| Family iPhone/iPad | Separate Mailbox Test 830.1 / 0.6.35 | Diagnostic installation: 222 native records and archives verified; current full normal/Store suites still required |
+| Family iPhone/iPad | Separate Mailbox Test 864.1 / 0.6.35 | All 582 current normal/Store cases and both archives verified; preserving test-only upgrade passed; physical qualification remains incomplete |
 
 [neXt downloads](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.44)
 · [Family downloads](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.35)
 
 CI, Security and Scorecard passed for the tested application sources:
-Family `96f285a` and neXt `b4c86e1`. Passing those checks does not qualify an
+Family `a390f01` and neXt `b4c86e1`. Passing those checks does not qualify an
 incomplete native journey or complete the store-distribution requirements.
 
 ## Android and desktop evidence
@@ -66,21 +66,33 @@ Reticulum audio counters passed; this does not establish subjective speech,
 radio attribution or suspended incoming calls.
 
 The development candidate adds RNX, RNS FileSync, repository sharing and
-message forwarding. All three 855.1 archives passed integrity checks before
-forwarding was added. Current application changes require three fresh archives
+message forwarding. All three 872.1 archives passed integrity checks. Each
+original display passed all 446 native cases, but the interface journey hit
+XCTest's 128-character identifier limit. The repaired query exposed a real
+Forwarder save failure: an absolute URL caused the released request client to
+omit its required CSRF token. Relative API paths now pass a regression using
+the unchanged shipped request client; the server still rejects missing tokens.
+The iPad recording also showed an inferred More-button tap leaving it closed;
+the test now uses its existing settled visible-center gesture. All 25 interface
+cases still have to pass on every display. A later real-router
+lifecycle test reproduced retained announce listeners after stopping an alias.
+The cleanup repair preserves the primary router and requires fresh archives
 and **1,413 actual passing cases**: 446 native and 25 interface cases per display.
-Original failures are retained, including simulator-service timeouts and an
-editable-field test that kept searching for the field's previous value. The
-candidate is not installed or publicly qualified. Local repository checks
+Original failures, logs and hashed artifacts are retained. The neXt candidate
+is not installed or publicly qualified. Local repository checks
 passed exact 256 MiB streaming, access controls and descriptor cleanup. A real
 forwarder crash/restart test passed signed replies, exact file/photo bytes,
 durable pending work and link cleanup without stopping ordinary messaging.
 
-Family Mailbox Test **830.1 / 0.6.35** is installed only for diagnostics. Its
-same-account upgrade preserved all 3,797 files in the fresh snapshot and the
-signing certificate. Both archives and all 111 native cases on each simulator
-passed. The complete 234 normal/348 Store records still require verification;
-original failures are retained. Regular Family **47.6** is unchanged.
+Family Mailbox Test **864.1 / 0.6.35** is installed separately. All **234 normal
+and 348 Store cases** passed, both source-equivalent archives passed integrity
+checks, and all six original store screenshots were visually reviewed. Its
+same-account upgrade preserved settings, contacts, messages and identities:
+3,797 of 3,798 saved files were byte-identical. The only change was one new
+startup entry in the test app's rolling diagnostic log; all 31 retained entries
+matched. The signing team and certificate are unchanged. Verify the Guardian
+relock navigation repair on the actual iPad before treating that behavior as
+physically qualified. Regular Family **47.6** and neXt **819.1** are unchanged.
 
 Both iPad radios reconnected automatically after briefly releasing the 9's
 competing Fairside J connection. The 9 service was restored. On 830.1, a fresh
@@ -104,9 +116,10 @@ unchanged.
 
 1. Complete the new candidate's 1,413 actual simulator records and fresh
    archives, then its preserving upgrade and physical RNX/FileSync/repository/
-   forwarder checks. Finish Family's current suites and the Guardian navigation
-   repair's native checks. Bots remain a neXt iOS implementation gap. A diagnostic
-   installation with native/archive evidence is not public qualification;
+   forwarder checks. Verify Family's Guardian relock navigation on the actual
+   iPad; its current complete normal and Store suites have passed. Bots remain
+   a neXt iOS implementation gap. A development installation with complete
+   simulator/archive evidence is not public qualification;
    every applicable complete release suite remains required.
 2. Complete current-build physical checks for calls, notification tapping,
    radios, reconnects, network handover, location expiry, attachments and

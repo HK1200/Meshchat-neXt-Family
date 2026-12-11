@@ -9,7 +9,7 @@ CHUNK = "assets/ForwarderPage-Ddc-0EjJ.js"
 SHA256 = "c3e90e6a3e3b6bce1e3116dddb39dbada9759d9751f78f7b86868425837a836e"
 DESCRIPTION = "Forward private messages while neXt is running. Pending forwards resume when you reopen the app. Location updates are never forwarded."
 METHODS = """onWebsocketReconnected(){this.fetchRules()},
-endpoint(){return window.location.origin+"/api/v1/message-forwarder/rules"},
+endpoint(){return "/api/v1/message-forwarder/rules"},
 onForwardingRules(e){if(!Array.isArray(e?.rules))throw Error("The forwarding rules could not be read");this.rules=e.rules;this.forwarderStatus=e.runtime?.last_error||""},
 async fetchRules(){try{this.onForwardingRules((await window.api.get(this.endpoint())).data)}catch(e){d.error(e?.response?.data?.message||e?.message||this.$t("forwarder.send_failed"))}},
 async addRule(){if(this.forwarderBusy)return;const draft={...this.newRule};this.forwarderBusy=true;try{const response=await window.api.post(this.endpoint(),draft);this.onForwardingRules(response.data);if(JSON.stringify(this.newRule)===JSON.stringify(draft)){this.newRule.name="";this.newRule.forward_to_hash="";this.newRule.source_filter_hash=""}d.success(this.$t("forwarder.rule_added"))}catch(e){d.error(e?.response?.data?.message||e?.message||this.$t("forwarder.send_failed"))}finally{this.forwarderBusy=false}},
