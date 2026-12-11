@@ -1913,12 +1913,13 @@ final class ProbeUITests: XCTestCase {
     }
 
     private func expandMore(_ more: XCUIElement, in web: XCUIElement, app: XCUIApplication) {
-        // The retained iPad recording shows XCTest's inferred tap entering
-        // the real hold-to-reorder mode. Send one explicitly short press to the
-        // verified control center; expansion alone also occurs in reorder mode.
+        // The retained ARM iPad run leaves More collapsed after XCTest's
+        // explicit 0.1-second press. Use the helper's normal app-relative tap
+        // on its verified stable frame, avoiding a long-press gesture and a
+        // second WebKit hit-point query. Keep one activation and both checks.
         // A child below the viewport does not mean More should be collapsed.
         if more.label.hasSuffix("chevron-down") {
-            tapSettledButton(more, in: web, app: app, native: true, explicitCenter: true)
+            tapSettledButton(more, in: web, app: app)
         }
         let expanded = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "label ENDSWITH %@", "chevron-up"), object: more)
