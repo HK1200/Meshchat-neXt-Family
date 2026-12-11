@@ -432,19 +432,27 @@ final class ProbeUITests: XCTestCase {
             requireWebInterfaceReady(app)
             let web = app.webViews.firstMatch
             let tools = web.links["Tools"].firstMatch
-            if !tools.exists || !tools.isHittable {
-                let more = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "dots-horizontal More ")).firstMatch
-                let navigation = web.otherElements.matching(NSPredicate(format: "label == %@ OR label == %@", "Primary, navigation", "Primary")).firstMatch
-                let messages = navigation.links["Messages"].firstMatch
-                if !(more.exists && more.isHittable) && !(messages.exists && messages.isHittable) {
-                    tapSettledButton(web.buttons["menu"].firstMatch, in: web, app: app)
-                    let drawerOpen = XCTNSPredicateExpectation(
-                        predicate: NSPredicate(format: "exists == true AND hittable == true"), object: messages)
-                    XCTAssertEqual(XCTWaiter.wait(for: [drawerOpen], timeout: 15), .completed, app.debugDescription)
-                }
-                revealSidebarItem(more, in: web)
-                expandMore(more, in: web, app: app)
+            let more = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "dots-horizontal More ")).firstMatch
+            let navigation = web.otherElements.matching(NSPredicate(format: "label == %@ OR label == %@", "Primary, navigation", "Primary")).firstMatch
+            // Returning from a chat preserves the sidebar's scroll position.
+            // The original hierarchy has a visible navigation window at y285
+            // and Tools at y521, while Messages is above it at y-104. Asking
+            // that hidden row for a hit point fails even though the menu opened.
+            let drawerVisible = NSPredicate { _, _ in
+                guard navigation.exists else { return false }
+                let frame = navigation.frame
+                guard frame.minX.isFinite, frame.minY.isFinite,
+                      frame.width.isFinite, frame.height.isFinite else { return false }
+                let visible = frame.intersection(web.frame)
+                return visible.width > 80 && visible.height > 80
             }
+            if !drawerVisible.evaluate(with: navigation) {
+                tapSettledButton(web.buttons["menu"].firstMatch, in: web, app: app)
+                let drawerOpen = XCTNSPredicateExpectation(predicate: drawerVisible, object: navigation)
+                XCTAssertEqual(XCTWaiter.wait(for: [drawerOpen], timeout: 15), .completed, app.debugDescription)
+            }
+            revealSidebarItem(more, in: web)
+            expandMore(more, in: web, app: app)
             revealSidebarItem(tools, in: web); tools.tap()
             let card = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "robot LXMFy Bots")).firstMatch
             revealWebButton(card, in: web, maximumDrags: 20); card.tap()
