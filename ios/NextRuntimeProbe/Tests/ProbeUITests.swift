@@ -1306,12 +1306,18 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(selection.waitForExistence(timeout: 10), app.debugDescription)
         selection.tap()
         XCTAssertTrue(web.staticTexts["0 selected"].waitForExistence(timeout: 10), app.debugDescription)
-        // This disposable fixture has exactly one conversation. Use its
-        // visible selection-toolbar checkbox after the layout has settled;
-        // tapping a cached text frame can hit the iPad's moved row boundary.
-        let selectAll = web.switches.firstMatch
-        XCTAssertTrue(selectAll.exists && selectAll.isHittable, app.debugDescription)
-        selectAll.tap()
+        // Bot checks intentionally preserve their ordinary conversation history.
+        // The original iPad recording therefore has two rows: selecting all is
+        // wrong even in this disposable profile. Scope the real row checkbox
+        // to this exact signed, nonce-bearing preview instead of its position.
+        let preserveBotPreview = web.staticTexts["Native iOS bot reply"].firstMatch.exists
+        let matchingRows = web.otherElements.containing(.staticText, identifier: deletedReply)
+            .allElementsBoundByIndex.filter { $0.switches.count == 1 }
+        XCTAssertEqual(matchingRows.count, 1, app.debugDescription)
+        let row = try XCTUnwrap(matchingRows.first)
+        let selectConversation = row.switches.firstMatch
+        XCTAssertTrue(selectConversation.exists && selectConversation.isHittable, app.debugDescription)
+        selectConversation.tap()
         XCTAssertTrue(web.staticTexts["1 selected"].waitForExistence(timeout: 10), app.debugDescription)
         let delete = web.buttons["Delete"].firstMatch
         XCTAssertTrue(delete.waitForExistence(timeout: 10), app.debugDescription)
@@ -1325,6 +1331,10 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(question.waitForNonExistence(timeout: 15), app.debugDescription)
         XCTAssertTrue(web.staticTexts["Conversations deleted"].waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(conversation.waitForNonExistence(timeout: 15), app.debugDescription)
+        if preserveBotPreview {
+            XCTAssertTrue(web.staticTexts["Native iOS bot reply"].firstMatch.exists,
+                "Deleting the selected test conversation must preserve unrelated bot history")
+        }
         app.terminate()
         launchReady(app)
         XCTAssertTrue(ownLXMFAddress(in: app).waitForExistence(timeout: 60), app.debugDescription)
