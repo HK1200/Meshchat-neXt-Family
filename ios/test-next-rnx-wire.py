@@ -165,6 +165,7 @@ async def client(folder, port, identity, target):
                 "Private RNX ready ☃\n" in row["output_text"]
                 and "fixture stderr\n" in row["output_text"]
             )
+            assert row["last_command"] == commands()[0]
             response = await http.post(
                 "/api/v1/rnx/sessions",
                 json={
@@ -198,6 +199,7 @@ async def client(folder, port, identity, target):
             assert interactive.record()["output_text"] == full_output[-50000:]
             assert len(interactive.record()["output_text"]) == 50000
             assert interactive.status == "running"
+            assert interactive.record()["last_command"] == commands()[1]
             await interactive.stop()
             assert interactive.status == "stopped" and not interactive.input
             await runtime.tick()
@@ -218,6 +220,8 @@ async def client(folder, port, identity, target):
                 for s in reopened.sessions.values()
             )
             assert reopened.state.read_bytes() == saved
+            assert reopened.sessions[identifier].record()["last_command"] == commands()[0]
+            assert reopened.sessions[interactive.id].record()["last_command"] == commands()[1]
             await reopened.close()
             await asyncio.sleep(0.2)
             assert len(json.loads((folder / "peer/observed.json").read_text())) == 2, (
@@ -232,6 +236,8 @@ async def client(folder, port, identity, target):
                 unicode_result_received_as_standard_resource=True,
                 interactive_second_command_passed=True,
                 sessions_restored_stopped_without_replay=True,
+                actual_accepted_command_headers_preserved=True,
+                interactive_latest_command_header_preserved=True,
                 remote_commands=2,
                 local_client_shell_execution=False,
                 actual_iPad=False,

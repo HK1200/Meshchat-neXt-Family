@@ -152,6 +152,7 @@ def test_real_client_routes_persist_and_restore_without_running_commands(
             assert response.status == 200
             row = (await response.json())["session"]
             assert row["mode"] == "execute"
+            assert row["last_command"] is None, "A saved but unstarted session has no accepted command"
             session = value.sessions[row["id"]]
             session.append("Unicode ☃ retained\r\n")
             session.config.update(rows=31, cols=89)
@@ -291,6 +292,7 @@ def test_encrypted_request_contract_and_verified_result_survive_peer_close(
         )
         assert session.status == ("failed" if mirror else "stopped")
         assert "outerr" in session.record()["output_text"]
+        assert session.record()["last_command"] == "printf fixture"
         assert links[0].status == Link.CLOSED
         await value.close()
 
@@ -467,5 +469,116 @@ def test_unbound_remembered_identity_never_creates_a_link(tmp_path, monkeypatch)
         assert session.status == "failed" and "verified RNX host" in session.last_error
         assert not state["links"] and not state["calls"]
         await value.close()
+
+    asyncio.run(run())
+
+
+def test_accepted_command_header_survives_restart_without_reexecuting(tmp_path, monkeypatch):
+    state = pending_network(monkeypatch)
+
+    async def run():
+        value = runtime(tmp_path)
+        try:
+            session = await started(value, state)
+            assert session.record()["last_command"] == "printf fixture"
+            await value.close()
+            recorded = list(state["calls"])
+            reopened = runtime(tmp_path)
+            try:
+                assert not reopened.error
+                restored = reopened.sessions[session.id]
+                assert restored.record()["last_command"] == "printf fixture"
+                assert restored.status == "stopped" and restored.worker is None
+                await asyncio.sleep(0.05)
+                assert state["calls"] == recorded, "Opening saved history must not repeat a remote command"
+            finally:
+                await reopened.close()
+        finally:
+            if not value.closed:
+                await value.close()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "bad", [False, 3, [], {}, "bad\0command", "☃" * 1366],
+    ids=["boolean", "number", "list", "object", "nul", "oversized-utf8"],
+)
+def test_invalid_saved_command_header_preserves_file_and_cannot_execute(tmp_path, monkeypatch, bad):
+    import json
+    state = pending_network(monkeypatch)
+
+    async def run():
+        value = runtime(tmp_path)
+        session = module.RemoteSession(value, "aa" * 16, config(autostart=False))
+        value.sessions[session.id] = session
+        value.dirty = True
+        value.save()
+        await value.close()
+        rows = json.loads(value.state.read_text())
+        rows[0]["last_command"] = bad
+        original = json.dumps(rows).encode()
+        value.state.write_bytes(original)
+        reopened = runtime(tmp_path)
+        try:
+            assert reopened.error and not reopened.sessions
+            assert reopened.state.read_bytes() == original
+            assert not state["calls"] and not state["links"]
+        finally:
+            await reopened.close()
+        assert reopened.state.read_bytes() == original
+
+    asyncio.run(run())
+
+
+def test_legacy_history_without_command_header_opens_without_replay(tmp_path, monkeypatch):
+    import json
+    state = pending_network(monkeypatch)
+
+    async def run():
+        value = runtime(tmp_path)
+        session = module.RemoteSession(value, "aa" * 16, config(autostart=False))
+        value.sessions[session.id] = session
+        session.append("Legacy command output retained\r\n")
+        value.save()
+        await value.close()
+        rows = json.loads(value.state.read_text())
+        rows[0].pop("last_command")
+        legacy = json.dumps(rows).encode()
+        value.state.write_bytes(legacy)
+        reopened = runtime(tmp_path)
+        try:
+            assert not reopened.error
+            restored = reopened.sessions[session.id]
+            assert restored.record()["last_command"] is None
+            assert restored.record()["output_text"] == "Legacy command output retained\r\n"
+            assert restored.worker is None and restored.status == "stopped"
+            assert reopened.state.read_bytes() == legacy
+            assert not state["calls"] and not state["links"]
+        finally:
+            await reopened.close()
+        assert reopened.state.read_bytes() == legacy
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("rejected", [False, None])
+def test_rejected_request_does_not_claim_a_command_was_accepted(tmp_path, monkeypatch, rejected):
+    state = pending_network(monkeypatch)
+    monkeypatch.setattr(module.RNS.Link, "request", lambda *args, **kwargs: rejected)
+
+    async def run():
+        value = runtime(tmp_path)
+        try:
+            session = module.RemoteSession(
+                value, "aa" * 16,
+                module.configuration(dict(destination=state["destination"], remote_command="printf fixture")),
+            )
+            session.start()
+            await session.worker
+            assert session.status == "failed" and "could not be requested" in session.last_error
+            assert session.record()["last_command"] is None
+        finally:
+            await value.close()
 
     asyncio.run(run())

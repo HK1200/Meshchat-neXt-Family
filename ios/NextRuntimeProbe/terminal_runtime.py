@@ -80,6 +80,7 @@ class Session:
         self.status = 'stopped'
         self.last_error = ''
         self.last_exit_code = self.remote_exit_code = None
+        self.last_command = None
         self.output = deque()
         self.output_length = self.sequence = 0
         self.worker = self.link = self.channel = None
@@ -93,7 +94,7 @@ class Session:
         return dict(id=self.id, name=self.config['name'], mode='connect', destination=self.config['destination'],
             config=dict(self.config), config_dir=None, listen_address=None, rows=self.config['rows'], cols=self.config['cols'],
             status=self.status, pid=None, last_exit_code=self.last_exit_code, remote_exit_code=self.remote_exit_code,
-            last_error=self.last_error, last_command=None, created_at=self.created_at, updated_at=self.updated_at,
+            last_error=self.last_error, last_command=self.last_command, created_at=self.created_at, updated_at=self.updated_at,
             output_seq=self.sequence, output_size=len(self.output), output_chunks=list(self.output)[-400:],
             output_text=''.join(row['text'] for row in self.output)[-50000:])
 
@@ -193,6 +194,8 @@ class Session:
                 cmdline=shlex.split(self.config['remote_command']) if self.config['remote_command'] else None,
                 pipe_stdin=False, pipe_stdout=False, pipe_stderr=False, term='xterm-256color',
                 rows=self.config['rows'], cols=self.config['cols'], hpix=0, vpix=0))
+            self.last_command = self.config['remote_command'] or None
+            self.changed()
             self.append('Connected.\r\n')
             while True:
                 self.guard(check_link=self.inbox.empty())
@@ -275,6 +278,10 @@ class TerminalRuntime:
                     session = self.session_type(self, identifier, self.configure(row['config']))
                     session.created_at = float(row['created_at'])
                     session.updated_at = float(row['updated_at'])
+                    command = row.get('last_command')
+                    if command is not None and (not isinstance(command, str) or len(command.encode('utf-8')) > 4096 or '\x00' in command):
+                        raise ValueError('Invalid saved remote command')
+                    session.last_command = command
                     if not math.isfinite(session.created_at) or not math.isfinite(session.updated_at): raise ValueError()
                     text = row.get('output_text', '')
                     if not isinstance(text, str) or len(text) > 50000: raise ValueError()
@@ -329,7 +336,7 @@ class TerminalRuntime:
         rows = []
         for session in self.sessions.values():
             value = session.record()
-            rows.append({key: value[key] for key in ('id', 'config', 'created_at', 'updated_at', 'output_text')})
+            rows.append({key: value[key] for key in ('id', 'config', 'created_at', 'updated_at', 'output_text', 'last_command')})
         data = json.dumps(rows, ensure_ascii=False).encode()
         if len(data) > MAX_STATE: raise ValueError('Saved terminal history is too large')
         temporary = self.folder / (uuid.uuid4().hex + '.tmp')

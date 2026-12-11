@@ -693,6 +693,10 @@ final class ProbeUITests: XCTestCase {
             return saved
         }
         XCTAssertTrue(output.waitForExistence(timeout: 75), app.debugDescription)
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label == %@", command)).firstMatch
+                .waitForExistence(timeout: 15), "The command header must describe the accepted request")
+        }
         _ = stoppedSession()
         XCTAssertEqual(ownLXMFAddress(in: app).label, original)
         app.terminate(); launchReady(app)
@@ -701,6 +705,10 @@ final class ProbeUITests: XCTestCase {
         let saved = stoppedSession()
         revealWebButton(saved, in: web); saved.tap()
         XCTAssertTrue(output.waitForExistence(timeout: 20), app.debugDescription)
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label == %@", command)).firstMatch
+                .waitForExistence(timeout: 15), "The accepted command header must survive restart")
+        }
         _ = stoppedSession()
         XCTAssertEqual(ownLXMFAddress(in: app).label, original)
     }

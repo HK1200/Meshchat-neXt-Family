@@ -205,6 +205,8 @@ class RemoteSession(Session):
         )
         if receipt is False or receipt is None:
             raise ConnectionError("The RNX command could not be requested")
+        self.last_command = command
+        self.changed()
         end = self.manager.loop.time() + timeout + self.config["result_timeout"]
         try:
             while not complete.done():

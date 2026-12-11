@@ -84,6 +84,14 @@ comparison. Every fresh workflow must pass **1,413 actual cases**: 446 native
 and 25 interface cases per display. The neXt candidate is not installed or
 publicly qualified.
 
+A separate runtime follow-up fixes the misleading “No command started yet”
+header after an accepted RNX request. It saves the last accepted command,
+including interactive input, and restores it without executing it again.
+Private standard RNX and RNSh checks passed. Legacy sessions remain readable;
+invalid saved command metadata is rejected without overwriting the file. This
+changes runtime inputs and therefore requires fresh archives and a complete
+native rerun before installation or qualification.
+
 The earlier forwarding failure was a real HTTP 403: an absolute URL caused the
 released request client to omit its required CSRF token. Relative API paths pass
 a regression using the unchanged shipped client; missing tokens remain blocked.
