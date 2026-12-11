@@ -442,7 +442,7 @@ final class ProbeUITests: XCTestCase {
             revealSidebarItem(tools, in: web); tools.tap()
             let card = web.links.matching(NSPredicate(format: "label CONTAINS %@", "Forwarder")).firstMatch
             revealWebButton(card, in: web); card.tap()
-            XCTAssertTrue(web.staticTexts["Forward private messages while neXt is running. Pending forwards resume when you reopen the app. Location updates are never forwarded."].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+            XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label == %@", "Forward private messages while neXt is running. Pending forwards resume when you reopen the app. Location updates are never forwarded.")).firstMatch.waitForExistence(timeout: 20), app.debugDescription)
         }
         openForwarder()
         let web = app.webViews.firstMatch
