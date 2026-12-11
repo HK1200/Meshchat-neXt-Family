@@ -8,23 +8,23 @@ in [the verification history](FEATURE-PARITY-HISTORY-20261210.md).
 Public Android is **0.6.35 / code 49**. GitHub/Play closed-test packages and the
 regular updater are verified. Play production access remains pending.
 
-The separate iPad **Family Mailbox Test 864.1 / 0.6.35** is installed alongside
-regular Family **47.6** and neXt **819.1**. Its normal and Store archives passed
-integrity checks. All **234 normal and 348 Store native/interface records**
-passed against source-equivalent archives, and all six original Store images
-were visually reviewed. Those results qualify a separate development upgrade;
-remaining physical checks and Apple distribution are still outstanding.
+The separate iPad **Family Mailbox Test 920.1 / 0.6.35** is installed alongside
+regular Family **47.6** and neXt **819.1**. Both 920.1 normal and Store archives
+passed independent integrity verification. All **622 actual records** passed:
+125 normal native/interface cases on each of iPhone and iPad, plus 124 Store
+cases on each of compact iPhone, large iPhone and iPad. All six original Store
+images were visually reviewed. Hosted jobs that never acquired a runner were
+retried; their original attempt records are retained.
 
-The same-account 830.1 → 864.1 upgrade retained its signing team/certificate,
-settings, contacts, messages and identities. Of **3,798 checked saved files**,
-**3,797 were byte-identical**; the only change was one new startup entry in the
-test app's independently verified rolling diagnostic log. Regular Family and
-neXt kept their versions and data. Earlier hardware results retain their own
-build scopes and do not replace current physical qualification.
+The same-account 864.1 → 920.1 upgrade retained its signing team/certificate and
+all **3,798 checked saved files byte-for-byte** before the manual app checks.
+Regular Family and neXt kept their versions and data. Remaining physical
+checks and Apple distribution are still outstanding; older hardware results
+retain their recorded build scopes.
 
-[864 archives](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48672845909)
-· [complete normal checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48679211763)
-· [complete Store checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48679216199)
+[920 archives](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48847780334)
+· [complete normal checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48847798843)
+· [complete Store checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48847804187)
 
 ## Current physical checks
 
@@ -48,11 +48,18 @@ identity and radio/TCP profiles were preserved. The separate test app was
 closed afterward to release its radios; regular Family was not launched.
 This does not qualify MeshCore location or a physical iPhone.
 
-The Guardian navigation repair returns an expired unlock to the password form
-instead of leaving an empty protected page. Its 864.1 archives and complete
-normal/Store checks passed; the protected navigation still needs confirmation
-on the actual iPad. The temporary background-sharing option is saved off and
-the separate test app is closed.
+On 920.1, an ordinary password unlock and the actual 15-minute Guardian
+session were tested on the iPad. While the protected Location sharing page
+remained open, expiry returned it to the password form with the unlock-again
+explanation, without leaving a blank page. Only the static page title was
+tapped to keep the display awake; no settings or sharing session were changed.
+
+The post-test comparison checked the same 3,798 saved files. All settings,
+contacts, messages, identities, radio profiles, and every checked regular
+Family/neXt file remained byte-identical. Only the test app's bounded runtime
+diagnostics and one existing destination-cache timestamp changed during normal
+operation. Sharing and background sharing remain off. The separate test app
+was closed afterward to release its radios; regular Family was not launched.
 
 ## Feature coverage
 
