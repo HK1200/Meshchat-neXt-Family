@@ -82,6 +82,16 @@ That journey now uses the existing settled native-toolbar helper, including its
 system-banner check, before one real tap. The original sheet, radio-profile,
 identity, disabled-transmission and restart assertions remain required.
 
+A later repeat retained another first-case failure: the large-phone test
+attempted to scroll a sidebar that had not opened, and the iPad's first coordinate
+tap did not open its text keyboard. The navigation helper now checks visible
+sidebar controls, waits for a settled menu tap and requires the drawer to open
+before scrolling. More is checked within the visible web area; actual sidebar
+links must still be visible within their navigation area. Forwarder inputs use
+the field's normal activation and still require a real keyboard and exact text
+readback. All original cases and deadlines remain. A fresh unchanged iPad
+comparison is retained separately; no partial result qualifies a release.
+
 Original failed results and recordings are retained. The preceding repairs
 expand the visible system Keyboard control after file export, confirm focus and
 exact Forwarder values, and use bounded drags inside the main pane in either

@@ -433,10 +433,20 @@ final class ProbeUITests: XCTestCase {
             let web = app.webViews.firstMatch
             let tools = web.links["Tools"].firstMatch
             if !tools.exists || !tools.isHittable {
-                let menu = web.buttons["menu"].firstMatch
-                if menu.exists && menu.isHittable { menu.tap() }
                 let more = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "dots-horizontal More ")).firstMatch
-                revealSidebarItem(more, in: web)
+                let navigation = web.otherElements.matching(NSPredicate(format: "label == %@ OR label == %@", "Primary, navigation", "Primary")).firstMatch
+                let messages = navigation.links["Messages"].firstMatch
+                // A collapsed More section does not establish that the drawer is closed.
+                // Check visible controls before toggling its menu, then require the drawer
+                // to open before attempting to scroll its links.
+                if !(more.exists && more.isHittable) && !(messages.exists && messages.isHittable) {
+                    let menu = web.buttons["menu"].firstMatch
+                    tapSettledButton(menu, in: web, app: app)
+                    let drawerOpen = XCTNSPredicateExpectation(
+                        predicate: NSPredicate(format: "exists == true AND hittable == true"), object: messages)
+                    XCTAssertEqual(XCTWaiter.wait(for: [drawerOpen], timeout: 15), .completed, app.debugDescription)
+                }
+                revealWebButton(more, in: web)
                 if !tools.exists || !tools.isHittable { tapSettledButton(more, in: web, app: app) }
             }
             revealSidebarItem(tools, in: web); tools.tap()
@@ -451,7 +461,9 @@ final class ProbeUITests: XCTestCase {
                                ("Only from sender", String(repeating: "cd", count: 16))] {
             let field = web.textFields[label].firstMatch
             revealWebButton(field, in: web)
-            tapSettledButton(field, in: web, app: app)
+            // Use the text field's own activation after geometry settles;
+            // the retained coordinate tap did not acquire keyboard focus.
+            tapSettledButton(field, in: web, app: app, native: true)
             requireSoftwareKeyboard(app, timeout: 5)
             app.typeText(value)
             let done = app.toolbars.buttons["Done"].firstMatch
@@ -493,10 +505,20 @@ final class ProbeUITests: XCTestCase {
             let web = app.webViews.firstMatch
             let tools = web.links["Tools"].firstMatch
             if !tools.exists || !tools.isHittable {
-                let menu = web.buttons["menu"].firstMatch
-                if menu.exists && menu.isHittable { menu.tap() }
                 let more = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "dots-horizontal More ")).firstMatch
-                revealSidebarItem(more, in: web)
+                let navigation = web.otherElements.matching(NSPredicate(format: "label == %@ OR label == %@", "Primary, navigation", "Primary")).firstMatch
+                let messages = navigation.links["Messages"].firstMatch
+                // A collapsed More section does not establish that the drawer is closed.
+                // Check visible controls before toggling its menu, then require the drawer
+                // to open before attempting to scroll its links.
+                if !(more.exists && more.isHittable) && !(messages.exists && messages.isHittable) {
+                    let menu = web.buttons["menu"].firstMatch
+                    tapSettledButton(menu, in: web, app: app)
+                    let drawerOpen = XCTNSPredicateExpectation(
+                        predicate: NSPredicate(format: "exists == true AND hittable == true"), object: messages)
+                    XCTAssertEqual(XCTWaiter.wait(for: [drawerOpen], timeout: 15), .completed, app.debugDescription)
+                }
+                revealWebButton(more, in: web)
                 if !tools.exists || !tools.isHittable { tapSettledButton(more, in: web, app: app) }
             }
             revealSidebarItem(tools, in: web); tools.tap()
@@ -556,12 +578,22 @@ final class ProbeUITests: XCTestCase {
             let web = app.webViews.firstMatch
             let tools = web.links["Tools"].firstMatch
             if !tools.exists || !tools.isHittable {
-                let menu = web.buttons["menu"].firstMatch
-                if menu.exists && menu.isHittable { menu.tap() }
                 let more = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "dots-horizontal More ")).firstMatch
-                // The compact phone's native toolbar leaves More below the
-                // identity footer. Scroll the open sidebar before tapping it.
-                revealSidebarItem(more, in: web)
+                let navigation = web.otherElements.matching(NSPredicate(format: "label == %@ OR label == %@", "Primary, navigation", "Primary")).firstMatch
+                let messages = navigation.links["Messages"].firstMatch
+                // A collapsed More section does not establish that the drawer is closed.
+                // Check visible controls before toggling its menu, then require the drawer
+                // to open before attempting to scroll its links.
+                if !(more.exists && more.isHittable) && !(messages.exists && messages.isHittable) {
+                    let menu = web.buttons["menu"].firstMatch
+                    tapSettledButton(menu, in: web, app: app)
+                    let drawerOpen = XCTNSPredicateExpectation(
+                        predicate: NSPredicate(format: "exists == true AND hittable == true"), object: messages)
+                    XCTAssertEqual(XCTWaiter.wait(for: [drawerOpen], timeout: 15), .completed, app.debugDescription)
+                }
+                // More can sit outside the navigation viewport. Require it to be
+                // visible in the web view before the actual expansion tap.
+                revealWebButton(more, in: web)
                 XCTAssertTrue(more.waitForExistence(timeout: 15) && more.isHittable, app.debugDescription)
                 if !tools.exists || !tools.isHittable { tapSettledButton(more, in: web, app: app) }
             }
@@ -616,14 +648,24 @@ final class ProbeUITests: XCTestCase {
             let web = app.webViews.firstMatch
             let tools = web.links["Tools"].firstMatch
             if !tools.exists || !tools.isHittable {
-                let menu = web.buttons["menu"].firstMatch
-                if menu.exists && menu.isHittable { menu.tap() }
                 let more = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "dots-horizontal More ")).firstMatch
+                let navigation = web.otherElements.matching(NSPredicate(format: "label == %@ OR label == %@", "Primary, navigation", "Primary")).firstMatch
+                let messages = navigation.links["Messages"].firstMatch
+                // A collapsed More section does not establish that the drawer is closed.
+                // Check visible controls before toggling its menu, then require the drawer
+                // to open before attempting to scroll its links.
+                if !(more.exists && more.isHittable) && !(messages.exists && messages.isHittable) {
+                    let menu = web.buttons["menu"].firstMatch
+                    tapSettledButton(menu, in: web, app: app)
+                    let drawerOpen = XCTNSPredicateExpectation(
+                        predicate: NSPredicate(format: "exists == true AND hittable == true"), object: messages)
+                    XCTAssertEqual(XCTWaiter.wait(for: [drawerOpen], timeout: 15), .completed, app.debugDescription)
+                }
                 XCTAssertTrue(more.waitForExistence(timeout: 15), app.debugDescription)
                 if !tools.exists || !tools.isHittable {
-                    // Require an actual visible target inside the scrollable
-                    // sidebar, as the existing Tools journeys do.
-                    revealSidebarItem(more, in: web)
+                    // Require a visible More control before expanding it; actual
+                    // sidebar links retain their navigation-area checks.
+                    revealWebButton(more, in: web)
                     XCTAssertTrue(more.isHittable, app.debugDescription); tapSettledButton(more, in: web, app: app)
                 }
             }
