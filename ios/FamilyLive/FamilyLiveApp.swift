@@ -112,7 +112,11 @@ final class FamilyModel: ObservableObject, FamilyCallWakeRuntime {
         }
     }
     @Published private(set) var state: FamilyReply?
-    @Published private(set) var unlocked = false
+    @Published private var guardianUnlocked = false
+    var unlocked: Bool { guardianUnlocked && guardianSession.isValid }
+    private lazy var guardianSession = FamilyGuardianSession { [weak self] in
+        self?.guardianExpired()
+    }
     @Published var error = ""
     @Published private(set) var notificationsAllowed = false
     @Published var notificationContactID: Int?
@@ -271,6 +275,7 @@ final class FamilyModel: ObservableObject, FamilyCallWakeRuntime {
     }
 
     func refresh() async {
+        guardianSession.expireIfNeeded()
         do {
             await syncNetworkQualityContext()
             let updated = try await request("status")
@@ -799,6 +804,7 @@ final class FamilyModel: ObservableObject, FamilyCallWakeRuntime {
     }
 
     func unlock(_ password: String) async {
+        let started = ContinuousClock.now
         let epoch = guardianEpoch
         do {
             let reply = try await request("unlock", ["password": password])
@@ -807,21 +813,36 @@ final class FamilyModel: ObservableObject, FamilyCallWakeRuntime {
                 _ = try? await request("lock", ["token": newToken])
                 return
             }
+            guardianSession.invalidate()
             token = newToken
-            unlocked = !token.isEmpty
             error = ""
+            guardianUnlocked = !token.isEmpty
+            if guardianUnlocked { guardianSession.begin(startedAt: started) }
         } catch {
             self.error = error.localizedDescription
         }
     }
 
-    func lock() async {
+    private func clearGuardianSession() -> String {
         guardianEpoch += 1
-        guard !token.isEmpty else { return }
+        guardianSession.invalidate()
         let current = token
         token = ""
-        unlocked = false
-        _ = try? await request("lock", ["token": current])
+        guardianUnlocked = false
+        return current
+    }
+
+    private func guardianExpired() {
+        let current = clearGuardianSession()
+        error = "Unlock guardian settings again."
+        if !current.isEmpty {
+            Task { _ = try? await request("lock", ["token": current]) }
+        }
+    }
+
+    func lock() async {
+        let current = clearGuardianSession()
+        if !current.isEmpty { _ = try? await request("lock", ["token": current]) }
     }
 
     func savePeer(id: String?, host: String, port: Int, enabled: Bool) async -> Bool {
@@ -1092,6 +1113,10 @@ final class FamilyModel: ObservableObject, FamilyCallWakeRuntime {
         let data = try JSONSerialization.data(withJSONObject: ["action": action, "payload": payload])
         let result = try await client.request(String(decoding: data, as: UTF8.self))
         guard result.ok else {
+            if result.error == "Unlock guardian settings again.",
+               let rejected = payload["token"] as? String, !rejected.isEmpty, rejected == token {
+                guardianExpired()
+            }
             if action == "room_post", result.retryable == "reticulum-room-reconnect" {
                 throw FamilyRoomPostFailure.reconnecting(result.error ?? "The approved room is reconnecting")
             }

@@ -19,6 +19,7 @@ struct FamilySIPSettings: View {
                 TextField("Port", text: $port).keyboardType(.numberPad)
                 SecureField("SIP password", text: $password)
                 Button("Save SIP account") {
+                    guard family.unlocked else { return }
                     _ = sip.save(FamilySIPAccount(enabled: enabled, user: user.trimmingCharacters(in: .whitespacesAndNewlines),
                         host: host.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), port: Int(port) ?? 0, password: password))
                 }
