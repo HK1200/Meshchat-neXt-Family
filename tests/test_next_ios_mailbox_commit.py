@@ -70,11 +70,16 @@ def rpc(pipe, command):
 
 def wait(pipe, predicate, timeout=40):
     deadline = time.monotonic() + timeout
+    value = {}
     while time.monotonic() < deadline:
         value = rpc(pipe, 'status')
         if predicate(value): return value
         time.sleep(.1)
-    raise AssertionError('Private neXt mailbox condition timed out')
+    # Retain the actual transfer phase for diagnosis, without logging bodies.
+    status = {key: value[key] for key in
+              ('online', 'phase', 'complete', 'count', 'contacts', 'save_error')
+              if key in value}
+    raise AssertionError('Private neXt mailbox condition timed out: ' + repr(status))
 
 
 def test_real_mailbox_retains_messages_until_next_inbox_commit_succeeds(tmp_path, monkeypatch):
