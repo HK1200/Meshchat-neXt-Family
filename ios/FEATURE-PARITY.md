@@ -1,6 +1,6 @@
 # Family iOS / Android verification status
 
-Updated December 10, 2026. Earlier dated results and build scopes are preserved
+Updated December 11, 2026. Earlier dated results and build scopes are preserved
 in [the verification history](FEATURE-PARITY-HISTORY-20261210.md).
 
 ## Current builds
@@ -8,22 +8,23 @@ in [the verification history](FEATURE-PARITY-HISTORY-20261210.md).
 Public Android is **0.6.35 / code 49**. GitHub/Play closed-test packages and the
 regular updater are verified. Play production access remains pending.
 
-The separate iPad **Family Mailbox Test 830.1 / 0.6.35** is installed alongside
+The separate iPad **Family Mailbox Test 864.1 / 0.6.35** is installed alongside
 regular Family **47.6** and neXt **819.1**. Its normal and Store archives passed
-integrity checks. All **111 native cases on each simulator** passed against
-this application source. This is a diagnostic test installation: complete
-normal **234-case** and Store **348-case** suites still require verification.
-The failed originals are retained; no complete current UI pass is claimed.
+integrity checks. All **234 normal and 348 Store native/interface records**
+passed against source-equivalent archives, and all six original Store images
+were visually reviewed. Those results qualify a separate development upgrade;
+remaining physical checks and Apple distribution are still outstanding.
 
-The same-account upgrade preserved all **3,797 files in its fresh snapshot**
-and retained the signing certificate. Regular Family and neXt retained their
-versions and data. The previous 777.1 build's 212 normal/312 Store records,
-six reviewed screenshots and actual attachment results retain their original
-scope; they do not substitute for current suites.
+The same-account 830.1 → 864.1 upgrade retained its signing team/certificate,
+settings, contacts, messages and identities. Of **3,798 checked saved files**,
+**3,797 were byte-identical**; the only change was one new startup entry in the
+test app's independently verified rolling diagnostic log. Regular Family and
+neXt kept their versions and data. Earlier hardware results retain their own
+build scopes and do not replace current physical qualification.
 
-[830 archives](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48608862215)
-· [current complete normal checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48630228317)
-· [current Store checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48630234966)
+[864 archives](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48672845909)
+· [complete normal checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48679211763)
+· [complete Store checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48679216199)
 
 ## Current physical checks
 
@@ -47,9 +48,11 @@ identity and radio/TCP profiles were preserved. The separate test app was
 closed afterward to release its radios; regular Family was not launched.
 This does not qualify MeshCore location or a physical iPhone.
 
-A separate Guardian navigation repair returns an expired unlock to the password
-form instead of leaving an empty protected page. Its fresh unsigned archives
-and complete native checks remain required.
+The Guardian navigation repair returns an expired unlock to the password form
+instead of leaving an empty protected page. Its 864.1 archives and complete
+normal/Store checks passed; the protected navigation still needs confirmation
+on the actual iPad. The temporary background-sharing option is saved off and
+the separate test app is closed.
 
 ## Feature coverage
 

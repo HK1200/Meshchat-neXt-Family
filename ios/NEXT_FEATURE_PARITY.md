@@ -1,6 +1,6 @@
 # neXt iOS verification status
 
-Updated December 10, 2026. Implemented features, passing checks and remaining
+Updated December 11, 2026. Implemented features, passing checks and remaining
 release requirements are distinguished below. Earlier exact build results are
 preserved in [the verification history](NEXT_FEATURE_PARITY-HISTORY-20261210.md).
 
@@ -13,20 +13,21 @@ same-account upgrade preserved all 6,313 files checked at that upgrade. Actual
 iPad messaging, readable keyboard/composer, the bell and own contact QR passed.
 Regular Family **47.6** remains intact.
 
-The development candidate adds RNX, RNS FileSync, repository sharing and the
-message forwarder. The three **855.1** archives passed integrity verification
-before the forwarder was added. Simulator failure originals are retained:
-multiline tool-card labels, simulator launch/readiness limits and earlier input
-or startup-observer failures. The label repair preserves every interface check;
-an Apple Silicon comparison keeps the same readiness and test requirements.
+The development candidate adds RNX, RNS FileSync, repository sharing,
+message forwarding and native bundled bots. All three **910.1** normal,
+inspection and unsigned App Store archives passed independent integrity
+verification, including the exact packaged resources and 1,278 Python sources.
 
-The forwarder changes application inputs and requires three fresh archives and
-**1,413 actual passing cases**: 446 native and 25 interface cases on compact
-iPhone, large iPhone and iPad. Complete current qualification is pending.
-This candidate has not been installed or publicly released.
+Complete current qualification still requires **1,416 actual passing cases**:
+446 native and 26 interface cases on compact iPhone, large iPhone and iPad.
+A test-only sidebar repair sends one explicitly short press and also requires
+that reorder mode remain closed. It changes no application input or case
+deadline. Earlier failure originals are retained; their passing SIP records
+and partial native/interface results do not qualify a full run. This candidate
+has not been installed or publicly released.
 
 [819 complete checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48555217569)
-· [839 archives](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48628103381)
+· [910 archives](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48819952774)
 · [current native workflows](https://github.com/HK1200/Meshchat-neXt-Family/actions/workflows/ios-preview.yml)
 
 ## Feature coverage
@@ -45,13 +46,15 @@ This candidate has not been installed or publicly released.
 | RNCP, RNSh and diagnostics | File transfer, authenticated remote terminal and local/remote read-only diagnostics are integrated. | Current physical controls, interruption recovery and slow links. |
 | RNX client | Standard authenticated command/result exchange, bounded output, cancellation, history and no replay passed local checks. No local shell listener is offered on iOS. | Complete candidate qualification, preserving upgrade and actual RNX controls. |
 | RNS FileSync | The unchanged pinned upstream protocol passed exact-byte segmented exchanges in both directions. Protected-server checks cover capability, CSRF, origin, path confinement, 64 MiB streaming and failed replacement. Related backend and JavaScript checks passed. | Complete current native suites and physical Start/Stop, file selection and export. |
-| Repository | Explicit Start/Stop and chosen-file sharing are wired into the real app server. Local checks passed 256 MiB streaming, exact failed-replacement preservation, access controls, shutdown and repeated requests without descriptor growth. The listener starts off. | Fresh archives, the new complete native journey and actual iPad controls. No device install is claimed. |
-| Message forwarder | Saved rules, sender filters, verified alias replies, ordinary inbox preservation, signed restart recovery, files/photos and committed interface saves passed local checks. A real protected-server crash/restart test verified both signatures and exact bytes; disabling its rule closes the alias links and preserves ordinary messaging. | Fresh archives, complete native interface suites, physical controls and radio/background forwarding. |
+| Repository | Explicit Start/Stop and chosen-file sharing are wired into the real app server. Local checks passed 256 MiB streaming, exact failed-replacement preservation, access controls, shutdown and repeated requests without descriptor growth. The listener starts off. | Complete current native journey and actual iPad controls. No device install is claimed. |
+| Message forwarder | Saved rules, sender filters, verified alias replies, ordinary inbox preservation, signed restart recovery, files/photos and committed interface saves passed local checks. A real protected-server crash/restart test verified both signatures and exact bytes; disabling its rule closes the alias links and preserves ordinary messaging. | Complete native interface suites, physical controls and radio/background forwarding. |
+| Native bots | Bundled Echo/Notes/Reminders/custom templates, independent identities, protected lifecycle APIs and mailbox inheritance are integrated. Actual signed template replies, two identified Relay Chat round trips, twelve clean stop/start cycles, ordinary inbox preservation and both browser viewports passed. Upstream notices are retained; desktop cogs are not downloaded. | Complete native bot interface journey, preserving upgrade and physical controls. iOS may pause bot hosting and reminders while suspended. |
 | Mailbox and alerts | Offline recovery, signed hints/routes, provider mocks and native enrollment/cancellation are implemented. | Real APNs/PushKit tokens, deployed provider, suspended retrieval and alert taps. Personal signing and mocks do not establish Apple push delivery. |
 | Permissions and recovery | First-run/checkup, encrypted backup and native Files cancellation/restore have complete simulator checks. The owner saved an actual iPad backup. | Remaining OS prompts, disposable-profile restore and physical iPhone. |
 
-Bots still lack dedicated iOS runtime support. Full desktop parity and public
-Apple readiness are not claimed.
+Full desktop parity and public Apple readiness are not claimed. Native bot
+hosting is implemented; complete native UI and physical qualification remain
+required.
 
 ## Release requirements
 
