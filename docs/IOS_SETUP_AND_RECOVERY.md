@@ -167,6 +167,15 @@ retrying, check the radio's pairing mode and check for another connected phone.
 Preserve the known working frequency, bandwidth, spreading factor, coding rate
 and transmit power; network profiles must match.
 
+If iPadOS reports **Peer removed pairing information**, the saved Bluetooth
+bond is no longer accepted by the radio. Repeated connection attempts do not
+repair that bond. A guardian may need to forget only that radio in the iPad's
+**Settings → Bluetooth**, put the radio into pairing mode and select/save it
+again in Family. This is a pairing-recovery step, not a reason to reset the
+app, delete contacts or change the radio's frequency settings. Do not remove
+other phones' pairings. The app cannot dismiss or approve the iPadOS pairing
+prompt for you.
+
 For **MeshCore companion**, enable the service, choose the intended Bluetooth
 radio and save. Keep approved private-message reception enabled if needed.
 Radio acknowledgement confirms delivery to a companion; the recipient's Family

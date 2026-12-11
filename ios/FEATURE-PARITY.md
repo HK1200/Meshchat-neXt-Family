@@ -67,20 +67,31 @@ photo rendered in the chat, and its native sharing sheet opened and cancelled.
 A reply sent through the normal visible composer arrived with a verified
 signature. All 47 previous messages, seven contacts and every other saved state
 field remained unchanged; three labelled test messages were added. Every
-checked regular Family/neXt file remained byte-identical. This does not qualify
-camera capture, Photos selection, Files saving or a locked TCP notification.
+checked regular Family/neXt file remained byte-identical.
+
+A second ordinary-interface check saved the synthetic 1 KiB attachment through
+**Save to Files → On My iPad**, selected it again through Family's actual Files
+picker and sent it with **Send**. The private receiver verified its signature
+and exact bytes. The temporary exported copy was deleted through Files; the
+50 previous messages, seven contacts and every other saved state field stayed
+unchanged. One additional labelled outgoing attachment message was added.
+Every checked regular Family/neXt file remained byte-identical. Camera capture,
+Photos selection and a locked TCP notification are not qualified by these LAN
+checks.
 
 A bounded saved-radio handoff on 920.1 reconnected Fairside J automatically.
-RNode 2250 did not reconnect during that observation, so current RNode
-reconnection remains unresolved. The 9's regular service was restored and the
-iPad test app was closed without changing any radio profile or pairing.
+During a further isolation with the 9's Bluetooth confirmed off, the iPad
+reported **Peer removed pairing information** for RNode 2250. No pairing or
+radio profile was changed; recovery of that bond and a current RNode reconnect
+check remain outstanding. The 9's original Bluetooth state and normal foreground
+service were restored, and the iPad test app was closed.
 
 ## Feature coverage
 
 | Area | Present and tested | Remaining verification |
 | --- | --- | --- |
 | Guardian setup and contacts | Password controls, nickname, service addresses, QR import, discovery and photos have native/backend checks. Actual iPad photo persistence passed. | Remaining physical prompt, camera and contact-editor matrix. |
-| Messages and attachments | Automatic/manual routes, fallback, signed Reticulum delivery, MeshCore, files/photos and native export are integrated. Physical attachment tests passed on 777.1; awake incoming LoRa passed on 830.1; current private LAN exact bytes, photo preview and actual signed reply passed on 920.1. | Current reverse/incoming MeshCore, interruption/fallback and Wi-Fi handover. |
+| Messages and attachments | Automatic/manual routes, fallback, signed Reticulum delivery, MeshCore, files/photos and native export are integrated. Physical attachment tests passed on 777.1; awake incoming LoRa passed on 830.1; current private LAN exact bytes, photo preview, signed reply and actual Files export/import/send passed on 920.1. | Current reverse/incoming MeshCore, interruption/fallback and Wi-Fi handover. |
 | Radios | Selection, pairing help, reconnect lifecycle, batteries and private delivery are implemented. Earlier reconnection and incoming LoRa passed on 830.1. Current 920.1 Fairside J reconnect passed; RNode reconnect remains unresolved. | Current power-cycle reconnect, locked alerts/taps, both message directions and physical iPhone. |
 | Calls | Approved callers, Automatic/manual routes, native controls, audio routes and signalling tests exist. Earlier iPad/9 SIP speech passed both ways. | Current speech/echo, headset/interruption, reconnect and locked incoming. |
 | Maps and location | Offline regions/downloads/imports, point ages, approved recipients, optional background sharing, expiry and Stop are implemented. Current locked LoRa sharing, 15-minute expiry, post-expiry silence and restored preferences passed. | MeshCore location, current map import/export controls, handover and physical iPhone. |
