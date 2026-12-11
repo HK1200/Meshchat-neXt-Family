@@ -641,10 +641,11 @@ final class ProbeUITests: XCTestCase {
         let port = web.textFields["Repository port"].firstMatch
         revealWebButton(port, in: web)
         XCTAssertEqual(port.value as? String, "8787", app.debugDescription)
-        // Use the same settled activation and real keyboard expansion as
-        // the passing Forwarder fields. The retained large-phone failure
-        // reached this form but its inferred tap left no software keyboard.
-        tapSettledButton(port, in: web, app: app, native: true)
+        // The retained large-phone recording and field bounds agree on
+        // this visible form, but inferred activation opened no keyboard.
+        // Tap its verified app-relative center, then require the real
+        // keyboard and unchanged exact port-value checks.
+        tapSettledButton(port, in: web, app: app)
         requireSoftwareKeyboard(app, timeout: 10)
         retainScreen("Repository port keyboard ready")
         port.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
