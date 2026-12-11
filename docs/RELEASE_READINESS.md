@@ -145,6 +145,18 @@ reported runner-capacity constraints. A fresh full qualification can use the
 existing Intel runner choice; cancellation and partial results do not count as
 passes. No owner app or saved setup was changed by these checks.
 
+All three original **910.1** archives then passed independent integrity,
+framework and resource checks, including all 1,278 packaged Python sources.
+Their entire archive workflow and all five main CI jobs, Security and Scorecard
+passed. Compact and iPad native private SIP signaling now passed without a
+longer deadline. Compact instead timed out while loading a synthetic WebKit
+readiness document; iPad passed all 446 native cases, then its recorded More
+press entered sidebar reorder mode, where links intentionally do not navigate.
+The test now sends one explicitly short verified-center press and also requires
+that reorder mode stay closed. The WebKit readiness assertions and deadlines
+are unchanged. Those originals remain retained; native qualification is still
+pending, and any reuse of 910.1 requires a test-only source comparison.
+
 The earlier forwarding failure was a real HTTP 403: an absolute URL caused the
 released request client to omit its required CSRF token. Relative API paths pass
 a regression using the unchanged shipped client; missing tokens remain blocked.

@@ -1847,10 +1847,9 @@ final class ProbeUITests: XCTestCase {
         XCTAssertNotNil(target, app.debugDescription)
         guard let frame = target else { return }
         if explicitCenter {
-            // The retained large-phone recording stayed on the enabled export
-            // row after XCTest's inferred activation point. Send exactly one
-            // short press to this control's verified visible center instead.
-            // The real encrypted result and every Files/restore assertion stay.
+            // Retained recordings show inferred activation staying on export
+            // or entering the sidebar's hold-to-reorder mode. Send one short
+            // press to the verified center; all resulting screen assertions stay.
             button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
                 .press(forDuration: 0.1)
             return
@@ -1891,16 +1890,18 @@ final class ProbeUITests: XCTestCase {
     }
 
     private func expandMore(_ more: XCUIElement, in web: XCUIElement, app: XCUIApplication) {
-        // The original iPad recording retained a collapsed More after its
-        // coordinate tap. Activate the actual settled element once and require
-        // its expanded state before trying to scroll a child into view.
+        // The retained iPad recording shows XCTest's inferred tap entering
+        // the real hold-to-reorder mode. Send one explicitly short press to the
+        // verified control center; expansion alone also occurs in reorder mode.
         // A child below the viewport does not mean More should be collapsed.
         if more.label.hasSuffix("chevron-down") {
-            tapSettledButton(more, in: web, app: app, native: true)
+            tapSettledButton(more, in: web, app: app, native: true, explicitCenter: true)
         }
         let expanded = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "label ENDSWITH %@", "chevron-up"), object: more)
         XCTAssertEqual(XCTWaiter.wait(for: [expanded], timeout: 15), .completed, app.debugDescription)
+        XCTAssertFalse(web.staticTexts["Reorder sidebar"].firstMatch.exists,
+                       "Opening More must not enter the sidebar's hold-to-reorder mode")
     }
 
     private func revealSidebarItem(_ item: XCUIElement, in web: XCUIElement) {
