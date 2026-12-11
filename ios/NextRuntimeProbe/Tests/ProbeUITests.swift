@@ -510,8 +510,10 @@ final class ProbeUITests: XCTestCase {
             predicate: NSPredicate(format: "enabled == true"), object: start
         )], timeout: 15), .completed, app.debugDescription)
         XCTAssertTrue(stop.exists && !stop.isEnabled, app.debugDescription)
-        let port = web.textFields.matching(NSPredicate(format: "value == %@", "8787")).firstMatch
-        revealWebButton(port, in: web); port.tap()
+        let port = web.textFields["Repository port"].firstMatch
+        revealWebButton(port, in: web)
+        XCTAssertEqual(port.value as? String, "8787", app.debugDescription)
+        port.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), app.debugDescription)
         port.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         port.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "0")

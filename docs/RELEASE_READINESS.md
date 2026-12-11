@@ -65,14 +65,16 @@ saved files. Actual signed messaging with the Android 9 and native private
 Reticulum audio counters passed; this does not establish subjective speech,
 radio attribution or suspended incoming calls.
 
-The development candidate adds RNX, RNS FileSync and the repository tool.
-Fresh 839.1 RNX/FileSync archives passed integrity checks, but the repository
-addition changes application inputs and requires new archives. Complete new
-suites require **1,410 actual cases** (446 native and 24 interface cases per
-display). Older original failures remain retained, including navigation,
-keyboard and simulator-service timeouts. The new candidate is not installed or
-publicly qualified. Local repository checks passed exact 256 MiB streaming,
-access controls, failed replacement and descriptor cleanup.
+The development candidate adds RNX, RNS FileSync, repository sharing and
+message forwarding. All three 855.1 archives passed integrity checks before
+forwarding was added. Current application changes require three fresh archives
+and **1,413 actual passing cases**: 446 native and 25 interface cases per display.
+Original failures are retained, including simulator-service timeouts and an
+editable-field test that kept searching for the field's previous value. The
+candidate is not installed or publicly qualified. Local repository checks
+passed exact 256 MiB streaming, access controls and descriptor cleanup. A real
+forwarder crash/restart test passed signed replies, exact file/photo bytes,
+durable pending work and link cleanup without stopping ordinary messaging.
 
 Family Mailbox Test **830.1 / 0.6.35** is installed only for diagnostics. Its
 same-account upgrade preserved all 3,797 files in the fresh snapshot and the
@@ -81,11 +83,15 @@ passed. The complete 234 normal/348 Store records still require verification;
 original failures are retained. Regular Family **47.6** is unchanged.
 
 Both iPad radios reconnected automatically after briefly releasing the 9's
-competing Fairside J connection. The 9 service was restored. Current incoming
-LoRa passed a real delivery receipt and exact signed inbox record; this was an
-awake test. The earlier 777.1 Stop/15-minute expiry checks passed without any
-fresh location reaching the receiver, so current locked-location delivery
-remains unqualified. Sharing and background sharing remain off.
+competing Fairside J connection. The 9 service was restored. On 830.1, a fresh
+signed private location update reached Mint through the RNode route while the
+iPad was locked, with no device queries in the measured window. No fixes
+sampled after expiry arrived during the following 90 seconds. The saved session
+is expired and the temporary background option is restored off. All seven
+contacts, 47 pretest messages, identity and radio/TCP profiles are preserved;
+regular Family and neXt's checked files are byte-identical. This does not
+qualify MeshCore location or suspended TCP delivery. The separate test app is
+closed to release the radios.
 
 Current feature coverage and exact limitations are recorded in
 [Family verification](../ios/FEATURE-PARITY.md) and
@@ -96,10 +102,10 @@ unchanged.
 
 ## Work still required for public Apple launch
 
-1. Complete the new candidate's 1,410 actual simulator records and fresh
-   archives, then its preserving upgrade and physical RNX/FileSync/repository
-   checks. Finish Family's current suites and location investigation. Bots and
-   the message forwarder remain neXt iOS implementation gaps. A diagnostic
+1. Complete the new candidate's 1,413 actual simulator records and fresh
+   archives, then its preserving upgrade and physical RNX/FileSync/repository/
+   forwarder checks. Finish Family's current suites and the Guardian navigation
+   repair's native checks. Bots remain a neXt iOS implementation gap. A diagnostic
    installation with native/archive evidence is not public qualification;
    every applicable complete release suite remains required.
 2. Complete current-build physical checks for calls, notification tapping,

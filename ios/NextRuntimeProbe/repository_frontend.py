@@ -40,6 +40,19 @@ def stage(folder):
             if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
                 raise ValueError("The shipped repository package changed: " + name)
     source = source.replace(before, "description:" + json.dumps(DESCRIPTION))
+    # Keep native accessibility queries attached while the editable value changes.
+    for binding, label in [
+        ("httpHost", "Repository listen address"),
+        ("httpPort", "Repository port"),
+    ]:
+        before = (
+            '"onUpdate:modelValue":e[' + ("0" if binding == "httpHost" else "1") + "]"
+        )
+        if source.count(before) != 1:
+            raise ValueError("The pinned repository input changed")
+        source = source.replace(
+            before, '"aria-label":' + json.dumps(label) + "," + before
+        )
     path.write_text(source)
     return dict(
         source_sha256=SHA256,
