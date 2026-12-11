@@ -66,20 +66,26 @@ Reticulum audio counters passed; this does not establish subjective speech,
 radio attribution or suspended incoming calls.
 
 The development candidate adds RNX, RNS FileSync, repository sharing and
-message forwarding. All three 872.1 archives passed integrity checks. Each
-original display passed all 446 native cases, but the interface journey hit
-XCTest's 128-character identifier limit. The repaired query exposed a real
-Forwarder save failure: an absolute URL caused the released request client to
-omit its required CSRF token. Relative API paths now pass a regression using
-the unchanged shipped request client; the server still rejects missing tokens.
-The iPad recording also showed an inferred More-button tap leaving it closed;
-the test now uses its existing settled visible-center gesture. All 25 interface
-cases still have to pass on every display. A later real-router
-lifecycle test reproduced retained announce listeners after stopping an alias.
-The cleanup repair preserves the primary router and requires fresh archives
-and **1,413 actual passing cases**: 446 native and 25 interface cases per display.
-Original failures, logs and hashed artifacts are retained. The neXt candidate
-is not installed or publicly qualified. Local repository checks
+message forwarding. All three **879.1** archives passed integrity checks after
+the forwarding authentication and listener-cleanup repairs. Each display passed
+all 446 native cases. The complete Forwarder and repository journeys passed on
+iPad and large iPhone; FileSync also passed on iPad. The whole workflows still
+failed: compact iPhone hit an XCTest snapshot timeout despite a visibly loaded
+app; the large-phone test searched for Open text hidden in its compact layout;
+the iPad RNX test encountered the collapsed system keyboard bar. These original
+failures and recordings are retained. Repairs use both actual folder-button
+labels and iPadOS's visible Keyboard control, preserving keyboard, typed-value,
+Files, identity and restart assertions. No application inputs changed in these
+test repairs; reusing an immutable archive still requires explicit source
+comparison. Every fresh workflow must pass **1,413 actual cases**: 446 native
+and 25 interface cases per display. The neXt candidate is not installed or
+publicly qualified.
+
+The earlier forwarding failure was a real HTTP 403: an absolute URL caused the
+released request client to omit its required CSRF token. Relative API paths pass
+a regression using the unchanged shipped client; missing tokens remain blocked.
+Twelve real router stop/start cycles also verify removal of only the retired
+alias's announce listeners while primary messaging remains available. Local repository checks
 passed exact 256 MiB streaming, access controls and descriptor cleanup. A real
 forwarder crash/restart test passed signed replies, exact file/photo bytes,
 durable pending work and link cleanup without stopping ordinary messaging.

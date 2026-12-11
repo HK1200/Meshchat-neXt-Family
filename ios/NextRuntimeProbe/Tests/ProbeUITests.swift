@@ -580,7 +580,10 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Syncing")).firstMatch.waitForExistence(timeout: 30), app.debugDescription)
         let stop = web.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Stop syncing", "stop Stop syncing")).firstMatch
         XCTAssertTrue(stop.waitForExistence(timeout: 20), app.debugDescription)
-        let open = web.buttons["folder Open"].firstMatch
+        // The compact layout hides the Open text and exposes the folder icon.
+        // Keep the same action and verify the actual Files/empty-folder page.
+        let open = web.buttons.matching(NSPredicate(format: "label == %@ OR label == %@",
+            "folder Open", "folder")).firstMatch
         reveal(open, web: web); open.tap()
         XCTAssertTrue(web.buttons["upload Upload"].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
         XCTAssertTrue(web.staticTexts["This folder is empty. Upload a file or create a subfolder."].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
@@ -641,6 +644,19 @@ final class ProbeUITests: XCTestCase {
         func enter(_ placeholder: String, _ value: String) {
             let field = web.textFields[placeholder].firstMatch
             revealWebButton(field, in: web); field.tap()
+            // iPadOS can retain its collapsed input-assistant bar after Done.
+            // Use the visible system Keyboard control before requiring the
+            // full keyboard; do not skip typing or relax the exact value check.
+            if !app.keyboards.firstMatch.waitForExistence(timeout: 2) {
+                let assistant = app.otherElements["inputAssistantView"].firstMatch
+                let keyboard = assistant.buttons["Keyboard"].firstMatch
+                if keyboard.exists && keyboard.isHittable {
+                    tapSettledButton(keyboard, in: app, app: app, native: true)
+                    let show = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@",
+                        "Show Keyboard", "Show keyboard")).firstMatch
+                    if show.waitForExistence(timeout: 2) && show.isHittable { show.tap() }
+                }
+            }
             XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), app.debugDescription)
             field.typeText(value)
             // Return does not consistently dismiss an iPad floating keyboard.
