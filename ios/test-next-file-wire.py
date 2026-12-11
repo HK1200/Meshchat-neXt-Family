@@ -156,6 +156,29 @@ async def client(folder, port, identity, ready):
                          approved_reverse_receive_bytes_match=True,native_export_routes_match=True,
                          listener_stops=True,received_file_removal=True,return_bytes=ready['payload_size'],receiver_source='iOS FileRuntime',actual_ipad=False)
             (folder / 'proof.json').write_text(json.dumps(proof, indent=2) + '\n'); print(json.dumps(proof))
+        except BaseException:
+            # Keep transfer phases on an intermittent wire failure. Do not
+            # log payloads, identity keys, private paths or extend any deadline.
+            try:
+                state = {
+                    "phase": "private_RNCP_failure",
+                    "event_statuses": [{key: event.get(key) for key in ("type", "status")}
+                                       for event in events[-16:]],
+                    "transfers": [{"status": row.get("status"),
+                                   "resource_status": getattr(row.get("resource"), "status", None),
+                                   "segment": getattr(row.get("resource"), "segment_index", None),
+                                   "total_segments": getattr(row.get("resource"), "total_segments", None)}
+                                  for row in list(files.handler.active_transfers.values())[-16:]],
+                    "receive_reservations": len(files.reservations),
+                    "received_file_count": len(files.inventory()),
+                    "reverse_peer_finished": (folder / "peer/reverse-result.json").exists(),
+                }
+                (folder / "failure-state.json").write_text(json.dumps(state, indent=2) + "\n")
+                print(json.dumps(state), flush=True)
+            except Exception as diagnostic_error:
+                print(json.dumps({"phase": "private_RNCP_failure",
+                                  "diagnostics_error": type(diagnostic_error).__name__}), flush=True)
+            raise
         finally:
             await files.close()
 
