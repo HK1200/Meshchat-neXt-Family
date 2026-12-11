@@ -434,23 +434,21 @@ final class ProbeUITests: XCTestCase {
             let tools = web.links["Tools"].firstMatch
             let more = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "dots-horizontal More ")).firstMatch
             let navigation = web.otherElements.matching(NSPredicate(format: "label == %@ OR label == %@", "Primary, navigation", "Primary")).firstMatch
-            // Returning from a chat preserves the sidebar's scroll position.
-            // The original hierarchy has a visible navigation window at y285
-            // and Tools at y521, while Messages is above it at y-104. Asking
-            // that hidden row for a hit point fails even though the menu opened.
-            let drawerVisible = NSPredicate { _, _ in
-                guard navigation.exists else { return false }
-                let frame = navigation.frame
-                guard frame.minX.isFinite, frame.minY.isFinite,
-                      frame.width.isFinite, frame.height.isFinite else { return false }
-                let visible = frame.intersection(web.frame)
-                return visible.width > 80 && visible.height > 80
+            // The original large-phone recording shows a closed drawer, while
+            // WebKit still exposes its hidden navigation at x0. Its AX rectangle
+            // therefore cannot establish the drawer state. Use the actual header
+            // toggle: it is menu while closed and close while open. Desktop's
+            // permanent sidebar has no visible menu toggle.
+            let menu = web.buttons["menu"].firstMatch
+            if menu.exists && menu.isHittable {
+                tapSettledButton(menu, in: web, app: app)
+                XCTAssertTrue(menu.waitForNonExistence(timeout: 15),
+                              "Opening the drawer must change its visible menu toggle")
+                let close = web.buttons["close"].firstMatch
+                XCTAssertTrue(close.waitForExistence(timeout: 15) && close.isHittable,
+                              "The mobile drawer must expose its Close control")
             }
-            if !drawerVisible.evaluate(with: navigation) {
-                tapSettledButton(web.buttons["menu"].firstMatch, in: web, app: app)
-                let drawerOpen = XCTNSPredicateExpectation(predicate: drawerVisible, object: navigation)
-                XCTAssertEqual(XCTWaiter.wait(for: [drawerOpen], timeout: 15), .completed, app.debugDescription)
-            }
+            XCTAssertTrue(navigation.waitForExistence(timeout: 15), app.debugDescription)
             revealSidebarItem(more, in: web)
             expandMore(more, in: web, app: app)
             revealSidebarItem(tools, in: web); tools.tap()
