@@ -12,13 +12,13 @@ TestFlight and App Store submission remain on hold.
 | neXt Android, Windows, macOS and Linux | 0.1.44; Android code 49 | Matching GitHub releases and updater selections verified; Play internal and closed tests published |
 | Family Android | 0.6.35; code 49 | GitHub release and regular updater verified; matching Play internal and closed tests published |
 | neXt iPhone/iPad | Separate preview 819.1 / 0.1.44 | All 1,398 actual cases and preserving upgrade passed; RNX/FileSync/repository/forwarder/bot native qualification remains pending |
-| Family iPhone/iPad | Separate Mailbox Test 864.1 / 0.6.35 | All 582 current normal/Store cases and both archives verified; preserving test-only upgrade passed; physical qualification remains incomplete |
+| Family iPhone/iPad | Separate Mailbox Test 920.1 / 0.6.35 | All 622 current normal/Store cases and both archives verified; preserving upgrade, actual Guardian expiry and private LAN file/photo/reply checks passed; physical qualification remains incomplete |
 
 [neXt downloads](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.44)
 · [Family downloads](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.35)
 
 CI, Security and Scorecard passed for the tested application sources:
-Family `829f321` and neXt `b4c86e1`. Passing those checks does not qualify an
+Family `c38fc96` and neXt `b4c86e1`. Passing those checks does not qualify an
 incomplete native journey or complete the store-distribution requirements.
 
 ## Android and desktop evidence
@@ -70,20 +70,20 @@ message forwarding and native hosting for Echo, Notes, Reminders, custom
 replies and Relay Chat bots. All three original **910.1** archives—normal,
 inspection and unsigned App Store—passed independent integrity checks,
 including framework seals, resource pins and all **1,278 packaged Python
-sources**. The entire archive workflow succeeded. A test-only follow-up uses
-one explicitly short sidebar press and checks that navigation did not enter
-hold-to-reorder mode. Reusing 910.1 requires the exact test/documentation-only
-source comparison; changes to application inputs require fresh archives.
+sources**. The entire archive workflow succeeded. The current test-only
+follow-up uses a normal tap on the sidebar control's verified stable frame and
+still requires navigation to stay out of hold-to-reorder mode. An explicit
+XCTest press had left More collapsed in the retained ARM iPad failure.
+Reusing 910.1 requires the exact test/documentation-only source comparison;
+changes to application inputs require fresh archives.
 
 Full candidate qualification still requires **1,416 actual passing records**:
 446 native and 26 interface cases on each of compact iPhone, large iPhone and
-iPad. The current full rerun is pending. Previous originals remain retained:
-the completed 7cd runs passed all native private SIP checks; iPad passed all
-446 native cases before its sidebar press entered reorder mode, and compact
-failed loading the first synthetic WebKit readiness document. These partial
-results do not qualify either full workflow. No case deadline or application
-SIP behavior was changed to make them pass. Failed native runs also retain
-machine-readable original results.
+iPad. The corrected full rerun is pending. Original Intel timing failures and
+ARM sidebar-input failures remain retained with their actual logs, result
+bundles and available recordings. Earlier partial native or interface passes
+do not qualify a full workflow. No case deadline or application SIP behavior
+was changed to make a run pass.
 
 Independent runtime checks passed standard RNX/RNSh command exchanges,
 FileSync with unchanged upstream peers, exact repository streaming up to
@@ -98,30 +98,38 @@ license notice and do not download desktop cogs.
 
 [Installed-preview checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48555217569)
 · [Verified 910.1 archives](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48819952774)
-· [Current compact tests](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48833403834)
-· [Current iPad tests](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48833410340)
-· [Current large-phone tests](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48833414904)
+· [Current compact tests](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48878215812)
+· [Current iPad tests](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48878222825)
+· [Current large-phone tests](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48878230251)
 
-Family Mailbox Test **864.1 / 0.6.35** is installed separately. All **234 normal
-and 348 Store cases** passed, both source-equivalent archives passed integrity
-checks, and all six original store screenshots were visually reviewed. Its
-same-account upgrade preserved settings, contacts, messages and identities:
-3,797 of 3,798 saved files were byte-identical. The only change was one new
-startup entry in the test app's rolling diagnostic log; all 31 retained entries
-matched. The signing team and certificate are unchanged. Verify the Guardian
-relock navigation repair on the actual iPad before treating that behavior as
-physically qualified. Regular Family **47.6** and neXt **819.1** are unchanged.
+Family Mailbox Test **920.1 / 0.6.35** is installed separately. All **250 normal
+and 372 Store cases** passed, both archives passed integrity checks and all six
+original Store screenshots were visually reviewed. The same-account upgrade
+preserved all 3,798 checked saved files byte-for-byte, including settings,
+contacts, messages and identities. Its signing team and certificate match.
+Regular Family **47.6** and neXt **819.1** remain unchanged.
 
-Both iPad radios reconnected automatically after briefly releasing the 9's
-competing Fairside J connection. The 9 service was restored. On 830.1, a fresh
-signed private location update reached Mint through the RNode route while the
-iPad was locked, with no device queries in the measured window. No fixes
-sampled after expiry arrived during the following 90 seconds. The saved session
-is expired and the temporary background option is restored off. All seven
-contacts, 47 pretest messages, identity and radio/TCP profiles are preserved;
-regular Family and neXt's checked files are byte-identical. This does not
-qualify MeshCore location or suspended TCP delivery. The separate test app is
-closed to release the radios.
+On the actual 920.1 iPad app, the protected Location sharing page returned to
+the password form after an ordinary 15-minute Guardian unlock, without a
+blank page or a settings change. A private LAN-only exchange then verified a
+signed incoming PNG and file byte-for-byte, the rendered photo, opening and
+cancelling the native sharing sheet, and a signed reply sent from the actual
+readable composer. All 47 existing messages, seven contacts and every other
+saved state field remained unchanged; three labelled synthetic test messages
+were added. Every checked regular Family/neXt file stayed byte-identical.
+This does not qualify camera capture, Photos selection or saving to Files.
+
+During a bounded current radio handoff, saved Fairside J reconnected on the
+iPad, but RNode 2250 did not reconnect during the observation. That RNode check
+remains unresolved. The 9's regular service was restored and the separate
+iPad test app was closed; no radio profile or pairing was changed.
+
+Earlier 830.1 results keep their own scope: both radios reconnected after a
+competing connection was released. A signed private location update reached
+Mint through the RNode route with the iPad locked and no device queries in
+the measured window. No post-expiry fixes arrived during the following
+90 seconds, and the saved background-sharing option was restored off. Those
+results do not qualify current MeshCore location or suspended TCP delivery.
 
 Current feature coverage and exact limitations are recorded in
 [Family verification](../ios/FEATURE-PARITY.md) and
@@ -135,9 +143,9 @@ remain unchanged. No new candidate has been installed over either owner app.
 1. Finish all 1,416 current native/interface records, then perform the
    preserving neXt preview upgrade and physical RNX/FileSync/repository/
    forwarder/bot checks. Its three 910.1 archives are already verified.
-   Verify Family's Guardian relock navigation on the actual iPad; its complete
-   normal/Store suites and preserving upgrade passed. A development test
-   installation does not establish public-launch qualification.
+   Family's complete normal/Store suites, preserving upgrade and actual
+   Guardian relock passed. A development test installation does not establish
+   public-launch qualification.
 2. Complete current-build physical checks for calls, notification tapping,
    radios, reconnects, network handover, location expiry, attachments and
    upgrades, including a real iPhone and headset/interruption cases. Earlier

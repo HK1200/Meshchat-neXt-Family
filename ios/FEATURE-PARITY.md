@@ -61,13 +61,27 @@ diagnostics and one existing destination-cache timestamp changed during normal
 operation. Sharing and background sharing remain off. The separate test app
 was closed afterward to release its radios; regular Family was not launched.
 
+On 920.1, an isolated private LAN peer using an existing approved contact sent
+a signed synthetic PNG and file. Their received bytes matched exactly, the
+photo rendered in the chat, and its native sharing sheet opened and cancelled.
+A reply sent through the normal visible composer arrived with a verified
+signature. All 47 previous messages, seven contacts and every other saved state
+field remained unchanged; three labelled test messages were added. Every
+checked regular Family/neXt file remained byte-identical. This does not qualify
+camera capture, Photos selection, Files saving or a locked TCP notification.
+
+A bounded saved-radio handoff on 920.1 reconnected Fairside J automatically.
+RNode 2250 did not reconnect during that observation, so current RNode
+reconnection remains unresolved. The 9's regular service was restored and the
+iPad test app was closed without changing any radio profile or pairing.
+
 ## Feature coverage
 
 | Area | Present and tested | Remaining verification |
 | --- | --- | --- |
 | Guardian setup and contacts | Password controls, nickname, service addresses, QR import, discovery and photos have native/backend checks. Actual iPad photo persistence passed. | Remaining physical prompt, camera and contact-editor matrix. |
-| Messages and attachments | Automatic/manual routes, fallback, signed Reticulum delivery, MeshCore, files/photos and native export are integrated. Physical attachment tests passed on 777.1; current awake incoming LoRa passed on 830.1. | Current reverse/incoming MeshCore, interruption/fallback and Wi-Fi handover. |
-| Radios | Selection, pairing help, reconnect lifecycle, batteries and private delivery are implemented. Current reconnection and incoming LoRa passed after releasing the competing phone. | Current power-cycle reconnect, locked alerts/taps, both message directions and physical iPhone. |
+| Messages and attachments | Automatic/manual routes, fallback, signed Reticulum delivery, MeshCore, files/photos and native export are integrated. Physical attachment tests passed on 777.1; awake incoming LoRa passed on 830.1; current private LAN exact bytes, photo preview and actual signed reply passed on 920.1. | Current reverse/incoming MeshCore, interruption/fallback and Wi-Fi handover. |
+| Radios | Selection, pairing help, reconnect lifecycle, batteries and private delivery are implemented. Earlier reconnection and incoming LoRa passed on 830.1. Current 920.1 Fairside J reconnect passed; RNode reconnect remains unresolved. | Current power-cycle reconnect, locked alerts/taps, both message directions and physical iPhone. |
 | Calls | Approved callers, Automatic/manual routes, native controls, audio routes and signalling tests exist. Earlier iPad/9 SIP speech passed both ways. | Current speech/echo, headset/interruption, reconnect and locked incoming. |
 | Maps and location | Offline regions/downloads/imports, point ages, approved recipients, optional background sharing, expiry and Stop are implemented. Current locked LoRa sharing, 15-minute expiry, post-expiry silence and restored preferences passed. | MeshCore location, current map import/export controls, handover and physical iPhone. |
 | Rooms and Relay Chat | GitHub builds retain approved rooms, discovery/QR and participant labels. Store editions exclude rooms and Relay Chat as directed. | Current GitHub physical-room controls and each new Store restriction check. |

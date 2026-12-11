@@ -20,9 +20,9 @@ verification, including the exact packaged resources and 1,278 Python sources.
 
 Complete current qualification still requires **1,416 actual passing cases**:
 446 native and 26 interface cases on compact iPhone, large iPhone and iPad.
-A test-only sidebar repair sends one explicitly short press and also requires
-that reorder mode remain closed. It changes no application input or case
-deadline. Earlier failure originals are retained; their passing SIP records
+A test-only sidebar repair uses a normal tap on the verified stable app frame
+and still requires reorder mode to remain closed. It changes no application
+input or case deadline. Earlier failure originals are retained; their passing SIP records
 and partial native/interface results do not qualify a full run. This candidate
 has not been installed or publicly released.
 
