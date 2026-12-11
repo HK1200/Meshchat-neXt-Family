@@ -1,4 +1,7 @@
-# Family on iPhone and iPad: setup and recovery
+# Family and neXt on iPhone and iPad: setup and recovery
+
+The first-setup, approved-contact and Guardian sections describe Family.
+Sections labelled neXt describe its separate iOS preview.
 
 This guide describes the native live Family app. The sample **FamilyPreview**
 app is a separate interface demonstration. The separate **Family Mailbox Test**
@@ -128,6 +131,11 @@ Do not restore over your regular setup just to try the feature.
 
 Use **Day mode** or **Night mode** without unlocking Guardian settings.
 
+In the current development source, a Guardian unlock lasts at most 15 minutes.
+Save edits before leaving the device. If settings return to the password form,
+unlock again; the saved contacts, identity and settings stay in place. Closing
+or reopening the app is not a reason to create a new setup.
+
 ## Connect only the services you use
 
 Under **Reticulum TCP peers**, each endpoint has its own status and saved settings:
@@ -226,6 +234,9 @@ last received update; a pin is not proof that the person is still there.
 
 ## Recover without losing setup
 
+- **Guardian page empty:** close Guardian settings, reopen the shield and unlock
+  again. Keep the existing setup; do not reset the app. The current development
+  repair returns expired access to the password form automatically.
 - **No radio connection:** check radio power, battery, Bluetooth permission and
   competing connections before changing the saved pairing or RF profile.
 - **No new TCP messages while locked:** reopen Family and let its mailbox check
@@ -275,6 +286,9 @@ first message; then try `echo Hello`. Select **Chat** beside a saved bot to open
 its private conversation. **Stop Bot** keeps its identity and saved data, and
 it stays stopped after reopening neXt. Delete only when you want to remove that
 bot's stored identity and data.
+Its ordinary conversation stays in Messages. Delete that conversation separately
+if you also want to remove its local history; selecting one conversation keeps
+the others.
 
 Bots use your saved offline-mailbox choice unless you set an explicit choice
 in that bot's LXMF settings. Returning to **Inherit** removes its old override.
@@ -726,3 +740,42 @@ Keep neXt running for forwarding. iOS can suspend a TCP connection while the
 app is closed; pending forwards resume after reopening. Radio/background
 forwarding and the complete native interface journey still need qualification
 for this development candidate. No public iOS release is claimed.
+
+
+## neXt RNX commands (development candidate)
+
+Open **More → Tools → RNX**, choose **Execute**, then enter a session name,
+the remote host's RNX destination and a command that host supports. The remote
+RNX host must authorize this device's Reticulum identity. A messaging address
+and an RNX destination are different; use the address provided by the host.
+Select **Create and start** to run the command and inspect its output.
+
+On a narrow screen, use **Sessions** to return to saved commands. Their output
+and status remain after reopening neXt. Reopening does not automatically run
+an old command again. Stopping the local session can leave a command running
+on the remote computer; check there before submitting it again.
+
+The iOS control is an RNX client. Complete native and physical-device
+qualification of this candidate is pending; it is not in the installed 819.1
+preview. See the [current verification record](RELEASE_READINESS.md).
+
+## neXt File Sync (development candidate)
+
+Open **More → Tools → File Sync**. This uses neXt's own sync folder on the
+iPhone or iPad. Use **Folder → Open** and **Upload** to copy a file into it;
+the compact layout may show the folder icon without the word Open. It does
+not grant a peer access to the device's whole Files library.
+
+Configure the intended peer and its access permissions, then choose
+**Start syncing** before connecting the peer. File Sync uses the peer's
+Reticulum identity; use the identity supplied by that peer rather than its
+LXMF messaging address. The other side needs a compatible RNS FileSync
+service and appropriate permission for the files you intend to exchange.
+Use a folder intended for synchronization and check its contents before
+starting an exchange.
+
+**Stop syncing** ends this service's connections while keeping its saved
+settings and files. A stopped service stays stopped after reopening neXt.
+Keep neXt running during a transfer; iOS may pause synchronization when it
+suspends the app. Current native and physical-device qualification is still
+pending, and the installed 819.1 preview does not include this candidate.
