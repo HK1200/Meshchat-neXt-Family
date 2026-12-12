@@ -480,18 +480,18 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(composer.waitForExistence(timeout: 20), app.debugDescription)
         let send = web.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", "Send", "Send (")).firstMatch
         func sendText(_ text: String) {
-            // The retained iPad run typed the greeting normally, then its
-            // keyboard was minimized after a second focus tap; XCTest spent each
-            // later action waiting for an animation-complete notification.
-            // Reuse a visible keyboard; reacquire it only when absent. Real
-            // typing, the exact draft and both signed replies remain required.
+            // The retained iPad screens show the greeting delivered, followed
+            // by a keyboard transition stalled at WebKit's element-relative
+            // focus tap. Use the settled app-relative touch used for other web
+            // controls, then type into this actual composer. Keep the visible
+            // keyboard, exact draft and both signed reply requirements.
             retainScreen("Bot composer before typing")
             if !app.keyboards.firstMatch.exists {
-                tapSettledButton(composer, in: web, app: app, native: true)
+                tapSettledButton(composer, in: web, app: app)
             }
             requireSoftwareKeyboard(app, timeout: 5)
             retainScreen("Bot composer keyboard ready")
-            app.typeText(text)
+            composer.typeText(text)
             let typed = web.textViews.matching(NSPredicate(format: "value == %@", text)).firstMatch
             XCTAssertTrue(typed.waitForExistence(timeout: 15), app.debugDescription)
             XCTAssertTrue(send.isEnabled && send.isHittable, app.debugDescription); send.tap()
@@ -2379,7 +2379,11 @@ final class ProbeUITests: XCTestCase {
             XCUIDevice.shared.press(.home)
             let app = XCUIApplication()
             app.activate()
-            XCTAssertEqual(app.state, .runningForeground, app.debugDescription)
+            // The retained large-phone recording has returned to the RNode
+            // form, but SpringBoard still reports the preceding background
+            // state during activation. Wait for the real foreground handoff;
+            // do not treat activate() returning as completion of that handoff.
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), app.debugDescription)
             XCTAssertTrue(notice.waitForNonExistence(timeout: 10), springboard.debugDescription)
         }
     }
