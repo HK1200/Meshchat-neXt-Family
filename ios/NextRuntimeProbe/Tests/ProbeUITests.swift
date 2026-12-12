@@ -567,7 +567,15 @@ final class ProbeUITests: XCTestCase {
             // the retained coordinate tap did not acquire keyboard focus.
             tapSettledButton(field, in: web, app: app, native: true)
             requireSoftwareKeyboard(app, timeout: 5)
-            app.typeText(value)
+            // Keyboard presentation can move this nested web form after its
+            // initial focus tap. Keep the real field above the keyboard and
+            // direct actual typing to it, rather than to the whole app.
+            revealWebButton(field, in: web, leadingGutter: true, aboveKeyboard: true)
+            retainScreen("Forwarder field ready: " + label)
+            field.typeText(value)
+            let typed = web.textFields.matching(NSPredicate(
+                format: "label == %@ AND value == %@", label, value)).firstMatch
+            XCTAssertTrue(typed.waitForExistence(timeout: 15), app.debugDescription)
             let done = app.toolbars.buttons["Done"].firstMatch
             let hide = app.keyboards.buttons["Hide keyboard"].firstMatch
             if done.exists && done.isHittable { done.tap() }
@@ -1616,8 +1624,11 @@ final class ProbeUITests: XCTestCase {
         // The shared typing helper already dismissed the actual keyboard.
         // Check its absence before Save rather than tapping that accessory twice.
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
-        let save = app.buttons["next-rnode-save"]
-        reveal(save, in: form)
+        // Save belongs to the fixed navigation bar, not the scrolling Form.
+        // Require its actual visible toolbar control; scrolling the form cannot
+        // move a toolbar button below the bar's own bottom edge.
+        let save = app.navigationBars["RNode"].buttons["next-rnode-save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 10) && save.isHittable, app.debugDescription)
         XCTAssertTrue(save.isEnabled)
         save.tap()
         XCTAssertTrue(app.staticTexts["RNode settings saved"].waitForExistence(timeout: 10), app.debugDescription)
@@ -2016,20 +2027,32 @@ final class ProbeUITests: XCTestCase {
                       "The sidebar item must be inside its own visible scroll area: \(app.debugDescription)")
     }
 
-    private func revealWebButton(_ button: XCUIElement, in web: XCUIElement, timeout: TimeInterval = 10, maximumDrags: Int = 8, leadingGutter: Bool = false) {
+    private func revealWebButton(_ button: XCUIElement, in web: XCUIElement, timeout: TimeInterval = 10, maximumDrags: Int = 8, leadingGutter: Bool = false, aboveKeyboard: Bool = false) {
         let app = XCUIApplication()
         XCTAssertTrue(button.waitForExistence(timeout: timeout), app.debugDescription)
         let main = web.otherElements.matching(NSPredicate(format: "label == %@", "main")).firstMatch
+        func visibleArea(for target: CGRect) -> CGRect {
+            var visibleWeb = web.frame.intersection(app.frame)
+            if aboveKeyboard {
+                let keyboard = app.keyboards.firstMatch
+                guard keyboard.exists else { return .zero }
+                // Include the prediction bar and accessory, which extend above
+                // the keyboard's reported rectangle on the compact iPhone.
+                let bottom = min(visibleWeb.maxY, keyboard.frame.minY - 88)
+                visibleWeb = CGRect(x: visibleWeb.minX, y: visibleWeb.minY,
+                                    width: visibleWeb.width, height: max(0, bottom - visibleWeb.minY))
+            }
+            return main.exists && target.minX >= main.frame.minX && target.maxX <= main.frame.maxX
+                ? main.frame.intersection(visibleWeb) : visibleWeb
+        }
         // The Bots card is below the other tools. Its scoped 20-drag bound
         // covers the retained 3,848-point compact layout at <=360 points/drag.
         // Other controls retain eight drags and every case keeps its deadline.
         for _ in 0..<maximumDrags {
             let target = button.frame
-            let visibleWeb = web.frame.intersection(app.frame)
             // Keep tool-page drags out of the fixed sidebar. A modal control
             // outside main's horizontal bounds still uses its own WebView.
-            let area = main.exists && target.minX >= main.frame.minX && target.maxX <= main.frame.maxX
-                ? main.frame.intersection(visibleWeb) : visibleWeb
+            let area = visibleArea(for: target)
             if button.isHittable && area.contains(target) { return }
             guard !target.isEmpty && !area.isEmpty else {
                 Thread.sleep(forTimeInterval: 0.15)
@@ -2058,7 +2081,7 @@ final class ProbeUITests: XCTestCase {
             let end = origin.withOffset(CGVector(dx: x - app.frame.minX, dy: endY - app.frame.minY))
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.15)
         }
-        XCTAssertTrue(button.isHittable && web.frame.intersection(app.frame).contains(button.frame), app.debugDescription)
+        XCTAssertTrue(button.isHittable && visibleArea(for: button.frame).contains(button.frame), app.debugDescription)
     }
 
     private func revealConversationText(_ text: String, in app: XCUIApplication) {
