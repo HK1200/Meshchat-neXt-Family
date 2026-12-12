@@ -380,15 +380,20 @@ final class ProbeUITests: XCTestCase {
         // root title is a navigation bar, not another back or Browse button.
         // A cold document provider first publishes an empty sheet. On iPad
         // its sidebar appears later without ever publishing a Browse tab.
-        let navigationReady = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            (sidebar.exists && sidebar.isHittable) || (browse.exists && browse.isHittable)
-                || (navigationBrowse.exists && navigationBrowse.isHittable)
-                || (parent.exists && parent.isHittable)
-                || (currentRoot.exists && currentRoot.isHittable)
-                || (currentTitle.exists && currentTitle.isHittable) || localRoot.exists
-        }, object: app)
-        XCTAssertEqual(XCTWaiter.wait(for: [navigationReady], timeout: 30), .completed,
-                       "The real Files navigation must become available: \(app.debugDescription)")
+        // The retained large-phone recording is already at On My iPhone,
+        // while seven sequential queries for absent navigation variants use
+        // the entire wait. Ask for any actual Files navigation in one snapshot;
+        // require the selected destination and real action controls below.
+        let navigationControl = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier IN %@ OR (elementType IN %@ AND label IN %@)",
+            ["DOC.sidebar.item." + label,
+             "DOC.browsingRoot Source: com.apple.FileProvider.LocalStorage, Title: " + label],
+            [XCUIElement.ElementType.button.rawValue,
+             XCUIElement.ElementType.navigationBar.rawValue,
+             XCUIElement.ElementType.staticText.rawValue],
+            [label, "Browse"])).firstMatch
+        XCTAssertTrue(navigationControl.waitForExistence(timeout: 30),
+                      "The real Files navigation must become available: \(app.debugDescription)")
         if (currentRoot.exists && currentRoot.isHittable)
             || (currentTitle.exists && currentTitle.isHittable) || localRoot.exists { return }
         if !sidebar.exists || !sidebar.isHittable {
@@ -2208,8 +2213,10 @@ final class ProbeUITests: XCTestCase {
         // sending text; never turn a failed typing event into a passing test.
         field.tap()
         if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { field.tap() }
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10),
-                      "The selected backup password field must open its keyboard")
+        // The retained iPad recording shows its focused secure field with
+        // the collapsed system input assistant. Expand that visible keyboard
+        // control as in the other native editors before entering real text.
+        requireSoftwareKeyboard(app, timeout: 10)
         field.typeText(value)
     }
 

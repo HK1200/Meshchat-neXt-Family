@@ -22,20 +22,20 @@ def ordered_case_names(source):
     # then the complete encrypted Files journey. Every source case still runs once.
     priority = ['testRadioEditorsPreserveProfilesWithoutConnecting',
                 'testPrivateBackupControlsRequireAPasswordAndLeaveIdentityUnchanged',
+                'testIdentityBackupUsesTheRunningIdentityWithoutChangingIt',
+                'testPrivateServiceEditorsKeepOptionalAccountsDisabled',
+                'testPrivateBackupFilesExportImportAndColdRestorePreservesIdentity',
                 'testForwardingRulesCommitToggleAndSurviveReopen',
                 'testNativeBotsCreateChatStopAndReopenWithSignedReplies',
                 'testRepositorySharingRequiresStartAndReopensStopped',
                 'testFileSyncControlsStartStopAndReopenWithoutChangingIdentity',
                 'testRemoteCommandUsesNativeInterfaceAndKeepsItsResultAfterRestart',
-                'testIdentityBackupUsesTheRunningIdentityWithoutChangingIt',
                 'testConversationDeletionKeepsContactAndAllowsFreshSignedReply',
-                'testPrivateServiceEditorsKeepOptionalAccountsDisabled',
                 'testPersonalMailboxPushStaysOffWithoutAnAccount',
                 'testRecipientMailboxAlertsRequireExplicitSaveAndCanBeRemoved',
                 'testMessagePermissionsCheckupKeepsServicesUnconfigured',
                 'testSIPDraftRemainsUnsavableWithoutRegisteredAccount',
-                'testReticulumCallingStaysOffUntilEnabled',
-                'testPrivateBackupFilesExportImportAndColdRestorePreservesIdentity']
+                'testReticulumCallingStaysOffUntilEnabled']
     return [name for name in priority if name in names] + [name for name in names if name not in priority]
 
 
