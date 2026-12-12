@@ -205,9 +205,11 @@ class StartupFixtureTests(unittest.TestCase):
             self.assertNotIn('/NextRuntimeProbe.app/NextRuntimeProbe',legacy)
             now=time.time();self.info.write_text(json.dumps(dict(version=1,pid=process.pid,
                 origin='http://127.0.0.1:12345',capability='A'*43)))
-            self.render.write_text(json.dumps([dict(recordedAt=now,evaluationFailed=False,
-                evaluationPending=False,snapshot=dict(ready='complete',appVisible=True,
-                    visibleControls=5,splashVisible=False))]))
+            # Reuse the full current readiness fixture; this case varies only
+            # the actual kernel identity and a fresh observation timestamp.
+            entry = json.loads(self.render.read_text())[0]
+            entry['recordedAt'] = now
+            self.render.write_text(json.dumps([entry]))
             self.assertTrue(m.fresh_ready(self.binding,now-1,status=lambda *a:True))
         finally:
             process.terminate()

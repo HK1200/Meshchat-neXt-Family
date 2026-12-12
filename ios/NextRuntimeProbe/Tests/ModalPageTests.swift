@@ -1,6 +1,7 @@
 import XCTest
 import WebKit
 import UIKit
+@testable import NextRuntimeProbe
 
 @MainActor
 final class ModalPageTests: XCTestCase {
@@ -178,7 +179,7 @@ final class ModalPageTests: XCTestCase {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         configuration.userContentController.addUserScript(
-            WKUserScript(source: NextModalPage.loadingScript, injectionTime: .atDocumentStart,
+            WKUserScript(source: NextRuntimeProbe.NextModalPage.loadingScript, injectionTime: .atDocumentStart,
                          forMainFrameOnly: true, in: .defaultClient)
         )
         let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 480, height: 640), configuration: configuration)
@@ -192,9 +193,9 @@ final class ModalPageTests: XCTestCase {
         defer { view.stopLoading(); view.navigationDelegate = nil; host.close() }
         view.loadHTMLString("<html><body><div id='app'><textarea id='draft'>Preserved draft</textarea></div></body></html>", baseURL: nil)
         try await requireLoaded(navigation, loaded)
-        let state = NextWebLoadState()
+        let state = NextRuntimeProbe.NextWebLoadState()
         let generation = state.begin()
-        let coordinator = ProbeWebView.NavigationGuard(
+        let coordinator = NextRuntimeProbe.ProbeWebView.NavigationGuard(
             url: try XCTUnwrap(URL(string: "http://127.0.0.1:12345/")), loadState: state,
             onExport: { _ in XCTFail("Startup cannot export files") },
             onError: { _ in XCTFail("Startup cannot report an export error") },
