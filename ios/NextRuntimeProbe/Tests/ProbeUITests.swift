@@ -1220,8 +1220,15 @@ final class ProbeUITests: XCTestCase {
         requireWebInterfaceReady(app)
         app.buttons["next-location-settings"].tap()
         let form = app.collectionViews["next-location-form"]
-        let recipient = app.switches["next-location-recipient"].firstMatch
+        // Earlier bot tests intentionally retain their ordinary conversations.
+        // Row order is by destination, so the first row may be a stopped bot.
+        // Select the fixture's one named peer before requesting any location.
+        let peerName = "Simulator echo peer"
+        let recipients = app.switches.matching(NSPredicate(
+            format: "identifier == %@ AND label CONTAINS %@", "next-location-recipient", peerName))
+        let recipient = recipients.firstMatch
         XCTAssertTrue(recipient.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertEqual(recipients.count, 1, "The private fixture recipient must be unambiguous")
         reveal(recipient, in: form)
         XCTAssertEqual(recipient.value as? String, "0")
         // A custom SwiftUI Toggle exposes both the whole label row and its
@@ -1230,7 +1237,8 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(selector.waitForExistence(timeout: 10), app.debugDescription)
         selector.tap()
         let selected = app.switches.matching(NSPredicate(
-            format: "identifier == %@ AND value == %@", "next-location-recipient", "1")).firstMatch
+            format: "identifier == %@ AND label CONTAINS %@ AND value == %@",
+            "next-location-recipient", peerName, "1")).firstMatch
         XCTAssertTrue(selected.waitForExistence(timeout: 15), app.debugDescription)
         let start = app.buttons["next-location-start"]
         reveal(start, in: form)
@@ -1246,6 +1254,8 @@ final class ProbeUITests: XCTestCase {
         XCTAssertTrue(current.waitForExistence(timeout: 20), app.debugDescription)
         closeLocationSettings(app)
         let web = app.webViews.firstMatch
+        XCTAssertTrue(web.staticTexts["Sharing location with " + peerName].waitForExistence(timeout: 20),
+                      "The real sharing banner must identify the intended private peer")
         // Receipt is created only after the private peer verifies the real
         // LXMF signature and the exact fresh synthetic CoreLocation telemetry.
         XCTAssertTrue(web.staticTexts[receipt].waitForExistence(timeout: 105), app.debugDescription)
