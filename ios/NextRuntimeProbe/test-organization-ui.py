@@ -19,15 +19,32 @@ def main():
     parser.add_argument("--playwright", type=Path)
     parser.add_argument("--server", action="store_true")
     parser.add_argument("--deletion", action="store_true")
+    parser.add_argument("--terminal", action="store_true")
     args = parser.parse_args()
     frontend = args.frontend.resolve()
     folder = args.work_dir.resolve()
     if args.server:
         sys.path[:0] = [str(ROOT), str(ROOT.parents[1] / "app/src/main/python")]
+        if os.environ.get("NEXT_TEST_BACKEND_SOURCE"):
+            sys.path.insert(0, os.environ["NEXT_TEST_BACKEND_SOURCE"])
         from loopback_probe import serve
 
+        factories = {}
+        if args.terminal:
+            from terminal_runtime import TerminalRuntime
+            from rnx_runtime import RemoteExecutionRuntime
+            import RNS
+
+            def isolated(factory):
+                def create(*values, **options):
+                    assert not RNS.Transport.interfaces, "Toolbar checks must have no radio or TCP interfaces"
+                    return factory(*values, **options)
+                return create
+
+            factories = dict(terminal_factory=isolated(TerminalRuntime),
+                             remote_factory=isolated(RemoteExecutionRuntime))
         asyncio.run(
-            serve(folder / "backend.url", frontend, folder / "peers.json", device=True)
+            serve(folder / "backend.url", frontend, folder / "peers.json", device=True, **factories)
         )
         return
     assert (frontend / "index.html").is_file()
@@ -49,6 +66,7 @@ def main():
                 str(frontend),
                 "--work-dir",
                 str(folder),
+                *(["--terminal"] if args.terminal else []),
             ],
             stdout=log,
             stderr=subprocess.STDOUT,
@@ -64,7 +82,7 @@ def main():
             subprocess.run(
                 [
                     "node",
-                    str(ROOT / "test-organization-ui.cjs"),
+                    str(ROOT / ("test-terminal-ui.cjs" if args.terminal else "test-organization-ui.cjs")),
                     str(folder),
                     str(args.playwright.resolve()),
                 ],

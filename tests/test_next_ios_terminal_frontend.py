@@ -15,7 +15,10 @@ SOURCE = (ROOT / 'tests/fixtures/next-044-rnsh-page.js.txt').read_text()
 def test_exact_released_terminal_page_keeps_controls_with_visible_mobile_guidance(tmp_path):
     assert hashlib.sha256(SOURCE.encode()).hexdigest() == module.SHA256
     path = tmp_path / module.CHUNK; path.parent.mkdir(parents=True); path.write_text(SOURCE)
+    shared = tmp_path / module.SHARED_CHUNK
+    shared.write_text(";".join(before for before, _ in module.CONTROLS))
     module.stage(tmp_path)
+    module.stage_controls(tmp_path)
     patched = path.read_text()
     assert patched.count('role:"note"') == 1
     assert 'Hosting a local shell requires desktop neXt.' in patched
@@ -31,3 +34,16 @@ def test_changed_page_is_preserved_instead_of_silently_patched(tmp_path):
     path = tmp_path / module.CHUNK; path.parent.mkdir(parents=True); path.write_text('changed')
     with pytest.raises(ValueError): module.stage(tmp_path)
     assert path.read_text() == 'changed'
+
+
+def test_changed_terminal_controls_reject_before_mutating_either_file(tmp_path):
+    path = tmp_path / module.CHUNK
+    path.parent.mkdir(parents=True)
+    path.write_text(SOURCE)
+    shared = tmp_path / module.SHARED_CHUNK
+    for content in ('changed', ';'.join(before for before, _ in module.CONTROLS) * 2):
+        shared.write_text(content)
+        with pytest.raises(ValueError, match='terminal controls changed'):
+            module.stage_controls(tmp_path)
+        assert path.read_text() == SOURCE
+        assert shared.read_text() == content

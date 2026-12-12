@@ -37,6 +37,7 @@ def test_actual_released_frontend_stages_all_native_adapters(tmp_path, app_store
             module['stage'](frontend, app_store=app_store)
         else:
             module['stage'](frontend)
+    runpy.run_path(str(PROBE/'terminal_frontend.py'))['stage_controls'](frontend)
     shared=list((frontend/'assets').glob('shared-async-*.js'))
     assert len(shared)==1
     source = shared[0].read_text()
