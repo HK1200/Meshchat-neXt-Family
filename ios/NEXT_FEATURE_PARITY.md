@@ -14,17 +14,22 @@ iPad messaging, readable keyboard/composer, the bell and own contact QR passed.
 Regular Family **47.6** remains intact.
 
 The development candidate adds RNX, RNS FileSync, repository sharing,
-message forwarding and native bundled bots. All three **910.1** normal,
-inspection and unsigned App Store archives passed independent integrity
-verification, including the exact packaged resources and 1,278 Python sources.
+message forwarding and native bundled bots. The earlier three **910.1** archives
+passed integrity checks, but cannot qualify the subsequent startup repair.
 
-Complete current qualification still requires **1,416 actual passing cases**:
-446 native and 26 interface cases on compact iPhone, large iPhone and iPad.
-A test-only sidebar repair uses a normal tap on the verified stable app frame
-and still requires reorder mode to remain closed. It changes no application
-input or case deadline. Earlier failure originals are retained; their passing SIP records
-and partial native/interface results do not qualify a full run. This candidate
-has not been installed or publicly released.
+A retained large-iPhone failure exposed a readiness gap: the document had
+painted while the native startup bridge still made it inert and hidden from
+accessibility. The repair waits for WebKit to acknowledge restoring interaction
+before exposing the native ready state. The observer now requires the latest
+navigation's restored state. This ordering defect is reproduced; it is not
+proof that it is the only cause of hosted accessibility timeouts.
+
+The changed application requires fresh normal, inspection and unsigned App
+Store archives and **1,425 actual passing cases**: 449 native and 26 interface
+cases on compact iPhone, large iPhone and iPad. Three new real-WebKit cases
+cover acknowledgment, opening a modal during startup and stale navigation
+callbacks. Every prior case and deadline remains required. Earlier unsuccessful
+attempts are retained. This candidate is not installed or publicly released.
 
 [819 complete checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48555217569)
 · [910 archives](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48819952774)

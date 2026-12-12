@@ -162,6 +162,70 @@ final class ModalPageTests: XCTestCase {
         XCTAssertEqual(restored as? Bool, true)
     }
 
+    func testStartupRemainsConcealedUntilRealWebKitRestoresInteraction() async throws {
+        try await verifyNativeReveal()
+    }
+
+    func testModalOpenedDuringStartupKeepsTheRenderedPageConcealed() async throws {
+        try await verifyNativeReveal(openModal: true)
+    }
+
+    func testOldWebKitAcknowledgmentCannotReadyANewerNavigation() async throws {
+        try await verifyNativeReveal(newNavigation: true)
+    }
+
+    private func verifyNativeReveal(openModal: Bool = false, newNavigation: Bool = false) async throws {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        configuration.userContentController.addUserScript(
+            WKUserScript(source: NextModalPage.loadingScript, injectionTime: .atDocumentStart,
+                         forMainFrameOnly: true, in: .defaultClient)
+        )
+        let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 480, height: 640), configuration: configuration)
+        view.accessibilityElementsHidden = true
+        let loaded = expectation(description: "Private startup interaction fixture loaded")
+        let navigation = Navigation(loaded)
+        view.navigationDelegate = navigation
+        let host = try Host(view)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        defer { view.stopLoading(); view.navigationDelegate = nil; host.close() }
+        view.loadHTMLString("<html><body><div id='app'><textarea id='draft'>Preserved draft</textarea></div></body></html>", baseURL: nil)
+        try await requireLoaded(navigation, loaded)
+        let state = NextWebLoadState()
+        let generation = state.begin()
+        let coordinator = ProbeWebView.NavigationGuard(
+            url: try XCTUnwrap(URL(string: "http://127.0.0.1:12345/")), loadState: state,
+            onExport: { _ in XCTFail("Startup cannot export files") },
+            onError: { _ in XCTFail("Startup cannot report an export error") },
+            onPreferencesError: { _ in XCTFail("The isolated preferences must remain valid") },
+            onExternalLink: { _ in XCTFail("Startup cannot open an external link") },
+            preferencesFolder: folder
+        )
+        coordinator.rendered(generation, in: view)
+        XCTAssertTrue(state.loading, "A queued JavaScript request is not an acknowledged ready page")
+        XCTAssertTrue(view.accessibilityElementsHidden)
+        if openModal { coordinator.setModal(true, on: view) }
+        if newNavigation {
+            let newer = state.begin()
+            _ = try await javascript(view, "return true;", isolated: true)
+            XCTAssertEqual(state.generation, newer)
+            XCTAssertTrue(state.loading, "A retired acknowledgment must not reveal the new navigation")
+            XCTAssertTrue(view.accessibilityElementsHidden)
+            return
+        }
+        let deadline = Date().addingTimeInterval(20)
+        while state.loading && Date() < deadline { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertFalse(state.loading, "The actual WebKit acknowledgment must complete")
+        XCTAssertEqual(view.accessibilityElementsHidden, openModal)
+        let result = try await javascript(view, "return {inert:document.documentElement.inert, aria:document.documentElement.getAttribute('aria-hidden'), draft:document.getElementById('draft').value};")
+        let value = try XCTUnwrap(result as? [String: Any])
+        XCTAssertEqual(value["inert"] as? Bool, openModal)
+        if openModal { XCTAssertEqual(value["aria"] as? String, "true") }
+        else { XCTAssertTrue(value["aria"] is NSNull) }
+        XCTAssertEqual(value["draft"] as? String, "Preserved draft")
+    }
+
     func testNativeModalHidesPageWithoutLosingDraftAndRestoresIt() async throws {
         try await verify(attributes: "", expectedAria: NSNull(), expectedInert: false)
     }

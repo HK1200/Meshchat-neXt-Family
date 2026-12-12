@@ -11,7 +11,7 @@ TestFlight and App Store submission remain on hold.
 | --- | --- | --- |
 | neXt Android, Windows, macOS and Linux | 0.1.44; Android code 49 | Matching GitHub releases and updater selections verified; Play internal and closed tests published |
 | Family Android | 0.6.35; code 49 | GitHub release and regular updater verified; matching Play internal and closed tests published |
-| neXt iPhone/iPad | Separate preview 819.1 / 0.1.44 | All 1,398 actual cases and preserving upgrade passed; RNX/FileSync/repository/forwarder/bot native qualification remains pending |
+| neXt iPhone/iPad | Separate preview 819.1 / 0.1.44 | All 1,398 actual cases and preserving upgrade passed; Startup repair and RNX/FileSync/repository/forwarder/bot native qualification remain pending |
 | Family iPhone/iPad | Separate Mailbox Test 920.1 / 0.6.35 | All 622 current normal/Store cases and both archives verified; preserving upgrade, actual Guardian expiry and private LAN file/photo/reply checks passed; physical qualification remains incomplete |
 
 [neXt downloads](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.44)
@@ -67,23 +67,25 @@ establish subjective speech quality, radio attribution or suspended calls.
 
 The development candidate adds RNX, RNS FileSync, repository sharing,
 message forwarding and native hosting for Echo, Notes, Reminders, custom
-replies and Relay Chat bots. All three original **910.1** archives—normal,
-inspection and unsigned App Store—passed independent integrity checks,
-including framework seals, resource pins and all **1,278 packaged Python
-sources**. The entire archive workflow succeeded. The current test-only
-follow-up uses a normal tap on the sidebar control's verified stable frame and
-still requires navigation to stay out of hold-to-reorder mode. An explicit
-XCTest press had left More collapsed in the retained ARM iPad failure.
-Reusing 910.1 requires the exact test/documentation-only source comparison;
-changes to application inputs require fresh archives.
+replies and Relay Chat bots. The three original **910.1** archives passed
+independent integrity checks, including framework seals, resource pins and all
+**1,278 packaged Python sources**. Those archives precede the current application
+startup repair and cannot qualify it.
 
-Full candidate qualification still requires **1,416 actual passing records**:
-446 native and 26 interface cases on each of compact iPhone, large iPhone and
-iPad. The corrected full rerun is pending. Original Intel timing failures and
-ARM sidebar-input failures remain retained with their actual logs, result
-bundles and available recordings. Earlier partial native or interface passes
-do not qualify a full workflow. No case deadline or application SIP behavior
-was changed to make a run pass.
+The failed large-iPhone run retained a rendered document that remained inert
+and hidden by the startup bridge while the observer reported ready. Two local
+regressions reproduce that readiness defect. The new ordering waits for
+WebKit's acknowledgment before publishing native readiness and exposing its
+remote tree; a changed modal or navigation cannot reuse a stale acknowledgment.
+This is a demonstrated ordering defect, not proof of the sole cause of the
+hosted accessibility stall.
+
+Fresh normal, inspection and unsigned App Store archives are required, together
+with **1,425 actual passing records**: 449 native and all 26 interface cases on
+each of compact iPhone, large iPhone and iPad. The three additional native cases
+exercise real WebKit. Earlier failed runs, logs, original digests and available
+recordings remain retained. No earlier partial result counts as current full
+qualification; no case deadline or SIP behavior was changed.
 
 Independent runtime checks passed standard RNX/RNSh command exchanges,
 FileSync with unchanged upstream peers, exact repository streaming up to
@@ -97,7 +99,7 @@ physical-device checks are still required. Bots retain the bundled upstream
 license notice and do not download desktop cogs.
 
 [Installed-preview checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48555217569)
-· [Verified 910.1 archives](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48819952774)
+· [Previous verified 910.1 archives](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48819952774)
 · [Current compact tests](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48878215812)
 · [Current iPad tests](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48878222825)
 · [Current large-phone tests](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48878230251)
@@ -140,9 +142,9 @@ remain unchanged. No new candidate has been installed over either owner app.
 
 ## Work still required for public Apple launch
 
-1. Finish all 1,416 current native/interface records, then perform the
+1. Finish all 1,425 current native/interface records and fresh archives, then perform the
    preserving neXt preview upgrade and physical RNX/FileSync/repository/
-   forwarder/bot checks. Its three 910.1 archives are already verified.
+   forwarder/bot checks. The previous 910.1 archives remain verified only for their original source.
    Family's complete normal/Store suites, preserving upgrade and actual
    Guardian relock passed. A development test installation does not establish
    public-launch qualification.

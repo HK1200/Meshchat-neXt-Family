@@ -10,6 +10,7 @@ import ctypes
 import os
 import sys
 import json
+import math
 from pathlib import Path
 import re
 import signal
@@ -149,18 +150,30 @@ def session(info, pid):
 
 
 def painted(entries, started):
-    return any(
-        isinstance(row, dict)
-        and row.get("recordedAt", 0) >= started
-        and not row.get("evaluationPending", False)
-        and not row.get("evaluationFailed", True)
-        and isinstance(row.get("snapshot"), dict)
-        and row["snapshot"].get("ready") == "complete"
-        and row["snapshot"].get("appVisible") is True
-        and row["snapshot"].get("visibleControls", 0) > 0
-        and row["snapshot"].get("splashVisible") is False
-        for row in entries
-    )
+    # A DOM can paint while the native startup/modal bridge still makes it
+    # inert. Do not ask XCTest for a remote AX tree until that bridge has
+    # acknowledged restoration. The newest observation supersedes older ones.
+    fresh = [row for row in entries if isinstance(row, dict)
+             and type(row.get("recordedAt")) in (int, float)
+             and math.isfinite(row["recordedAt"])
+             and row["recordedAt"] >= started
+             and type(row.get("generation")) is int and row["generation"] > 0]
+    if not fresh:
+        return False
+    generation = max(row["generation"] for row in fresh)
+    latest = max((row for row in fresh if row["generation"] == generation),
+                 key=lambda row: row["recordedAt"])
+    snapshot = latest.get("snapshot")
+    return (latest.get("phase") in ("rendered", "foreground", "settled")
+            and not latest.get("evaluationPending", False)
+            and not latest.get("evaluationFailed", True)
+            and isinstance(snapshot, dict)
+            and snapshot.get("ready") == "complete"
+            and snapshot.get("appVisible") is True
+            and snapshot.get("visibleControls", 0) > 0
+            and snapshot.get("splashVisible") is False
+            and snapshot.get("rootInert") is False
+            and snapshot.get("rootAriaHidden") is False)
 
 
 class NoRedirect(HTTPRedirectHandler):

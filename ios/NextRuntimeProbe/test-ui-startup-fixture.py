@@ -37,7 +37,7 @@ class StartupFixtureTests(unittest.TestCase):
         self.info.write_text(json.dumps(dict(version=1,pid=123,origin='http://127.0.0.1:12345',capability='A'*43)))
         os.utime(self.info,(11,11))
         self.render=self.folder/'next-interface-state.json'
-        self.render.write_text(json.dumps([dict(recordedAt=11,evaluationFailed=False,evaluationPending=False,snapshot=dict(ready='complete',appVisible=True,visibleControls=5,splashVisible=False))]))
+        self.render.write_text(json.dumps([dict(recordedAt=11,phase='rendered',generation=1,evaluationFailed=False,evaluationPending=False,snapshot=dict(ready='complete',appVisible=True,visibleControls=5,splashVisible=False,rootInert=False,rootAriaHidden=False))]))
         self.calls=[]
         lookup=patch.object(m.subprocess, 'check_output',
             side_effect=lambda *a, **kw: str(self.container) + '\n')

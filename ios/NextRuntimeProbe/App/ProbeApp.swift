@@ -691,6 +691,8 @@ struct ProbeWebView: UIViewRepresentable {
         var requestedURL: URL
         private var modalPresented = false
         private var appliedPageSuppression: Bool?
+        private var modalRevision = 0
+        private var pendingRenderGeneration: Int?
         let loadState: NextWebLoadState
         private let http: NextHTTP
         var handledRetry = 0
@@ -710,15 +712,39 @@ struct ProbeWebView: UIViewRepresentable {
             }
         }
 
-        private func rendered(_ generation: Int, in view: WKWebView) {
+        func rendered(_ generation: Int, in view: WKWebView) {
             guard loadState.generation == generation,
-                  loadState.loading || loadState.problem != nil else { return }
-            // Also invalidate a recovery load queued just before this signal.
-            cancelLoadWatchdog()
-            loadState.ready(generation)
-            NextWebViewDiagnostics.capture(.rendered, generation: generation, in: view)
-            view.accessibilityElementsHidden = modalPresented
-            applyModal(to: view)
+                  loadState.loading || loadState.problem != nil,
+                  pendingRenderGeneration != generation else { return }
+            pendingRenderGeneration = generation
+            let request = loadRequest
+            let revision = modalRevision
+            let suppressed = modalPresented
+            // Rendering alone does not restore DOM input or accessibility.
+            // Keep the native tree concealed until WebKit acknowledges that
+            // transition. The existing watchdog still bounds this async step.
+            view.accessibilityElementsHidden = true
+            view.callAsyncJavaScript(NextModalPage.script, arguments: ["active": suppressed],
+                                     in: nil, in: .defaultClient) { [weak self, weak view] result in
+                guard let self, let view,
+                      self.pendingRenderGeneration == generation else { return }
+                self.pendingRenderGeneration = nil
+                guard self.loadState.generation == generation,
+                      self.loadRequest == request else { return }
+                guard self.modalRevision == revision else {
+                    self.rendered(generation, in: view)
+                    return
+                }
+                guard ((try? result.get()) as? Bool) == true else {
+                    self.recoverStalledStartup(generation, in: view)
+                    return
+                }
+                self.cancelLoadWatchdog()
+                self.appliedPageSuppression = suppressed
+                self.loadState.ready(generation)
+                view.accessibilityElementsHidden = suppressed
+                NextWebViewDiagnostics.capture(.rendered, generation: generation, in: view)
+            }
         }
 
         func setActive(_ active: Bool, on view: WKWebView) {
@@ -858,6 +884,7 @@ struct ProbeWebView: UIViewRepresentable {
 
         func setModal(_ active: Bool, on view: WKWebView) {
             let dismissed = modalPresented && !active
+            if modalPresented != active { modalRevision &+= 1 }
             modalPresented = active
             let suppressed = active || loadState.loading || loadState.problem != nil
             if appliedPageSuppression != suppressed { applyModal(to: view) }

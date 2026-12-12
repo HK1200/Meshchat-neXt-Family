@@ -76,14 +76,15 @@ class PrivateSimulator:
                 json.dumps(
                     [
                         dict(
-                            recordedAt=1001,
+                            recordedAt=1001, phase="rendered", generation=1,
                             evaluationPending=False,
                             evaluationFailed=False,
                             snapshot=dict(
                                 ready="complete",
                                 appVisible=self.rendered,
                                 visibleControls=5,
-                                splashVisible=False,
+                                splashVisible=False, rootInert=False,
+                                rootAriaHidden=False,
                             ),
                         )
                     ]
@@ -683,3 +684,30 @@ def test_recycled_process_blocks_handoff_without_a_second_signal(tmp_path):
         27100, IDENTIFIER, executable=lambda _: next(paths), alive=lambda _: True,
         send_signal=lambda *args: signals.append(args))
     assert not result["ok"] and len(signals) == 1
+
+
+def test_painted_document_is_not_ready_while_native_startup_still_conceals_it():
+    # Replay the structural state retained from failed run 48896876155:
+    # rendered DOM, but the native startup suppression is still in place.
+    entry = dict(phase="rendered", generation=1, recordedAt=11.0,
+                 evaluationPending=False, evaluationFailed=False,
+                 snapshot=dict(ready="complete", appVisible=True,
+                               visibleControls=39, splashVisible=False,
+                               rootInert=True, rootAriaHidden=True))
+    assert not MODULE["painted"]([entry], 10.0)
+    entry["snapshot"].update(rootInert=False, rootAriaHidden=False)
+    assert MODULE["painted"]([entry], 10.0)
+
+
+def test_new_loading_observation_invalidates_an_older_ready_snapshot():
+    ready = dict(phase="rendered", generation=1, recordedAt=11.0,
+                 evaluationPending=False, evaluationFailed=False,
+                 snapshot=dict(ready="complete", appVisible=True,
+                               visibleControls=39, splashVisible=False,
+                               rootInert=False, rootAriaHidden=False))
+    pending = dict(phase="loaded", generation=2, recordedAt=12.0,
+                   evaluationPending=True, evaluationFailed=False)
+    assert not MODULE["painted"]([ready, pending], 10.0)
+    assert not MODULE["painted"]([pending, ready], 10.0)
+    delayed_old_callback = {**ready, "recordedAt": 13.0}
+    assert not MODULE["painted"]([pending, delayed_old_callback], 10.0)
