@@ -160,6 +160,11 @@ Regular Family has not been updated, removed or opened by these tests.
    signing, then test real locked/suspended delivery. Mock-provider and free
    personal-signing tests do not prove APNs or PushKit delivery. Enrollment
    alone does not create a deployed provider.
+
+   Family development builds reject incoming SIP on Android and iOS until a
+   trusted provider assertion or signed call intent verifies caller identity.
+   Approved outgoing calls remain available. Test both directions on devices
+   before release. A matching SIP address alone cannot authorize an incoming call.
 4. Finish a compatible provider wake path for fully suspended **SIP** incoming
    calls. The existing signed Reticulum call-alert route explicitly rejects
    SIP; it does not carry SIP passwords or wake arbitrary SIP accounts. HOIP

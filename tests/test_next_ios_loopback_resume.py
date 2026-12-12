@@ -86,3 +86,100 @@ def test_repeated_resume_does_not_accumulate_listeners_or_file_descriptors():
         finally:
             await runner.cleanup()
     asyncio.run(run())
+
+
+def test_private_recovery_rotates_port_and_credentials_with_old_port_occupied(tmp_path):
+    from runtime_access import RuntimeAccess, HEADER, COOKIE
+    import json
+    from types import SimpleNamespace
+
+    async def run():
+        epoch = [0]
+        runner = web.AppRunner(web.Application())
+        await runner.setup()
+        listener = ResumableListener(runner, lambda: epoch[0])
+        first = RuntimeAccess(tmp_path)
+        replacement = RuntimeAccess(tmp_path)
+        with socket.socket() as blocker:
+            try:
+                host, old = await listener.start()
+                first.write_info(f"http://{host}:{old}", generation=0)
+                await listener.site.stop()
+                listener.site = None
+                blocker.bind((host, old))
+                blocker.listen()
+                epoch[0] = 1
+
+                def publish(host, port, generation):
+                    assert port != old
+                    assert (host, port) in runner.addresses
+                    replacement.write_info(f"http://{host}:{port}", generation=generation)
+
+                assert await listener.recover_private(publish)
+                assert listener.port != old
+                assert not await listener.recover_private(publish)
+                info = json.loads(first.path.read_text())
+                assert info["origin"] == f"http://127.0.0.1:{listener.port}"
+                assert info["generation"] == 1
+                assert info["capability"] == replacement.capability != first.capability
+                assert not replacement.allowed(SimpleNamespace(headers={HEADER: first.capability}, cookies={}))
+                assert not replacement.allowed(SimpleNamespace(headers={}, cookies={COOKIE: first.capability}))
+                epoch[0] = 2
+                def fail(*args):
+                    raise OSError("synthetic metadata failure")
+                with pytest.raises(OSError):
+                    await listener.recover_private(fail)
+                assert listener.seen == 1
+                assert runner.addresses == [(host, listener.port)]
+                assert json.loads(first.path.read_text()) == info
+            finally:
+                await runner.cleanup()
+    asyncio.run(run())
+
+
+def test_private_listener_publication_order_and_failed_bind_retry(monkeypatch):
+    from types import SimpleNamespace
+    epoch = [0]
+    events = []
+    ports = iter([50000, 50001, 50002])
+
+    class Candidate:
+        def __init__(self, runner, host, port):
+            assert (host, port) == ("127.0.0.1", 0)
+            self.bound = next(ports)
+            self._server = SimpleNamespace(sockets=[self])
+
+        def getsockname(self):
+            return ("127.0.0.1", self.bound)
+
+        async def start(self):
+            events.append(("start", self.bound))
+
+        async def stop(self):
+            events.append(("stop", self.bound))
+
+    async def run():
+        listener = ResumableListener(object(), lambda: epoch[0])
+        listener.port = 50000
+        epoch[0] += 1
+
+        def publish(host, port, generation):
+            assert generation == 1
+            assert listener.seen == 0
+            events.append(("published", port))
+
+        with pytest.raises(OSError):
+            await listener.recover_private(publish)
+        assert listener.seen == 0
+        def fail(*args):
+            raise OSError("publish failure")
+        with pytest.raises(OSError):
+            await listener.recover_private(fail)
+        assert listener.seen == 0 and listener.port == 50000
+        assert await listener.recover_private(publish)
+        assert listener.port == 50002 and listener.seen == 1
+        assert events == [("start", 50000), ("stop", 50000), ("start", 50001),
+                          ("stop", 50001), ("start", 50002), ("published", 50002)]
+
+    monkeypatch.setattr(web, "TCPSite", Candidate)
+    asyncio.run(run())

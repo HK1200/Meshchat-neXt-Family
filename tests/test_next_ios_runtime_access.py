@@ -46,3 +46,16 @@ def test_renderer_policy_allows_own_attachments_but_no_other_http_ports():
         assert 'http:' not in directives[kind] and '*' not in directives[kind]
     assert 'blob:' in directives['worker-src']
     assert 'blob:' in directives['script-src']
+
+
+def test_rotated_private_metadata_retires_old_header_and_cookie(tmp_path):
+    first = RuntimeAccess(tmp_path)
+    first.write_info("http://127.0.0.1:51000", generation=4)
+    fresh = RuntimeAccess(tmp_path)
+    fresh.write_info("http://127.0.0.1:51001", generation=5)
+    first.clear_info()
+    published = json.loads(fresh.path.read_text())
+    assert published["generation"] == 5 and published["instance"] == fresh.instance
+    assert not fresh.allowed(SimpleNamespace(headers={HEADER:first.capability},cookies={}))
+    assert not fresh.allowed(SimpleNamespace(headers={},cookies={COOKIE:first.capability}))
+    assert fresh.allowed(SimpleNamespace(headers={HEADER:published["capability"]},cookies={}))

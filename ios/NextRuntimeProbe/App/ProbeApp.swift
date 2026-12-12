@@ -257,6 +257,7 @@ private struct ProbeScreen: View {
                         }, onPreferencesError: { problem in
                             preferencesError = problem; showPreferencesError = true
                         }, onExternalLink: { target in openURL(target) })
+                        .id(url.port)
                         .accessibilityHidden(webLoad.loading || webLoad.problem != nil || panel != nil)
 
                         if let problem = webLoad.problem {
@@ -433,6 +434,16 @@ private struct ProbeScreen: View {
         var lastRecovery = ContinuousClock.now - .seconds(15)
         while !Task.isCancelled {
             do {
+                if let fresh = try NextHTTP.shared.recoveredURL(from: url) {
+                    guard !Task.isCancelled, self.url == url else { return }
+                    if let previous = meshcoreReturnURL,
+                       var components = URLComponents(url: previous, resolvingAgainstBaseURL: true) {
+                        components.port = fresh.port
+                        meshcoreReturnURL = components.url
+                    }
+                    self.url = fresh
+                    return
+                }
                 var request = URLRequest(url: endpoint)
                 request.timeoutInterval = 2
                 let (data, _) = try await NextHTTP.shared.data(for: request)

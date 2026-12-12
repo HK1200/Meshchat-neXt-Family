@@ -4,6 +4,7 @@ import Foundation
 final class NextHTTP {
     static let shared = NextHTTP()
     private struct Info: Decodable {
+        let generation: UInt?
         let version: Int
         let pid: Int32
         let origin: String
@@ -12,14 +13,15 @@ final class NextHTTP {
     }
     private final class Access: @unchecked Sendable {
         private let lock = NSLock()
-        private var value: (origin: URL, capability: String)?
+        private var value: (origin: URL, capability: String, generation: UInt?)?
         func clear() { lock.lock(); value = nil; lock.unlock() }
-        func configure(origin: URL, capability: String) {
-            lock.lock(); value = (origin, capability); lock.unlock()
+        func configure(origin: URL, capability: String, generation: UInt?) {
+            lock.lock(); value = (origin, capability, generation); lock.unlock()
         }
         func authorize(_ request: URLRequest) throws -> URLRequest {
             lock.lock(); let current = value; lock.unlock()
-            guard let current, let url = request.url,
+            guard let current, current.generation == nil || current.generation == next_probe_listener_generation(),
+                  let url = request.url,
                   url.scheme == "http", url.host == "127.0.0.1",
                   url.user == nil, url.password == nil, url.port == current.origin.port else {
                 throw URLError(.userAuthenticationRequired)
@@ -71,7 +73,23 @@ final class NextHTTP {
               info.instance.range(of: "^[a-f0-9]{32}$", options: .regularExpression) != nil else {
             throw URLError(.userAuthenticationRequired)
         }
-        access.configure(origin: origin, capability: info.capability)
+        access.configure(origin: origin, capability: info.capability, generation: info.generation)
+    }
+    // Reload only independently published app-private metadata. Never follow
+    // a recovery URL supplied by a network response, or replay a failed write.
+    func recoveredURL(from previous: URL) throws -> URL? {
+        let directory = try FileManager.default.url(for: .applicationSupportDirectory,
+            in: .userDomainMask, appropriateFor: nil, create: false)
+        let data = try Data(contentsOf: directory.appendingPathComponent("next-runtime-info.json"))
+        guard data.count <= 16384 else { throw URLError(.userAuthenticationRequired) }
+        let info = try JSONDecoder().decode(Info.self, from: data)
+        guard info.generation == next_probe_listener_generation(),
+              let origin = URL(string: info.origin), origin.port != previous.port,
+              var next = URLComponents(url: previous, resolvingAgainstBaseURL: true) else { return nil }
+        next.port = origin.port
+        guard let url = next.url else { throw URLError(.badURL) }
+        try configure(data, for: url)
+        return url
     }
     func authorized(_ request: URLRequest) throws -> URLRequest { try access.authorize(request) }
     func webRequest(for url: URL) throws -> URLRequest {

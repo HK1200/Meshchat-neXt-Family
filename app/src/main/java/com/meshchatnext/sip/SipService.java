@@ -505,14 +505,7 @@ public final class SipService extends Service {
                 break;
             }
             case "answer":
-                if(callToken.isEmpty()||!callToken.equals(req.optString("call_id")))throw new IllegalArgumentException("The incoming call has changed");
-                if ("incoming".equals(callState)) {
-                    if(approvedIncomingName(peer)==null){SipEngine.command(3, "");throw new IllegalArgumentException("Contact approval was removed");}
-                    if (!prepareAudio())
-                        throw new IllegalArgumentException("Allow microphone access to answer");
-                    SipEngine.command(2, "");
-                }
-                break;
+                throw new IllegalArgumentException("Incoming SIP identity is unverified");
             case "hangup":
                 SipEngine.command(3, "");
                 break;
@@ -772,29 +765,31 @@ public final class SipService extends Service {
                     foreground(audioFocusHeld);
                     break;
                 case "incoming":
+                    // SIP From is self-asserted. Never map it to an approved caller.
+                    lastRejectedPeer = "";
+                    lastRejectedAt = System.currentTimeMillis();
+                    SipEngine.command(3, "");
+                    break;
                 case "calling":
                 case "ringing":
                 case "progress":
                 case "connected":
-                    if("incoming".equals(value)&&approvedIncomingName(remote)==null){lastRejectedPeer=remote==null?"":remote.substring(0,Math.min(384,remote.length()));lastRejectedAt=System.currentTimeMillis();SipEngine.command(3,"");break;}
-                    if("incoming".equals(value)&&!FamilyCallGate.acquire(this,"sip")){SipEngine.command(3,"");break;}
-                    if("incoming".equals(value))qualityTarget="";
+                    // Only locally initiated calls may advance to audio or UI.
+                    if (qualityTarget.isEmpty()) {
+                        SipEngine.command(3, "");
+                        break;
+                    }
                     if("ringing".equals(value)||"progress".equals(value))qualityRang=true;
                     if("connected".equals(value)){qualityConnected=true;qualityConnectedAt=System.currentTimeMillis();}
                     callState = value;
                     peer = remote;
-                    String approved=approvedIncomingName(remote);if(approved!=null)callerName=approved;
-                    if ("incoming".equals(value)) {
-                        callToken=UUID.randomUUID().toString();
-                        String name=approvedIncomingName(remote);
-                        PendingIntent answer=callAction("answer"),decline=callAction("hangup");
-                        Notification.Builder builder=notificationBuilder("sip_calls").setSmallIcon(R.drawable.ic_family).setContentTitle("Incoming call").setContentText(name).setContentIntent(open()).setCategory(Notification.CATEGORY_CALL).setOngoing(true).setVisibility(Notification.VISIBILITY_PRIVATE);
-                        org.meshchat.family.preview.FamilyIncomingCallActivity.attach(this, builder, INCOMING, callToken, name, answer, decline);
-                        if(Build.VERSION.SDK_INT>=31)builder.setStyle(Notification.CallStyle.forIncomingCall(new Person.Builder().setName(name).setImportant(true).build(),decline,answer));
-                        else builder.addAction(new Notification.Action.Builder(null,"Decline",decline).build()).addAction(new Notification.Action.Builder(null,"Answer",answer).build());
-                        if(Build.VERSION.SDK_INT>=29)startForeground(INCOMING,builder.build(),ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL);else startForeground(INCOMING,builder.build());
-                        foregroundNotificationId=INCOMING;
-                    } else if ("connected".equals(value)) {
+                    String approved = FamilySipContacts.name(this, qualityTarget);
+                    if (approved == null) {
+                        SipEngine.command(3, "");
+                        break;
+                    }
+                    callerName = approved;
+                    if ("connected".equals(value)) {
                         foreground(audioFocusHeld);
                         getSystemService(NotificationManager.class).cancel(INCOMING);
                     }
