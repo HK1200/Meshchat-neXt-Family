@@ -2142,9 +2142,15 @@ final class ProbeUITests: XCTestCase {
 
     private func reveal(_ element: XCUIElement, in form: XCUIElement, up: Bool = true) {
         XCTAssertTrue(form.waitForExistence(timeout: 10), XCUIApplication().debugDescription)
+        let app = XCUIApplication()
         let bounds = form.frame
-        let top = bounds.minY + 12
-        let bottom = min(bounds.maxY - 16, XCUIApplication().frame.maxY - 52)
+        // A Form's AX bounds include the area behind its navigation bar. The
+        // retained iPad failure exposed a field there as hittable, but its tap
+        // landed in the bar. Scroll clear of the actual bar before interacting.
+        let navigation = app.navigationBars.firstMatch
+        let navigationBottom = navigation.exists ? navigation.frame.maxY + 12 : bounds.minY + 12
+        let top = max(bounds.minY + 12, navigationBottom)
+        let bottom = min(bounds.maxY - 16, app.frame.maxY - 52)
         func fullyVisible() -> Bool {
             guard element.exists else { return false }
             let frame = element.frame
