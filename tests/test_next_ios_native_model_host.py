@@ -2,6 +2,7 @@
 
 import copy
 import importlib.util
+import re
 from pathlib import Path
 import pytest
 
@@ -193,11 +194,15 @@ def test_webkit_fixture_requires_loaded_document_before_any_readiness_script():
         Path(__file__).resolve().parents[1]
         / "ios/NextRuntimeProbe/Tests/ModalPageTests.swift"
     ).read_text()
-    assert (
-        source.count("try await requireLoaded(navigation, ready)")
-        == source.count("view.loadHTMLString(")
-        == 5
-    )
+    # Every synthetic document must finish navigation before any DOM or
+    # coordinator readiness assertion, including the new real-ack fixture.
+    loads = list(re.finditer(r"(?m)^        view\.loadHTMLString\(.*\)\n", source))
+    assert len(loads) == source.count("view.loadHTMLString(") == 6
+    for load in loads:
+        assert re.match(
+            r"try await requireLoaded\(navigation, (?:ready|loaded)\)\n",
+            source[load.end():].lstrip(),
+        ), "A WebKit fixture must await its own loaded-document expectation"
     assert "guard result == .completed else { throw URLError(.timedOut) }" in source
     assert "webViewWebContentProcessDidTerminate" in source
     assert "window.frame = scene.coordinateSpace.bounds" in source
