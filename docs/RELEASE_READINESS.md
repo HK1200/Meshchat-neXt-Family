@@ -1,6 +1,6 @@
 # Public-launch readiness
 
-## Current status — December 11, 2026
+## Current status — December 12, 2026
 
 The public GitHub releases are **neXt 0.1.44** and **Family 0.6.35**.
 Android and desktop releases are available; Apple builds remain development
@@ -11,14 +11,14 @@ TestFlight and App Store submission remain on hold.
 | --- | --- | --- |
 | neXt Android, Windows, macOS and Linux | 0.1.44; Android code 49 | Matching GitHub releases and updater selections verified; Play internal and closed tests published |
 | Family Android | 0.6.35; code 49 | GitHub release and regular updater verified; matching Play internal and closed tests published |
-| neXt iPhone/iPad | Separate preview 819.1 / 0.1.44 | All 1,398 actual cases and preserving upgrade passed; Startup repair and RNX/FileSync/repository/forwarder/bot native qualification remain pending |
+| neXt iPhone/iPad | Separate preview 948.1 / 0.1.44 | All 1,425 current native/interface cases and normal, inspection and App Store archives verified; preserving upgrade, private LAN file/photo round-trip and three actual cold restarts passed; physical qualification remains incomplete |
 | Family iPhone/iPad | Separate Mailbox Test 920.1 / 0.6.35 | All 622 current normal/Store cases and both archives verified; preserving upgrade, actual Guardian expiry and private LAN file/photo/reply checks passed; physical qualification remains incomplete |
 
 [neXt downloads](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.44)
 · [Family downloads](https://github.com/HK1200/Meshchat-neXt-Family/releases/tag/v0.6.35)
 
 CI, Security and Scorecard passed for the tested application sources:
-Family `c38fc96` and neXt `b4c86e1`. Passing those checks does not qualify an
+Family `28cfefa` and neXt `b4c86e1`. Passing those checks does not qualify an
 incomplete native journey or complete the store-distribution requirements.
 
 ## Android and desktop evidence
@@ -58,58 +58,60 @@ Chat; store editions exclude them.
 
 ## Current iPhone/iPad qualification
 
-The installed separate neXt preview remains **819.1 / 0.1.44**. Its three
-complete display suites passed **1,398 actual cases**, its fresh archives
-passed integrity checks, and the same-account upgrade preserved all 6,313
-checked saved files. Actual signed messaging with the Android 9 and native
-private Reticulum capture/playback counters passed. Those counters do not
-establish subjective speech quality, radio attribution or suspended calls.
+The installed separate neXt preview is **948.1 / 0.1.44**. All three complete
+current display suites passed **1,425 actual records**: 449 native and all
+26 interface cases on compact iPhone, large iPhone and iPad. The records were
+verified against the current test sources and all 60 compiled Swift sources;
+no earlier partial result was substituted for a complete current suite.
 
-The development candidate adds RNX, RNS FileSync, repository sharing,
-message forwarding and native hosting for Echo, Notes, Reminders, custom
-replies and Relay Chat bots. The three original **910.1** archives passed
-independent integrity checks, including framework seals, resource pins and all
-**1,278 packaged Python sources**. Those archives precede the current application
-startup repair and cannot qualify it.
+Fresh normal, inspection and unsigned App Store archives passed independent
+integrity verification. Their application source is `5dfb000`; the qualifying
+source `28cfefa` differs only in test/host repairs. This includes the WebKit
+startup repair: native readiness waits for the current document to acknowledge
+restored interaction. Earlier failures and their original reports remain
+retained.
 
-The failed large-iPhone run retained a rendered document that remained inert
-and hidden by the startup bridge while the observer reported ready. Two local
-regressions reproduce that readiness defect. The new ordering waits for
-WebKit's acknowledgment before publishing native readiness and exposing its
-remote tree; a changed modal or navigation cannot reuse a stale acknowledgment.
-This is a demonstrated ordering defect, not proof of the sole cause of the
-hosted accessibility stall.
+The same-account 819.1 → 948.1 upgrade retained its signing team and certificate.
+All **3,805 checked saved files across all three iPad apps** were byte-identical
+immediately after installation, before normal manual checks. Regular Family
+**47.6** and Family Mailbox Test **920.1** kept their versions and saved data.
+No restore or replacement of device files was used to make the upgrade pass.
 
-Fresh normal, inspection and unsigned App Store archives are required, together
-with **1,425 actual passing records**: 449 native and all 26 interface cases on
-each of compact iPhone, large iPhone and iPad. The three additional native cases
-exercise real WebKit. Earlier failed runs, logs, original digests and available
-recordings remain retained. No earlier partial result counts as current full
-qualification; no case deadline or SIP behavior was changed.
+On the actual 948.1 iPad app, normal startup and **three cold restarts** returned
+a rendered, interactive interface and the same identity, two saved contacts,
+all 13 original messages and four individual TCP peers. A private LAN-only
+Reticulum endpoint verified the iPad's signed outgoing message with a
+**256 KiB file and PNG**, returned a signed reply, and received its delivery
+receipt. Both received attachments matched the original bytes. The received
+photo and file were visible in the normal conversation, and the file opened
+in the native attachment preview. The two labelled private test messages
+survived all three cold restarts. USB was used for inspection, not to carry the
+Reticulum message traffic. The temporary private peer was removed; all four
+saved public peers and their on/off settings remained unchanged.
 
-Independent runtime checks passed standard RNX/RNSh command exchanges,
-FileSync with unchanged upstream peers, exact repository streaming up to
-256 MiB, access controls and descriptor cleanup. A real protected-server
-forwarder crash/restart test passed signed replies, exact attachment bytes,
-durable pending work and clean link removal while ordinary messaging stayed
-available. Native bot checks passed four actual signed private template
-replies, saved notes, twelve clean stop/start cycles and two identified Relay
-Chat round trips. Both browser viewport variants passed; native bot UI and
-physical-device checks are still required. Bots retain the bundled upstream
-license notice and do not download desktop cogs.
+RNX, RNS FileSync, repository sharing, message forwarding and native bundled
+bots now have complete native/interface qualification. Independent runtime
+checks additionally cover standard RNX/RNSh exchanges, unchanged upstream
+FileSync peers, exact repository streaming up to 256 MiB, access controls and
+descriptor cleanup. A protected-server forwarder crash/restart test passed
+signed replies, exact attachment bytes and durable work while ordinary
+messaging stayed available. Bot checks passed signed private templates,
+notes, clean stop/start cycles and identified Relay Chat round trips. These
+checks do not substitute for each feature's remaining actual-device controls,
+background behavior or a physical iPhone.
 
-[Installed-preview checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48555217569)
-· [Previous verified 910.1 archives](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48819952774)
-· [Current compact tests](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48878215812)
-· [Current iPad tests](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48878222825)
-· [Current large-phone tests](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48878230251)
+[948.1 archives](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48912151776)
+· [Complete compact-phone checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48957037520)
+· [Complete iPad checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48957040604)
+· [Complete large-phone checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48957043266)
 
 Family Mailbox Test **920.1 / 0.6.35** is installed separately. All **250 normal
 and 372 Store cases** passed, both archives passed integrity checks and all six
 original Store screenshots were visually reviewed. The same-account upgrade
 preserved all 3,798 checked saved files byte-for-byte, including settings,
 contacts, messages and identities. Its signing team and certificate match.
-Regular Family **47.6** and neXt **819.1** remain unchanged.
+Regular Family **47.6** was unchanged by that upgrade. The subsequent separate
+neXt preview upgrade is covered above.
 
 On the actual 920.1 iPad app, the protected Location sharing page returned to
 the password form after an ordinary 15-minute Guardian unlock, without a
@@ -138,15 +140,17 @@ Current feature coverage and exact limitations are recorded in
 [neXt verification](../ios/NEXT_FEATURE_PARITY.md). The detailed investigation
 records from [December 10](RELEASE_READINESS-HISTORY-20261210.md) and
 [before this December 11 cleanup](RELEASE_READINESS-HISTORY-20261211.md)
-remain unchanged. No new candidate has been installed over either owner app.
+remain unchanged. The [record before this December 12 qualification
+update](RELEASE_READINESS-HISTORY-20261212.md) is also retained.
+Regular Family has not been updated, removed or opened by these tests.
 
 ## Work still required for public Apple launch
 
-1. Finish all 1,425 current native/interface records and fresh archives, then perform the
-   preserving neXt preview upgrade and physical RNX/FileSync/repository/
-   forwarder/bot checks. The previous 910.1 archives remain verified only for their original source.
-   Family's complete normal/Store suites, preserving upgrade and actual
-   Guardian relock passed. A development test installation does not establish
+1. Complete physical RNX/FileSync/repository/forwarder/bot controls on the
+   installed neXt 948.1 preview. Its full native suites, current archives,
+   preserving upgrade, private file/photo exchange and cold restarts have
+   passed. Family's complete normal/Store suites, preserving upgrade and actual
+   Guardian relock also passed. Development test installations do not establish
    public-launch qualification.
 2. Complete current-build physical checks for calls, notification tapping,
    radios, reconnects, network handover, location expiry, attachments and

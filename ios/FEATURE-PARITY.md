@@ -1,6 +1,6 @@
 # Family iOS / Android verification status
 
-Updated December 11, 2026. Earlier dated results and build scopes are preserved
+Updated December 12, 2026. Earlier dated results and build scopes are preserved
 in [the verification history](FEATURE-PARITY-HISTORY-20261210.md).
 
 ## Current builds
@@ -9,7 +9,7 @@ Public Android is **0.6.35 / code 49**. GitHub/Play closed-test packages and the
 regular updater are verified. Play production access remains pending.
 
 The separate iPad **Family Mailbox Test 920.1 / 0.6.35** is installed alongside
-regular Family **47.6** and neXt **819.1**. Both 920.1 normal and Store archives
+regular Family **47.6** and neXt **948.1**. Both 920.1 normal and Store archives
 passed independent integrity verification. All **622 actual records** passed:
 125 normal native/interface cases on each of iPhone and iPad, plus 124 Store
 cases on each of compact iPhone, large iPhone and iPad. All six original Store
@@ -18,7 +18,9 @@ retried; their original attempt records are retained.
 
 The same-account 864.1 → 920.1 upgrade retained its signing team/certificate and
 all **3,798 checked saved files byte-for-byte** before the manual app checks.
-Regular Family and neXt kept their versions and data. Remaining physical
+Regular Family and neXt kept their versions and data during that upgrade. A
+subsequent neXt-only upgrade to 948.1 preserved all 3,805 checked saved files
+across all three apps; see [neXt verification](NEXT_FEATURE_PARITY.md). Remaining physical
 checks and Apple distribution are still outstanding; older hardware results
 retain their recorded build scopes.
 
