@@ -20,6 +20,7 @@ def main():
     parser.add_argument("--server", action="store_true")
     parser.add_argument("--deletion", action="store_true")
     parser.add_argument("--terminal", action="store_true")
+    parser.add_argument("--about", action="store_true")
     args = parser.parse_args()
     frontend = args.frontend.resolve()
     folder = args.work_dir.resolve()
@@ -82,7 +83,7 @@ def main():
             subprocess.run(
                 [
                     "node",
-                    str(ROOT / ("test-terminal-ui.cjs" if args.terminal else "test-organization-ui.cjs")),
+                    str(ROOT / ("test-terminal-ui.cjs" if args.terminal else "test-about-ui.cjs" if args.about else "test-organization-ui.cjs")),
                     str(folder),
                     str(args.playwright.resolve()),
                 ],

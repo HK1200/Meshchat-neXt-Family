@@ -96,6 +96,56 @@ final class ProbeUITests: XCTestCase {
             wait(for: [ready], timeout: 190)
             task.cancel(); session.invalidateAndCancel()
         } catch { XCTFail("The isolated startup observer was unavailable: \(error)") }
+        // The iOS About endpoint also enables the released shell's first-use
+        // guide. Complete its real defer action, rather than hiding an overlay
+        // or silently premarking setup as completed in a test fixture.
+        let later = app.webViews.buttons["Set up later"].firstMatch
+        if later.waitForExistence(timeout: 3) {
+            XCTAssertTrue(later.isHittable, app.debugDescription)
+            later.tap()
+            XCTAssertTrue(later.waitForNonExistence(timeout: 15), app.debugDescription)
+        }
+        let changelog = app.webViews.staticTexts["Do not show again for this version"].firstMatch
+        if changelog.waitForExistence(timeout: 2) {
+            let close = app.webViews.buttons["Close"].firstMatch
+            XCTAssertTrue(close.isHittable, app.debugDescription)
+            close.tap()
+            XCTAssertTrue(changelog.waitForNonExistence(timeout: 15), app.debugDescription)
+        }
+    }
+
+    func testAboutShowsInstalledVersionWithoutDesktopSecurityClaims() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication(); launchReady(app)
+        let identity = ownLXMFAddress(in: app)
+        XCTAssertTrue(identity.waitForExistence(timeout: 120), app.debugDescription)
+        let original = identity.label
+        requireWebInterfaceReady(app)
+        let web = app.webViews.firstMatch
+        let about = web.links.matching(NSPredicate(format: "label == %@ OR label ENDSWITH %@", "About", " About")).firstMatch
+        if !about.exists || !about.isHittable {
+            let more = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "dots-horizontal More ")).firstMatch
+            let navigation = web.otherElements.matching(NSPredicate(format: "label == %@ OR label == %@", "Primary, navigation", "Primary")).firstMatch
+            let messages = navigation.links["Messages"].firstMatch
+            if !(more.exists && more.isHittable) && !(messages.exists && messages.isHittable) {
+                tapSettledButton(web.buttons["menu"].firstMatch, in: web, app: app)
+                XCTAssertTrue(messages.waitForExistence(timeout: 15), app.debugDescription)
+            }
+            revealSidebarItem(more, in: web)
+            expandMore(more, in: web, app: app)
+        }
+        revealSidebarItem(about, in: web)
+        XCTAssertTrue(about.waitForExistence(timeout: 15) && about.isHittable, app.debugDescription)
+        about.tap()
+        XCTAssertTrue(web.staticTexts["About Meshchat neXt"].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+        for label in ["Version", "Build", "LXMF", "Python", "Message database"] {
+            XCTAssertTrue(web.staticTexts[label].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+        }
+        XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "[0-9]+[.][0-9]+[.][0-9]+.*")).firstMatch.exists, app.debugDescription)
+        XCTAssertFalse(web.staticTexts["No integrity violations"].exists, app.debugDescription)
+        XCTAssertFalse(web.staticTexts["Secured"].exists, app.debugDescription)
+        XCTAssertTrue(web.links["Third-party licenses"].firstMatch.exists, app.debugDescription)
+        XCTAssertEqual(identity.label, original)
     }
 
     private func tcpConnections(in app: XCUIApplication) -> XCUIElement {

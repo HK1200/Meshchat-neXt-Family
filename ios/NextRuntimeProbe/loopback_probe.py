@@ -36,6 +36,59 @@ from block_runtime import BlockRuntime
 from contact_import import ContactImport
 
 
+def app_information(frontend, database):
+    """Public app metadata from this bundle; no identity, credentials or paths."""
+    import importlib.metadata
+    import platform
+    import plistlib
+    import RNS
+    import meshchatnext
+
+    bundle = {}
+    try:
+        with (Path(frontend).parent.parent / "Info.plist").open("rb") as stream:
+            value = plistlib.load(stream)
+        if isinstance(value, dict):
+            bundle = value
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        pass
+
+    def text(value):
+        return value if isinstance(value, str) and 0 < len(value) <= 128 else None
+
+    def dependency(name):
+        try:
+            return text(importlib.metadata.version(name))
+        except importlib.metadata.PackageNotFoundError:
+            return None
+
+    # SQLite identifies only our own open main database. Account for its live
+    # WAL/SHM too; never expose the container path or assume zero means healthy.
+    files = [row[2] for row in database.execute("PRAGMA database_list") if row[1] == "main"]
+    size = 0
+    if files and files[0]:
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                size += Path(files[0] + suffix).stat().st_size
+            except FileNotFoundError:
+                pass
+    notices = {}
+    if database.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='preferences'").fetchone():
+        notices = dict(database.execute("SELECT key, value FROM preferences WHERE key IN ('tutorial_seen','changelog_seen_version')"))
+    return {
+        "tutorial_seen": notices.get("tutorial_seen") == "1",
+        "changelog_seen_version": notices.get("changelog_seen_version"),
+        "managed_by": "ios",
+        "version": text(bundle.get("CFBundleShortVersionString")) or text(getattr(meshchatnext, "__version__", None)),
+        "build": text(bundle.get("CFBundleVersion")),
+        "rns_version": text(getattr(RNS, "__version__", None)) or dependency("rns"),
+        "lxmf_version": text(getattr(LXMF, "__version__", None)) or dependency("lxmf"),
+        "lxst_version": dependency("lxst"),
+        "python_version": platform.python_version(),
+        "database_file_size": size,
+    }
+
+
 def record(message, state):
     raw_fields = message.fields if isinstance(message.fields, dict) else {}
     content = message.content_as_string()
@@ -661,6 +714,21 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
     async def api(request):
         path = request.match_info["path"]
         responses["status"]["inbox_error"] = inbox.error
+        if path == "app/info" and request.method == "GET":
+            return web.json_response({"app_info": app_information(frontend, history.db)},
+                                     headers={"Cache-Control": "no-store"})
+        if path == "app/changelog" and request.method == "GET":
+            import html
+            notes = frontend / 'next-release-notes.md'
+            try:
+                if notes.stat().st_size > 2 * 1024 * 1024:
+                    raise ValueError("Release notes exceed the packaged limit")
+                content = notes.read_text()
+            except (OSError, ValueError):
+                return web.json_response({"message": "Packaged release notes are unavailable"}, status=503)
+            return web.json_response({"version": app_information(frontend, history.db)["version"],
+                "html": '<pre style="white-space:pre-wrap;overflow-wrap:anywhere">' + html.escape(content) + '</pre>'},
+                headers={"Cache-Control": "no-store"})
         if path == "preview/call-enrollment-state" and request.method == "POST":
             from push_receiving import call_snapshot
             chunks, length = [], 0
@@ -876,6 +944,22 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
                     raise web.HTTPBadRequest(text="Invalid history pagination")
         if request.method in ("POST", "PUT", "DELETE", "PATCH") and request.headers.get("X-CSRF-Token") != token:
             raise web.HTTPForbidden()
+        if request.method == "POST" and path in ("app/tutorial/seen", "app/changelog/seen"):
+            key = "tutorial_seen" if path.endswith("tutorial/seen") else "changelog_seen_version"
+            value = "1" if key == "tutorial_seen" else app_information(frontend, history.db)["version"]
+            if not value:
+                return web.json_response({"message": "App version is unavailable"}, status=503)
+            if key == "changelog_seen_version" and request.can_read_body:
+                try:
+                    body = await request.json()
+                    if not isinstance(body, dict) or set(body) != {"version"} or body['version'] not in (value, "999.999.999"):
+                        raise ValueError("Choose this version or turn off future changelog prompts")
+                    value = body['version']
+                except (ValueError, TypeError):
+                    return web.json_response({"message": "Invalid changelog preference"}, status=400)
+            with history.db:
+                history.db.execute("INSERT INTO preferences VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, value))
+            return web.json_response({"message": "Notice saved"}, headers={"Cache-Control": "no-store"})
         if request.method == "POST" and path == "update/check":
             # iOS uses its distribution's installer, never another platform's
             # GitHub payload. This reports policy, not an App Store version check.
