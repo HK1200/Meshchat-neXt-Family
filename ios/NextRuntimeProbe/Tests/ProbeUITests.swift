@@ -1231,7 +1231,9 @@ final class ProbeUITests: XCTestCase {
         // Earlier bot tests intentionally retain their ordinary conversations.
         // Row order is by destination, so the first row may be a stopped bot.
         // Select the fixture's one named peer before requesting any location.
-        let peerName = "Simulator echo peer"
+        // Native location controls use the saved contact alias, also verified
+        // by the QR review case, rather than the peer's announce display name.
+        let peerName = "Simulator Echo"
         let recipients = app.switches.matching(NSPredicate(
             format: "identifier == %@ AND label CONTAINS %@", "next-location-recipient", peerName))
         let recipient = recipients.firstMatch
