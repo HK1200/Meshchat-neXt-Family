@@ -42,13 +42,13 @@ final class MessageAlertTests: XCTestCase {
         XCTAssertTrue(center.posted.isEmpty)
 
         var starts = 0, finishes = 0, reads = 0
-        let wake = FamilyRadioWake(begin: { _ in starts += 1; return 42 },
+        let wake = NextRuntimeProbe.FamilyRadioWake(begin: { _ in starts += 1; return 42 },
             end: { _ in finishes += 1 }, now: { 0 }, active: { false },
             refresh: {
                 reads += 1
                 await alerts.publish([pending], appActive: false)
             }, pause: { throw CancellationError() })
-        let inbox = FamilyRadioInbox(wake: wake, center: NotificationCenter())
+        let inbox = NextRuntimeProbe.FamilyRadioInbox(wake: wake, center: NotificationCenter())
         defer { inbox.stop() }
         let owner = NextRadioInboxOwner(inbox: inbox)
         owner.sceneChanged(.background, runtimeReady: true)
@@ -70,10 +70,10 @@ final class MessageAlertTests: XCTestCase {
     @MainActor
     func testInboxDoesNotWakeDuringSetupOrTransientInactivity() {
         var starts = 0
-        let wake = FamilyRadioWake(begin: { _ in starts += 1; return nil },
+        let wake = NextRuntimeProbe.FamilyRadioWake(begin: { _ in starts += 1; return nil },
             end: { _ in XCTFail("No lease was granted") }, now: { 0 }, active: { false },
             refresh: { XCTFail("Unexpected inbox refresh") }, pause: {})
-        let inbox = FamilyRadioInbox(wake: wake, center: NotificationCenter())
+        let inbox = NextRuntimeProbe.FamilyRadioInbox(wake: wake, center: NotificationCenter())
         defer { inbox.stop() }
         let owner = NextRadioInboxOwner(inbox: inbox)
         owner.sceneChanged(.active, runtimeReady: true)
