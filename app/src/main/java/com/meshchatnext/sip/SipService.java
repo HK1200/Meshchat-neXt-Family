@@ -21,7 +21,7 @@ public final class SipService extends Service {
     private static final int CALL_NOTIFICATION = 6400, INCOMING = 6401;
     private volatile boolean foregroundActive;
     private String callToken="",callerName="Approved contact";
-    private Set<String> providerAddresses=new HashSet<>();private long providerResolvedAt;private String providerResolvedHost="";
+    private final OutgoingSipCall outgoing = new OutgoingSipCall(target -> FamilySipContacts.name(this, target));
     private String lastRejectedPeer="";private long lastRejectedAt;
     private String lastBackgroundStatus = "";
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -248,19 +248,6 @@ public final class SipService extends Service {
             });
         return preferences.getBoolean("enabled", false) ? START_STICKY : START_NOT_STICKY;
     }
-    private String approvedIncomingName(String remote){
-        String exact=FamilySipContacts.name(this,remote);if(exact!=null)return exact;
-        if(!registered||active==null||bound==null)return null;
-        try{
-            String host=active.getString("host");int port=active.getInt("port");long now=SystemClock.elapsedRealtime();
-            if(!host.equals(providerResolvedHost)||now-providerResolvedAt>=60000||providerResolvedAt==0){
-                Set<String> fresh=new HashSet<>();try{for(java.net.InetAddress address:bound.getAllByName(host))if(address instanceof java.net.Inet4Address)fresh.add(address.getHostAddress());}catch(Exception ignored){}
-                providerAddresses=fresh;providerResolvedHost=host;providerResolvedAt=now;
-            }
-            return FamilySipContacts.incomingName(this,remote,host,port,providerAddresses);
-        }catch(Exception e){return null;}
-    }
-    private PendingIntent callAction(String action){return PendingIntent.getService(this,action.equals("answer")?6402:6403,new Intent(this,SipService.class).setAction(action).setData(Uri.parse("family-call:"+callToken+"/"+action)).putExtra("callToken",callToken),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
     private PendingIntent open() {
         Intent i = new Intent(this, MainActivity.class);
         i.setAction(Intent.ACTION_VIEW);
@@ -332,7 +319,8 @@ public final class SipService extends Service {
         error = "";
         switch (op) {
             case "reconcile_contacts":
-                if(!"idle".equals(callState)&&approvedIncomingName(peer)==null)SipEngine.command(3, "");
+                if (outgoing.active() && outgoing.approvedName() == null)
+                    SipEngine.command(3, "");
                 break;
             case "status":
                 break;
@@ -450,7 +438,7 @@ public final class SipService extends Service {
             case "connect": {
                 if (Build.VERSION.SDK_INT < 28)
                     throw new IllegalArgumentException("SIP calling requires Android 9 or later");
-                if (!"idle".equals(callState))
+                if (outgoing.active() || !"idle".equals(callState))
                     throw new IllegalArgumentException("End the current SIP call first");
                 desired = false;
                 stopEngine();
@@ -489,19 +477,31 @@ public final class SipService extends Service {
             case "call": {
                 if (!registered || active == null)
                     throw new IllegalArgumentException("Connect a SIP account first");
-                if (!"idle".equals(callState))
+                if (outgoing.active() || !"idle".equals(callState))
                     throw new IllegalArgumentException("A SIP call is already active");
-                if(FamilySipContacts.name(this,req.getString("target"))==null)throw new IllegalArgumentException("This SIP contact is not approved");
-                String target = SipPolicy.dial(req.getString("target").trim(),
-                    active.getString("host"), active.getInt("port"));
-                if(!FamilyCallGate.acquire(this,"sip"))throw new IllegalArgumentException("A Reticulum call is active");
-                quality = new JSONObject();
-                if (!prepareAudio()){FamilyCallGate.release("sip");
-                    throw new IllegalArgumentException(
-                        "Microphone permission or audio focus is unavailable");}
-                qualityTarget=req.getString("target");qualityConnected=false;qualityRang=false;qualityConnectedAt=0;
-                qualityContext=routeContext();
-                SipEngine.command(1, target);
+                String address = req.getString("target");
+                String target = SipPolicy.dial(address.trim(), active.getString("host"), active.getInt("port"));
+                outgoing.begin(address);
+                if (!FamilyCallGate.acquire(this, "sip")) {
+                    outgoing.clear();
+                    throw new IllegalArgumentException("A Reticulum call is active");
+                }
+                try {
+                    quality = new JSONObject();
+                    if (!prepareAudio())
+                        throw new IllegalArgumentException("Microphone permission or audio focus is unavailable");
+                    qualityContext = routeContext();
+                    qualityTarget = address;
+                    qualityConnected = qualityRang = false;
+                    qualityConnectedAt = 0;
+                    SipEngine.command(1, target);
+                } catch (RuntimeException | LinkageError failure) {
+                    outgoing.clear();
+                    qualityTarget = "";
+                    FamilyCallGate.release("sip");
+                    releaseAudio();
+                    throw failure;
+                }
                 break;
             }
             case "answer":
@@ -591,7 +591,7 @@ public final class SipService extends Service {
             publish();
             return;
         }
-        bound = n;providerAddresses.clear();providerResolvedAt=0;providerResolvedHost="";
+        bound = n;
         NetworkCapabilities caps = connectivity.getNetworkCapabilities(n);
         networkName = caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
             ? "Wi-Fi"
@@ -626,6 +626,13 @@ public final class SipService extends Service {
                     if (started != generation)
                         return;
                     registered = false;
+                    outgoing.clear();
+                    finishRouteQuality(503);
+                    callState = "idle";
+                    peer = "";
+                    callerName = "Approved contact";
+                    FamilyCallGate.release("sip");
+                    releaseAudio();
                     if (desired) {
                         state = "reconnecting";
                         if (code != 0)
@@ -650,6 +657,11 @@ public final class SipService extends Service {
         publish();
     }
     private void stopEngine() {
+        outgoing.clear();
+        qualityTarget = "";
+        qualityConnected = false;
+        peer = "";
+        callerName = "Approved contact";
         FamilyCallGate.release("sip");
         generation++;
         stopping = true;
@@ -666,7 +678,7 @@ public final class SipService extends Service {
                 throw new IllegalStateException("SIP is still stopping; retry shortly");
         }
         engine = null;
-        bound = null;providerAddresses.clear();providerResolvedAt=0;providerResolvedHost="";
+        bound = null;
         connectivity.bindProcessToNetwork(null);
         callState = "idle";
         releaseAudio();
@@ -775,7 +787,8 @@ public final class SipService extends Service {
                 case "progress":
                 case "connected":
                     // Only locally initiated calls may advance to audio or UI.
-                    if (qualityTarget.isEmpty()) {
+                    String approved = outgoing.approvedName();
+                    if (approved == null) {
                         SipEngine.command(3, "");
                         break;
                     }
@@ -783,11 +796,6 @@ public final class SipService extends Service {
                     if("connected".equals(value)){qualityConnected=true;qualityConnectedAt=System.currentTimeMillis();}
                     callState = value;
                     peer = remote;
-                    String approved = FamilySipContacts.name(this, qualityTarget);
-                    if (approved == null) {
-                        SipEngine.command(3, "");
-                        break;
-                    }
                     callerName = approved;
                     if ("connected".equals(value)) {
                         foreground(audioFocusHeld);
@@ -795,10 +803,12 @@ public final class SipService extends Service {
                     }
                     break;
                 case "ended":
+                    outgoing.clear();
                     finishRouteQuality(code);
                     FamilyCallGate.release("sip");
                     callToken="";getSystemService(NotificationManager.class).cancel(INCOMING);
-                                            callState = "idle";
+                    callerName = "Approved contact";
+                    callState = "idle";
                     peer = "";
                     releaseAudio();
                     foreground(false);
@@ -807,11 +817,16 @@ public final class SipService extends Service {
                     error = "SIP audio device failed; end the call and retry";
                     break;
                 case "command_failed":
-                    if(!qualityTarget.isEmpty()&&!qualityConnected)finishRouteQuality(503);
                     error = "SIP call action failed (" + code + ")";
-                    if ("idle".equals(callState)){FamilyCallGate.release("sip");releaseAudio();}
+                    if ("idle".equals(callState)) {
+                        outgoing.clear();
+                        finishRouteQuality(503);
+                        FamilyCallGate.release("sip");
+                        releaseAudio();
+                    }
                     break;
                 case "engine_failed":
+                    outgoing.clear();
                     finishRouteQuality(503);
                     state = value;
                     error = "SIP engine failed (" + code + ")";
