@@ -117,6 +117,8 @@ def test_folder_browser_stays_inside_the_actual_sync_root(tmp_path):
         try:
             first=value.handler.list_directories()
             assert first["ok"] and first["current"]==str(root) and first["parent"] is None
+            assert value.handler.suggest_shared_sync_directory()==dict(
+                ok=True,path=str(root),android=False,requires_all_files_access=False)
             assert first["directories"]==[dict(name="chosen",path=str(root/"chosen"))]
             assert value.handler.list_directories(str(root/"chosen"))["parent"]==str(root)
             assert value.handler.list_directories(str(tmp_path))["ok"] is False
