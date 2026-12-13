@@ -24,3 +24,22 @@ struct FamilyVoicePlaybackClock {
         return true
     }
 }
+
+/// Snapshot of the current pump only. The timer runs even when the audio
+/// hardware has never delivered a tap or consumed a player buffer.
+struct FamilyVoiceStartup {
+    let captured: Bool
+    let tapped: Bool
+    let consumed: Int
+    let ticks: Int
+
+    func shouldRetry(after elapsed: Duration, builtInRoute: Bool) -> Bool {
+        guard !captured else { return false }
+        if elapsed >= .seconds(2) { return true }
+        // The receive buffer holds at most 800 ms. On a built-in route,
+        // recover a completely silent engine before that queue overflows.
+        // Give slow route negotiations and partial startups the full grace.
+        return builtInRoute && !tapped && consumed == 0 && ticks >= 20
+            && elapsed >= .milliseconds(500)
+    }
+}

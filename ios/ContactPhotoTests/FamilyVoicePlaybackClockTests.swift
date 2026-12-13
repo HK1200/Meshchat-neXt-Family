@@ -53,4 +53,25 @@ final class FamilyVoicePlaybackClockTests: XCTestCase {
         XCTAssertTrue(clock.consumed(current))
         XCTAssertEqual(clock.available, 3)
     }
+
+    func testSilentBuiltInVoiceStartupRecoversBeforePlaybackCapacity() {
+        let silent = FamilyVoiceStartup(captured: false, tapped: false, consumed: 0, ticks: 20)
+        XCTAssertFalse(silent.shouldRetry(after: .milliseconds(499), builtInRoute: true))
+        XCTAssertTrue(silent.shouldRetry(after: .milliseconds(500), builtInRoute: true))
+        XCTAssertFalse(silent.shouldRetry(after: .milliseconds(799), builtInRoute: false))
+        XCTAssertTrue(silent.shouldRetry(after: .seconds(2), builtInRoute: false))
+    }
+
+    func testVoiceStartupPreservesWorkingAudioAndSlowRoutes() {
+        let captured = FamilyVoiceStartup(captured: true, tapped: true, consumed: 0, ticks: 100)
+        XCTAssertFalse(captured.shouldRetry(after: .seconds(3), builtInRoute: true))
+        for partial in [
+            FamilyVoiceStartup(captured: false, tapped: true, consumed: 0, ticks: 30),
+            FamilyVoiceStartup(captured: false, tapped: false, consumed: 1, ticks: 30),
+            FamilyVoiceStartup(captured: false, tapped: false, consumed: 0, ticks: 19)
+        ] {
+            XCTAssertFalse(partial.shouldRetry(after: .milliseconds(1_999), builtInRoute: true))
+            XCTAssertTrue(partial.shouldRetry(after: .seconds(2), builtInRoute: true))
+        }
+    }
 }
