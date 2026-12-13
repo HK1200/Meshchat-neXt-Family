@@ -204,9 +204,15 @@ Open **Call** in the contact's chat to review Automatic or choose an available
 approved calling method. When no approved method is available, Call stays
 disabled.
 
+In the current development build, SIP supports outgoing calls to approved
+contacts. Family declines incoming SIP calls because the provider has not
+verified the caller. Saving an address or enabling the iOS call screen does
+not change this. For calls between two Family test builds, choose **Reticulum**
+and check that each guardian has approved the other person's voice address.
+
 **Use iOS call screen** enables system Answer, Decline, End and Mute controls.
 It does not make a suspended Family app continuously reachable. Keep Family
-open to receive new calls in the current test builds. Calls already answered
+open to receive new Reticulum calls in the current test builds. Calls already answered
 can continue when the screen locks. **Keep screen awake for calls** is optional
 and applies while Family is open.
 
