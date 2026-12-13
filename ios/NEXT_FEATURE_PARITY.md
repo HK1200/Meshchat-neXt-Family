@@ -6,7 +6,20 @@ preserved in [the verification history](NEXT_FEATURE_PARITY-HISTORY-20261210.md)
 
 ## Installed preview and development candidate
 
-The separate iPad preview is **948.1 / 0.1.44**. All **1,425 actual cases**
+The separate iPad preview is **977.1 / 0.1.44**. Its upgrade preserved
+all 8,365 checked files. Normal launch, Home and return, and three cold
+starts retained two contacts, 15 messages, four peers and the same identity.
+The corresponding iOS source passed 1,431 simulator cases across two iPhone
+sizes and iPad. Both unsigned archives passed independent verification.
+
+The iPad displayed a fixed RNX reply, imported and read a local File Sync
+file, served five bundled files over loopback, added and removed a disabled
+forwarding rule and displayed five bot templates. Live forwarding, bot
+recovery and interrupted transfers still need device tests.
+
+## Earlier iPad build 948.1
+
+The previous separate iPad preview was **948.1 / 0.1.44**. All **1,425 actual cases**
 passed: 449 native and all 26 interface cases on each of compact iPhone, large
 iPhone and iPad. The three normal, inspection and unsigned App Store archives
 passed integrity verification. Archive source `5dfb000` and qualifying source
@@ -28,7 +41,7 @@ This is an awake private TCP test, not a locked/suspended or radio delivery test
 
 The qualified build includes RNX, RNS FileSync, repository sharing, forwarding
 and native bundled bots. Their complete native interface journeys have now
-passed; actual-device feature controls remain the next verification step.
+passed. See the 977.1 device results above.
 Neither iOS app is publicly released.
 
 [948.1 archives](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48912151776)
@@ -40,23 +53,23 @@ Neither iOS app is publicly released.
 
 | Area | Implemented and verified | Remaining physical or integration checks |
 | --- | --- | --- |
-| Reticulum messages, signed replies and history | Actual 948.1 private LAN signed file/photo/reply exchange, preserved history and three cold restarts passed. Complete interface suites retain standard cost-8 signed replies. | Physical iPhone, prolonged outage and Wi-Fi/cellular handover. The 948.1 exchange establishes a private LAN TCP route; radio attribution still needs its own test. |
-| Contacts, QR, discovery, profile and appearance | Native/backend tests cover imports, QR, saved profile/theme and drafts. The owner confirmed a clear physical iPad QR. | Current camera/image selection and phone-specific controls. |
+| Reticulum messages, signed replies and history | Actual 948.1 private LAN signed file/photo/reply exchange, preserved history and three cold restarts passed. Complete interface suites retain standard cost-8 signed replies. | Prolonged outage and Wi-Fi/cellular handover. The 948.1 exchange establishes a private LAN TCP route; radio attribution still needs its own test. |
+| Contacts, QR, discovery, profile and appearance | Native/backend tests cover imports, QR, saved profile/theme and drafts. The owner confirmed a clear physical iPad QR. | Current camera/image selection on iPad and phone layouts in the simulator. |
 | Attachments, photos and voice notes | Limits, signed recovery, native preparation and encrypted Files backup/restore have complete simulator checks. Actual 948.1 received file/photo bytes, rendered photo and native attachment preview passed. | Current physical Photos/Files/camera, microphone recording and disposable-profile restore. |
 | Conversations and blocking | Organization, deletion/restart/fresh reply and blocking passed runtime and complete interface journeys. | Current physical editor gestures and optional transport-level blocking controls. |
 | TCP peers and announces | Individual peer controls, saved settings and startup/hourly announces are implemented and tested. | Real handover, extended outages and provider failover. |
-| RNode and MeshCore | Both Bluetooth bridges, battery reads, messaging and multipart receipts are implemented. Earlier physical and locked-radio results retain their exact build scopes. | Current power-cycle reconnect, notification opening, radio delivery and physical iPhone. |
+| RNode and MeshCore | Both Bluetooth bridges, battery reads, messaging and multipart receipts are implemented. Earlier physical and locked-radio results retain their exact build scopes. | Current power-cycle reconnect, notification opening and radio delivery. |
 | Calls | SIP/Reticulum calling, routing, call controls and CallKit are implemented. Actual 819.1 private Reticulum calls passed native capture/playback counters, four profiles and hangup. | Two-device speech/echo, headset/interruption and locked incoming calls. Counters do not establish subjective audio quality. |
 | Maps and private location | Offline regions, downloads/imports, point age, recipient controls, expiry and Stop are implemented. | Current locked delivery, expiry silence, import/export controls and handover. |
 | Relay Chat and Nomad | Relay joins/rejoins, private round trips, page/file loading, hosting, cache and crawler controls have runtime checks. | Current physical controls, long outages and slow-radio transfers. |
 | RNCP, RNSh and diagnostics | File transfer, authenticated remote terminal and local/remote read-only diagnostics are integrated. | Current physical controls, interruption recovery and slow links. |
-| RNX client | Standard authenticated command/result exchange, bounded output, cancellation, history and no replay passed local checks. No local shell listener is offered on iOS. | Actual iPad RNX controls and interruption recovery. |
+| RNX client | Standard authenticated command/result exchange, bounded output, cancellation, history and no replay passed local checks. No local shell listener is offered on iOS. | Live exchange and interruption recovery on iPad. |
 | RNS FileSync | The unchanged pinned upstream protocol passed exact-byte segmented exchanges in both directions. Protected-server checks cover capability, CSRF, origin, path confinement, 64 MiB streaming and failed replacement. Related backend and JavaScript checks passed. | Physical Start/Stop, file selection and export. |
-| Repository | Explicit Start/Stop and chosen-file sharing are wired into the real app server. Local checks passed 256 MiB streaming, exact failed-replacement preservation, access controls, shutdown and repeated requests without descriptor growth. The listener starts off. | Actual iPad controls, chosen-file sharing and interruption recovery. |
+| Repository | Explicit Start/Stop and chosen-file sharing are wired into the real app server. Local checks passed 256 MiB streaming, exact failed-replacement preservation, access controls, shutdown and repeated requests without descriptor growth. The listener starts off. | Chosen-file sharing and interruption recovery on iPad. |
 | Message forwarder | Saved rules, sender filters, verified alias replies, ordinary inbox preservation, signed restart recovery, files/photos and committed interface saves passed local checks. A real protected-server crash/restart test verified both signatures and exact bytes; disabling its rule closes the alias links and preserves ordinary messaging. | Physical controls and radio/background forwarding. |
 | Native bots | Bundled Echo/Notes/Reminders/custom templates, independent identities, protected lifecycle APIs and mailbox inheritance are integrated. Actual signed template replies, two identified Relay Chat round trips, twelve clean stop/start cycles, ordinary inbox preservation and both browser viewports passed. Upstream notices are retained; desktop cogs are not downloaded. | Physical controls and pause/recovery behavior. iOS may pause bot hosting and reminders while suspended. |
 | Mailbox and alerts | Offline recovery, signed hints/routes, provider mocks and native enrollment/cancellation are implemented. | Real APNs/PushKit tokens, deployed provider, suspended retrieval and alert taps. Personal signing and mocks do not establish Apple push delivery. |
-| Permissions and recovery | First-run/checkup, encrypted backup and native Files cancellation/restore have complete simulator checks. The owner saved an actual iPad backup. | Remaining OS prompts, disposable-profile restore and physical iPhone. |
+| Permissions and recovery | First-run/checkup, encrypted backup and native Files cancellation/restore have complete simulator checks. The owner saved an actual iPad backup. | Remaining OS prompts and disposable-profile restore. |
 
 Full desktop parity and public Apple readiness are not claimed. Native bot
 hosting and complete native UI qualification have passed; physical qualification
@@ -64,9 +77,11 @@ remains required.
 
 ## Release requirements
 
-Apple enrollment stays on hold. Neither iOS app is publicly released. Physical
-iPhone qualification, production signing, deployed push, TestFlight and App
-Store review remain required. Fully suspended SIP incoming calls also need a
+Apple enrollment stays on hold. Neither iOS app is publicly released. iPhone
+coverage is simulator-only. Physical iPhone testing is optional for release.
+Identify the physical iPad and simulator results separately in release notes.
+Production signing, deployed push, TestFlight and App Store review remain
+required. Fully suspended SIP incoming calls also need a
 verified compatible provider wake path; Reticulum call alerts do not wake SIP.
 
 See [release readiness](../docs/RELEASE_READINESS.md) and

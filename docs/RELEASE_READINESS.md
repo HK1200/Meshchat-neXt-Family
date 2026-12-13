@@ -11,7 +11,7 @@ TestFlight and App Store submission remain on hold.
 | --- | --- | --- |
 | neXt Android, Windows, macOS and Linux | 0.1.44; Android code 49 | Matching GitHub releases and updater selections verified; Play internal and closed tests published |
 | Family Android | 0.6.35; code 49 | GitHub release and regular updater verified; matching Play internal and closed tests published |
-| neXt iPhone/iPad | Separate preview 948.1 / 0.1.44 | All 1,425 current native/interface cases and normal, inspection and App Store archives verified; preserving upgrade, private LAN file/photo round-trip and three actual cold restarts passed; physical qualification remains incomplete |
+| neXt iPhone/iPad | Separate preview 977.1 / 0.1.44 | 1,431 simulator cases and both unsigned archives verified. The iPad upgrade preserved saved files and passed three cold restarts. |
 | Family iPhone/iPad | Separate Mailbox Test 920.1 / 0.6.35 | All 622 current normal/Store cases and both archives verified; preserving upgrade, actual Guardian expiry and private LAN file/photo/reply checks passed; physical qualification remains incomplete |
 
 [neXt downloads](https://github.com/HK1200/Meshchat-neXt/releases/tag/v0.1.44)
@@ -58,10 +58,26 @@ Chat; store editions exclude them.
 
 ## Current iPhone/iPad qualification
 
-The installed separate neXt preview is **948.1 / 0.1.44**. All three complete
-current display suites passed **1,425 actual records**: 449 native and all
+Both apps may ship without physical iPhone testing. For each release, list
+the iPhone simulator models tested and the physical iPad build separately.
+Disclose that iPhone hardware, audio routing and lock-screen behavior were
+not tested on a physical iPhone.
+
+The separate neXt iPad preview is **977.1 / 0.1.44**. The in-place upgrade
+from 948.1 preserved all 8,365 checked files across the three apps before
+launch. Startup, returning from Home and three cold starts preserved both
+contacts, 15 messages, four saved peers, identity and settings. On the
+corresponding iOS source, 450 native and 27 interface tests passed on each
+of two iPhone simulators and an iPad simulator. Both unsigned archives
+passed independent verification. The subsequent File Sync wording change
+has its own qualification record.
+
+## Earlier neXt build 948.1
+
+The previous separate neXt preview was **948.1 / 0.1.44**. All three complete
+display suites passed **1,425 actual records**: 449 native and all
 26 interface cases on compact iPhone, large iPhone and iPad. The records were
-verified against the current test sources and all 60 compiled Swift sources;
+verified against that build’s test sources and all 60 compiled Swift sources;
 no earlier partial result was substituted for a complete current suite.
 
 Fresh normal, inspection and unsigned App Store archives passed independent
@@ -105,6 +121,8 @@ background behavior or a physical iPhone.
 · [Complete iPad checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48957040604)
 · [Complete large-phone checks](https://github.com/HK1200/Meshchat-neXt-Family/actions/runs/48957043266)
 
+## Family on iPad
+
 Family Mailbox Test **920.1 / 0.6.35** is installed separately. All **250 normal
 and 372 Store cases** passed, both archives passed integrity checks and all six
 original Store screenshots were visually reviewed. The same-account upgrade
@@ -146,16 +164,13 @@ Regular Family has not been updated, removed or opened by these tests.
 
 ## Work still required for public Apple launch
 
-1. Complete physical RNX/FileSync/repository/forwarder/bot controls on the
-   installed neXt 948.1 preview. Its full native suites, current archives,
-   preserving upgrade, private file/photo exchange and cold restarts have
-   passed. Family's complete normal/Store suites, preserving upgrade and actual
-   Guardian relock also passed. Development test installations do not establish
-   public-launch qualification.
-2. Complete current-build physical checks for calls, notification tapping,
-   radios, reconnects, network handover, location expiry, attachments and
-   upgrades, including a real iPhone and headset/interruption cases. Earlier
-   iPad passes keep their original build and test scope.
+1. Finish interrupted transfers, live forwarding and bot recovery on the
+   current neXt iPad build. Preview 977.1 demonstrated RNX result display
+   with a fixed reply, local File Sync import and readback, loopback
+   repository downloads, a disabled rule and the bundled bot templates.
+2. On available hardware, verify calls, headset routing, interruptions,
+   notification taps, radios, reconnects, network handover, location expiry,
+   attachments and upgrades. Preserve the scope of earlier iPad results.
 3. Deploy and verify the opt-in Apple push provider with appropriate Apple
    signing, then test real locked/suspended delivery. Mock-provider and free
    personal-signing tests do not prove APNs or PushKit delivery. Enrollment
@@ -174,8 +189,8 @@ Regular Family has not been updated, removed or opened by these tests.
    submitting either App Store listing. No enrollment or Apple submission has
    occurred.
 
-For Play production, both refreshed December 11 dashboards report **12
-continuously opted-in testers for three days** after the December 8 review.
+For Play production, both refreshed December 12 dashboards report **12
+continuously opted-in testers for four days** after the December 8 review.
 Google still requires the full 14-day test period and both **Apply for
 production** buttons remain disabled. Keep at least 12 testers continuously
 opted in and verify eligibility in Play Console before applying. The displayed

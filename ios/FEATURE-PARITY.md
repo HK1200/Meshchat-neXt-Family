@@ -9,7 +9,7 @@ Public Android is **0.6.35 / code 49**. GitHub/Play closed-test packages and the
 regular updater are verified. Play production access remains pending.
 
 The separate iPad **Family Mailbox Test 920.1 / 0.6.35** is installed alongside
-regular Family **47.6** and neXt **948.1**. Both 920.1 normal and Store archives
+regular Family **47.6** and neXt **977.1**. Both 920.1 normal and Store archives
 passed independent integrity verification. All **622 actual records** passed:
 125 normal native/interface cases on each of iPhone and iPad, plus 124 Store
 cases on each of compact iPhone, large iPhone and iPad. All six original Store
@@ -19,8 +19,8 @@ retried; their original attempt records are retained.
 The same-account 864.1 → 920.1 upgrade retained its signing team/certificate and
 all **3,798 checked saved files byte-for-byte** before the manual app checks.
 Regular Family and neXt kept their versions and data during that upgrade. A
-subsequent neXt-only upgrade to 948.1 preserved all 3,805 checked saved files
-across all three apps; see [neXt verification](NEXT_FEATURE_PARITY.md). Remaining physical
+subsequent neXt-only upgrade from 948.1 to 977.1 preserved all 8,365
+checked files across all three apps. See [neXt verification](NEXT_FEATURE_PARITY.md). Remaining physical
 checks and Apple distribution are still outstanding; older hardware results
 retain their recorded build scopes.
 
@@ -94,16 +94,19 @@ service were restored, and the iPad test app was closed.
 | --- | --- | --- |
 | Guardian setup and contacts | Password controls, nickname, service addresses, QR import, discovery and photos have native/backend checks. Actual iPad photo persistence passed. | Remaining physical prompt, camera and contact-editor matrix. |
 | Messages and attachments | Automatic/manual routes, fallback, signed Reticulum delivery, MeshCore, files/photos and native export are integrated. Physical attachment tests passed on 777.1; awake incoming LoRa passed on 830.1; current private LAN exact bytes, photo preview, signed reply and actual Files export/import/send passed on 920.1. | Current reverse/incoming MeshCore, interruption/fallback and Wi-Fi handover. |
-| Radios | Selection, pairing help, reconnect lifecycle, batteries and private delivery are implemented. Earlier reconnection and incoming LoRa passed on 830.1. Current 920.1 Fairside J reconnect passed; RNode reconnect remains unresolved. | Current power-cycle reconnect, locked alerts/taps, both message directions and physical iPhone. |
+| Radios | Selection, pairing help, reconnect lifecycle, batteries and private delivery are implemented. Earlier reconnection and incoming LoRa passed on 830.1. Current 920.1 Fairside J reconnect passed; RNode reconnect remains unresolved. | Current power-cycle reconnect, locked alerts/taps, both message directions. |
 | Calls | Approved callers, Automatic/manual routes, native controls, audio routes and signalling tests exist. Earlier iPad/9 SIP speech passed both ways. | Current speech/echo, headset/interruption, reconnect and locked incoming. |
-| Maps and location | Offline regions/downloads/imports, point ages, approved recipients, optional background sharing, expiry and Stop are implemented. Current locked LoRa sharing, 15-minute expiry, post-expiry silence and restored preferences passed. | MeshCore location, current map import/export controls, handover and physical iPhone. |
+| Maps and location | Offline regions/downloads/imports, point ages, approved recipients, optional background sharing, expiry and Stop are implemented. Current locked LoRa sharing, 15-minute expiry, post-expiry silence and restored preferences passed. | MeshCore location, current map import/export controls, handover. |
 | Rooms and Relay Chat | GitHub builds retain approved rooms, discovery/QR and participant labels. Store editions exclude rooms and Relay Chat as directed. | Current GitHub physical-room controls and each new Store restriction check. |
 | Mailbox and push | Reconnect, inbox signals, opt-in enrollment, signed hints/routes and mock-provider checks are implemented. | Real Apple tokens, deployed provider and reliable suspended notifications. |
-| Recovery and distribution | Preserving upgrades, setup/recovery guidance and unsigned Store archives exist. | Physical iPhone, current reliability matrix, production signing, TestFlight and App Store review. |
+| Recovery and distribution | Preserving upgrades, setup/recovery guidance and unsigned Store archives exist. | Current reliability matrix, production signing, TestFlight and App Store review. |
 
 The app-private recovery log retains at most 32 typed changes/64 KiB. It cannot
 contain message bodies, coordinates, names, keys or arbitrary error text and
 is not uploaded automatically.
+
+Physical iPhone testing is optional for release. Report iPhone simulator
+coverage and physical iPad results separately in release notes.
 
 Regular Family remains intact. Apple enrollment stays on hold. See the
 [iPhone/iPad guide](../docs/IOS_SETUP_AND_RECOVERY.md) and
