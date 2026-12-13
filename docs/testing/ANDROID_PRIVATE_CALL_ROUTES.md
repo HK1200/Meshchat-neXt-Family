@@ -22,7 +22,8 @@ adb -s DEVICE_SERIAL shell am instrument -w \
   org.meshchat.family.setuptest.test/org.meshchat.family.preview.FamilyTestInstrumentation
 ```
 
-Success requires `INSTRUMENTATION_CODE: -1`, no `failure` result, and every boolean
+Success requires `INSTRUMENTATION_CODE: -1`, `outgoing_sip_approval_verified=true`,
+no `failure` result, and every boolean
 in `family_call_route_proof` to be true. An ADB exit status alone is insufficient.
 The fixture verifies Guardian authentication, private route save/read/removal,
 atomic rejection of invalid providers, actual Android signatures, ordered wake
@@ -34,3 +35,9 @@ Uninstall only the two disposable packages created for this test, even if the
 test fails. Compare regular-app version, signature and installation metadata
 before and after. This comparison does not constitute a byte-for-byte audit of
 regular app data, which this harness never opens.
+
+The outgoing SIP check uses a temporary contacts file and the packaged Android
+allowlist reader. It rejects an unknown destination, recognizes the approved
+one, revokes it when the contact disappears and rejects an ambiguous duplicate.
+An approval restored during hangup takes effect only on a new call. This fixture
+does not start SIP, contact a provider or verify incoming caller identity.
