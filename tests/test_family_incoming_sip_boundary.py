@@ -83,3 +83,28 @@ public class CallTest {
 """)
     subprocess.run(["javac", "-d", str(tmp_path), str(policy), str(fixture)], check=True)
     subprocess.run(["java", "-cp", str(tmp_path), "com.meshchatnext.sip.CallTest"], check=True)
+
+
+def test_android_sip_account_explains_outgoing_only_for_new_and_saved_accounts():
+    page = (ROOT / "app/src/main/assets/index.html").read_text()
+    start = page.index("function renderSipSettings()")
+    renderer = page[start:page.index("function renderLiveDial()", start)]
+    script = """
+const assert = require("node:assert/strict");
+const screen = {}, liveState = {}, $ = () => ({});
+const escape = String, sipStatus = () => "Idle";
+let account;
+function sipAccount() { return account; }
+""" + renderer + """
+for (account of [{}, {id: "empty"}, {id: "saved", has_password: true}]) {
+    renderSipSettings();
+    const text = screen.innerHTML.replace(/<[^>]*>/g, " ");
+    assert.match(text, /Outgoing SIP calls are available for approved contacts/);
+    assert.match(text, /Incoming SIP calls are blocked/);
+    assert.doesNotMatch(text, /incoming and outgoing calls/i);
+    assert.equal(screen.innerHTML.includes('id="sip-connect"'), Boolean(account.id));
+    assert.equal(text.includes('Leave blank to keep the saved password.'), Boolean(account.has_password));
+    assert.equal(screen.innerHTML.includes('aria-describedby="sip-password-help"'), Boolean(account.has_password));
+}
+"""
+    subprocess.run(["node", "-e", script], check=True, timeout=15)
