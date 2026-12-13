@@ -75,6 +75,14 @@ def test_rejects_wrong_build_or_missing_native_capability(archive, key, value):
         module.verify(archive[0])
 
 
+@pytest.mark.parametrize('flag', [b'--check-disposable-restore', b'--check-backup-passwords', b'--check-private-backup'])
+def test_rejects_development_backup_controls_in_production_executable(archive, flag):
+    target = archive[1] / 'NextRuntimeProbe'
+    target.write_bytes(target.read_bytes() + flag)
+    with pytest.raises(AssertionError, match='Backup diagnostic'):
+        module.verify(archive[0])
+
+
 def test_rejects_developer_web_inspection_in_production_executable(archive):
     target = archive[1] / 'NextRuntimeProbe'
     target.write_bytes(target.read_bytes() + b'--inspect-web-interface')

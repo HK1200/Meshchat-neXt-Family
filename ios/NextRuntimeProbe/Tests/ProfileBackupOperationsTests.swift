@@ -7,6 +7,10 @@ import XCTest
 @testable import NextRuntimeProbe
 
 final class ProfileBackupOperationsTests: XCTestCase {
+    func testDisposableEncryptedRestoreRollsBackThenCommitsOnce() throws {
+        try NextDisposableRestore.check()
+    }
+
     private let password = "private backup operation test"
     private struct Fixture {
         let root: URL, support: URL, cache: URL

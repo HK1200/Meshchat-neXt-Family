@@ -68,7 +68,10 @@ def verify(archive):
                  'SIP-NOTICES.txt', 'staged/voice-notices/Opus-COPYING',
                  'staged/voice-notices/Codec2-COPYING', 'staged/voice-notices/audioop-LICENSE'):
         assert (app / name).is_file() and (app / name).stat().st_size > 0, name
-    assert b'--inspect-web-interface' not in (app / 'NextRuntimeProbe').read_bytes(), 'Developer Web Inspector opt-in leaked into production'
+    executable = (app / 'NextRuntimeProbe').read_bytes()
+    assert b'--inspect-web-interface' not in executable, 'Developer Web Inspector opt-in leaked into production'
+    for flag in (b'--check-disposable-restore', b'--check-backup-passwords', b'--check-private-backup'):
+        assert flag not in executable, 'Backup diagnostic leaked into production'
     fixtures = {'peer.json', 'sip-account.json', 'sip-incoming.json', 'sip-outgoing.json'}
     assert not any(path.name in fixtures or path.suffix in ('.xctest', '.xctestrun')
                    for path in app.rglob('*')), 'Test fixture included in production archive'
