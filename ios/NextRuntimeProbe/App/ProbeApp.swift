@@ -304,6 +304,7 @@ private struct ProbeScreen: View {
         }
         .onChange(of: scenePhase) { _, phase in
             appActive = phase == .active
+            NextRadioInboxOwner.shared.sceneChanged(phase, runtimeReady: url != nil)
             if appActive {
                 next_probe_request_listener_recovery()
                 Task { await alerts.refreshAuthorization() }
