@@ -163,7 +163,7 @@ final class NativeNotificationRouteTests: XCTestCase {
         var initial = URLComponents(url: origin, resolvingAgainstBaseURL: false)!
         initial.path = "/"; initial.fragment = "/messages/first-private-fixture"
         let first = try XCTUnwrap(initial.url)
-        let data = try JSONSerialization.data(withJSONObject: ["version": 1,
+        let data = try JSONSerialization.data(withJSONObject: ["version": 1, "generation": next_probe_listener_generation(),
             "pid": ProcessInfo.processInfo.processIdentifier, "origin": origin.absoluteString,
             "instance": String(repeating: "b", count: 32), "capability": server.capability])
         try http.configure(data, for: first)

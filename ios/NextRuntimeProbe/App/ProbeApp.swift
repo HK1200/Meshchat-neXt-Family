@@ -452,6 +452,10 @@ private struct ProbeScreen: View {
                 tcpEnabledCount = status.enabledCount
                 theme = status.theme ?? "system"
                 if appActive { openRequestedConversation() }
+            } catch let error as URLError where error.code == .resourceUnavailable {
+                // A replacement is already pending. Do not supersede it while
+                // Python is binding and publishing its private metadata.
+                tcpConnected = nil
             } catch {
                 tcpConnected = nil
                 if appActive, !Task.isCancelled, lastRecovery.duration(to: ContinuousClock.now) >= .seconds(15) {

@@ -4,7 +4,7 @@ import Foundation
 final class NextHTTP {
     static let shared = NextHTTP()
     private struct Info: Decodable {
-        let generation: UInt?
+        let generation: UInt
         let version: Int
         let pid: Int32
         let origin: String
@@ -13,14 +13,19 @@ final class NextHTTP {
     }
     private final class Access: @unchecked Sendable {
         private let lock = NSLock()
-        private var value: (origin: URL, capability: String, generation: UInt?)?
+        private var value: (origin: URL, capability: String, generation: UInt)?
         func clear() { lock.lock(); value = nil; lock.unlock() }
-        func configure(origin: URL, capability: String, generation: UInt?) {
+        func configure(origin: URL, capability: String, generation: UInt) {
             lock.lock(); value = (origin, capability, generation); lock.unlock()
+        }
+        func currentOrigin() -> URL? {
+            lock.lock(); defer { lock.unlock() }
+            guard let value, value.generation == next_probe_listener_generation() else { return nil }
+            return value.origin
         }
         func authorize(_ request: URLRequest) throws -> URLRequest {
             lock.lock(); let current = value; lock.unlock()
-            guard let current, current.generation == nil || current.generation == next_probe_listener_generation(),
+            guard let current, current.generation == next_probe_listener_generation(),
                   let url = request.url,
                   url.scheme == "http", url.host == "127.0.0.1",
                   url.user == nil, url.password == nil, url.port == current.origin.port else {
@@ -45,8 +50,10 @@ final class NextHTTP {
     }
     private let access: Access
     private let session: URLSession
+    private let metadataURL: URL?
     convenience init() { self.init(configuration: .ephemeral) }
-    init(configuration: URLSessionConfiguration) {
+    init(configuration: URLSessionConfiguration, metadataURL: URL? = nil) {
+        self.metadataURL = metadataURL
         let access = Access()
         self.access = access
         configuration.httpShouldSetCookies = false
@@ -77,19 +84,34 @@ final class NextHTTP {
     }
     // Reload only independently published app-private metadata. Never follow
     // a recovery URL supplied by a network response, or replay a failed write.
-    func recoveredURL(from previous: URL) throws -> URL? {
-        let directory = try FileManager.default.url(for: .applicationSupportDirectory,
-            in: .userDomainMask, appropriateFor: nil, create: false)
-        let data = try Data(contentsOf: directory.appendingPathComponent("next-runtime-info.json"))
-        guard data.count <= 16384 else { throw URLError(.userAuthenticationRequired) }
-        let info = try JSONDecoder().decode(Info.self, from: data)
-        guard info.generation == next_probe_listener_generation(),
-              let origin = URL(string: info.origin), origin.port != previous.port,
-              var next = URLComponents(url: previous, resolvingAgainstBaseURL: true) else { return nil }
-        next.port = origin.port
-        guard let url = next.url else { throw URLError(.badURL) }
-        try configure(data, for: url)
+    func currentURL(from previous: URL) throws -> URL {
+        guard previous.scheme == "http", previous.host == "127.0.0.1",
+              previous.user == nil, previous.password == nil, previous.port != nil,
+              var components = URLComponents(url: previous, resolvingAgainstBaseURL: true)
+        else { throw URLError(.badURL) }
+        if let current = access.currentOrigin() {
+            components.port = current.port
+        } else {
+            let file = try metadataURL ?? FileManager.default.url(for: .applicationSupportDirectory,
+                in: .userDomainMask, appropriateFor: nil, create: false)
+                .appendingPathComponent("next-runtime-info.json")
+            let data = try Data(contentsOf: file)
+            guard data.count <= 16384 else { throw URLError(.userAuthenticationRequired) }
+            let info = try JSONDecoder().decode(Info.self, from: data)
+            guard info.generation == next_probe_listener_generation(),
+                  let port = URL(string: info.origin)?.port, (1...65535).contains(port)
+            else { throw URLError(.resourceUnavailable) }
+            components.port = port
+            guard let next = components.url else { throw URLError(.badURL) }
+            try configure(data, for: next)
+        }
+        guard let url = components.url else { throw URLError(.badURL) }
+        _ = try authorized(URLRequest(url: url))
         return url
+    }
+    func recoveredURL(from previous: URL) throws -> URL? {
+        let current = try currentURL(from: previous)
+        return current.port == previous.port ? nil : current
     }
     func authorized(_ request: URLRequest) throws -> URLRequest { try access.authorize(request) }
     func webRequest(for url: URL) throws -> URLRequest {

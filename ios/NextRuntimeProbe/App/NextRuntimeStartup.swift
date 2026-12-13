@@ -13,13 +13,15 @@ final class NextRuntimeStartup {
     typealias Starter = @MainActor (Data?) async throws -> NextRuntimeSession
     typealias WakeDelay = @MainActor @Sendable () async throws -> Void
     private let start: Starter
+    private let client: NextHTTP?
     private var task: Task<NextRuntimeSession, Error>?
     private let wakeDelay: WakeDelay
 
-    convenience init(start: @escaping Starter) {
-        self.init(start: start, wakeDelay: { try await Task.sleep(for: .seconds(15)) })
+    convenience init(client: NextHTTP? = nil, start: @escaping Starter) {
+        self.init(client: client, start: start, wakeDelay: { try await Task.sleep(for: .seconds(15)) })
     }
-    init(start: @escaping Starter, wakeDelay: @escaping WakeDelay) {
+    init(client: NextHTTP? = nil, start: @escaping Starter, wakeDelay: @escaping WakeDelay) {
+        self.client = client
         self.start = start; self.wakeDelay = wakeDelay
     }
 
@@ -72,7 +74,13 @@ final class NextRuntimeStartup {
     }
 
     func session(configuration: Data?) async throws -> NextRuntimeSession {
-        if let task { return try await task.value }
+        if let task {
+            let original = try await task.value
+            // The startup task owns CPython, not the lifetime of its first
+            // listener. A pending publication must not poison that task.
+            guard let client else { return original }
+            return NextRuntimeSession(url: try client.currentURL(from: original.url), address: original.address)
+        }
         let start = self.start
         let task = Task { @MainActor in try await start(configuration) }
         self.task = task

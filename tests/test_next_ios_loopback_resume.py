@@ -183,3 +183,62 @@ def test_private_listener_publication_order_and_failed_bind_retry(monkeypatch):
 
     monkeypatch.setattr(web, "TCPSite", Candidate)
     asyncio.run(run())
+
+
+def test_private_inbox_survives_failed_publication_and_credential_rotation(tmp_path):
+    """Exercise real HTTP on both generations with a private, in-memory inbox."""
+    import json
+    from runtime_access import RuntimeAccess, HEADER, COOKIE
+
+    async def run():
+        generation = [0]
+        active = RuntimeAccess(tmp_path)
+        history = [{"id": "owned-fixture", "read": False}]
+
+        async def unread(request):
+            if not active.allowed(request):
+                raise web.HTTPUnauthorized()
+            return web.json_response({"messages": history})
+
+        app = web.Application()
+        app.router.add_get("/api/v1/preview/unread-messages", unread)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        listener = ResumableListener(runner, lambda: generation[0])
+        try:
+            host, original_port = await listener.start()
+            first = f"http://{host}:{original_port}"
+            active.write_info(first, generation=0)
+            previous = active.capability
+            generation[0] += 1
+
+            def publish(host, port, current):
+                nonlocal active
+                replacement = RuntimeAccess(tmp_path)
+                replacement.write_info(f"http://{host}:{port}", generation=current)
+                active = replacement
+
+            def unavailable(*_):
+                raise OSError("Temporary publication failure")
+
+            with pytest.raises(OSError, match="Temporary publication failure"):
+                await listener.recover_private(unavailable)
+            assert json.loads(active.path.read_text())["origin"] == first
+            assert active.capability == previous
+            assert await listener.recover_private(publish)
+            metadata = json.loads(active.path.read_text())
+            assert metadata["generation"] == 1
+            assert metadata["origin"] != first
+            assert runner.addresses == [(host, listener.port)]
+            endpoint = metadata["origin"] + "/api/v1/preview/unread-messages"
+            async with ClientSession() as client:
+                for headers in ({}, {HEADER: previous}, {"Cookie": f"{COOKIE}={previous}"}):
+                    async with client.get(endpoint, headers=headers) as response:
+                        assert response.status == 401
+                async with client.get(endpoint, headers={HEADER: metadata["capability"]}) as response:
+                    assert response.status == 200
+                    assert await response.json() == {"messages": history}
+        finally:
+            await runner.cleanup()
+
+    asyncio.run(run())
