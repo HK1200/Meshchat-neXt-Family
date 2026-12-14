@@ -87,7 +87,7 @@ final class FamilyVoiceAudio {
             return
         }
         let elapsed = started.duration(to: ContinuousClock.now)
-        guard elapsed >= .milliseconds(500) else { return }
+        guard elapsed >= FamilyVoiceStartup.silentRouteDelay else { return }
         let route = AVAudioSession.sharedInstance().currentRoute
         let builtIn = route.inputs.map { $0.portType } == [.builtInMic]
             && route.outputs.count == 1
