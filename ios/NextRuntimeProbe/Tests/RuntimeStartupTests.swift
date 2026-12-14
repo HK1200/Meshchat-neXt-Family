@@ -70,6 +70,47 @@ final class RuntimeStartupTests: XCTestCase {
         XCTAssertEqual(configurations.first!, initial)
     }
 
+    func testWakeUsesRecoveredListenerAfterCompletedStartup() async throws {
+        let initial = result
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let client = NextHTTP(configuration: .ephemeral, metadataURL: file)
+        var starts = 0
+        func publication(_ port: Int, key: String) throws -> Data {
+            try JSONSerialization.data(withJSONObject: [
+                "version": 1, "pid": ProcessInfo.processInfo.processIdentifier,
+                "origin": "http://127.0.0.1:\(port)", "generation": next_probe_listener_generation(),
+                "instance": String(repeating: "c", count: 32), "capability": String(repeating: key, count: 43)
+            ])
+        }
+        let original = try publication(44242, key: "a")
+        try original.write(to: file, options: .atomic)
+        try client.configure(original, for: initial.url)
+        let startup = NextRuntimeStartup(client: client) { _ in starts += 1; return initial }
+        let first = try await startup.session(configuration: nil)
+        XCTAssertEqual(first, initial)
+        next_probe_request_listener_recovery()
+        XCTAssertThrowsError(try client.authorized(URLRequest(url: initial.url)))
+        let fresh = try XCTUnwrap(URL(string: "http://127.0.0.1:44243/#/messages"))
+        do { _ = try await startup.callWakeSession(); XCTFail("Stale publication must fail closed") }
+        catch let error as URLError { XCTAssertEqual(error.code, .resourceUnavailable) }
+        // Publish independently of the UI. No visible status loop or WebView runs.
+        try publication(44243, key: "b").write(to: file, options: .atomic)
+        let wake = try await startup.callWakeSession()
+        XCTAssertEqual(wake.url, fresh)
+        XCTAssertEqual(wake.address, initial.address)
+        XCTAssertEqual(starts, 1)
+        let inbox = try XCTUnwrap(URL(string: "/api/v1/preview/unread-messages", relativeTo: wake.url))
+        let request = try client.authorized(URLRequest(url: inbox))
+        XCTAssertEqual(request.value(forHTTPHeaderField: "X-neXt-Session"), String(repeating: "b", count: 43))
+        let screen = try await startup.session(configuration: nil)
+        XCTAssertEqual(screen, wake)
+        XCTAssertEqual(try client.recoveredURL(from: initial.url), fresh)
+        XCTAssertNil(try client.recoveredURL(from: fresh))
+        XCTAssertEqual(starts, 1)
+        XCTAssertThrowsError(try client.authorized(URLRequest(url: initial.url)))
+    }
+
     func testLeavingOneCallerCannotCancelTheRuntimeNeededByAnother() async throws {
         let engine = StartupEngine(), expected = result
         let startup = NextRuntimeStartup(start: engine.start)

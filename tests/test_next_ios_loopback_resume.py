@@ -86,3 +86,159 @@ def test_repeated_resume_does_not_accumulate_listeners_or_file_descriptors():
         finally:
             await runner.cleanup()
     asyncio.run(run())
+
+
+def test_private_recovery_rotates_port_and_credentials_with_old_port_occupied(tmp_path):
+    from runtime_access import RuntimeAccess, HEADER, COOKIE
+    import json
+    from types import SimpleNamespace
+
+    async def run():
+        epoch = [0]
+        runner = web.AppRunner(web.Application())
+        await runner.setup()
+        listener = ResumableListener(runner, lambda: epoch[0])
+        first = RuntimeAccess(tmp_path)
+        replacement = RuntimeAccess(tmp_path)
+        with socket.socket() as blocker:
+            try:
+                host, old = await listener.start()
+                first.write_info(f"http://{host}:{old}", generation=0)
+                await listener.site.stop()
+                listener.site = None
+                blocker.bind((host, old))
+                blocker.listen()
+                epoch[0] = 1
+
+                def publish(host, port, generation):
+                    assert port != old
+                    assert (host, port) in runner.addresses
+                    replacement.write_info(f"http://{host}:{port}", generation=generation)
+
+                assert await listener.recover_private(publish)
+                assert listener.port != old
+                assert not await listener.recover_private(publish)
+                info = json.loads(first.path.read_text())
+                assert info["origin"] == f"http://127.0.0.1:{listener.port}"
+                assert info["generation"] == 1
+                assert info["capability"] == replacement.capability != first.capability
+                assert not replacement.allowed(SimpleNamespace(headers={HEADER: first.capability}, cookies={}))
+                assert not replacement.allowed(SimpleNamespace(headers={}, cookies={COOKIE: first.capability}))
+                epoch[0] = 2
+                def fail(*args):
+                    raise OSError("synthetic metadata failure")
+                with pytest.raises(OSError):
+                    await listener.recover_private(fail)
+                assert listener.seen == 1
+                assert runner.addresses == [(host, listener.port)]
+                assert json.loads(first.path.read_text()) == info
+            finally:
+                await runner.cleanup()
+    asyncio.run(run())
+
+
+def test_private_listener_publication_order_and_failed_bind_retry(monkeypatch):
+    from types import SimpleNamespace
+    epoch = [0]
+    events = []
+    ports = iter([50000, 50001, 50002])
+
+    class Candidate:
+        def __init__(self, runner, host, port):
+            assert (host, port) == ("127.0.0.1", 0)
+            self.bound = next(ports)
+            self._server = SimpleNamespace(sockets=[self])
+
+        def getsockname(self):
+            return ("127.0.0.1", self.bound)
+
+        async def start(self):
+            events.append(("start", self.bound))
+
+        async def stop(self):
+            events.append(("stop", self.bound))
+
+    async def run():
+        listener = ResumableListener(object(), lambda: epoch[0])
+        listener.port = 50000
+        epoch[0] += 1
+
+        def publish(host, port, generation):
+            assert generation == 1
+            assert listener.seen == 0
+            events.append(("published", port))
+
+        with pytest.raises(OSError):
+            await listener.recover_private(publish)
+        assert listener.seen == 0
+        def fail(*args):
+            raise OSError("publish failure")
+        with pytest.raises(OSError):
+            await listener.recover_private(fail)
+        assert listener.seen == 0 and listener.port == 50000
+        assert await listener.recover_private(publish)
+        assert listener.port == 50002 and listener.seen == 1
+        assert events == [("start", 50000), ("stop", 50000), ("start", 50001),
+                          ("stop", 50001), ("start", 50002), ("published", 50002)]
+
+    monkeypatch.setattr(web, "TCPSite", Candidate)
+    asyncio.run(run())
+
+
+def test_private_inbox_survives_failed_publication_and_credential_rotation(tmp_path):
+    """Exercise real HTTP on both generations with a private, in-memory inbox."""
+    import json
+    from runtime_access import RuntimeAccess, HEADER, COOKIE
+
+    async def run():
+        generation = [0]
+        active = RuntimeAccess(tmp_path)
+        history = [{"id": "owned-fixture", "read": False}]
+
+        async def unread(request):
+            if not active.allowed(request):
+                raise web.HTTPUnauthorized()
+            return web.json_response({"messages": history})
+
+        app = web.Application()
+        app.router.add_get("/api/v1/preview/unread-messages", unread)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        listener = ResumableListener(runner, lambda: generation[0])
+        try:
+            host, original_port = await listener.start()
+            first = f"http://{host}:{original_port}"
+            active.write_info(first, generation=0)
+            previous = active.capability
+            generation[0] += 1
+
+            def publish(host, port, current):
+                nonlocal active
+                replacement = RuntimeAccess(tmp_path)
+                replacement.write_info(f"http://{host}:{port}", generation=current)
+                active = replacement
+
+            def unavailable(*_):
+                raise OSError("Temporary publication failure")
+
+            with pytest.raises(OSError, match="Temporary publication failure"):
+                await listener.recover_private(unavailable)
+            assert json.loads(active.path.read_text())["origin"] == first
+            assert active.capability == previous
+            assert await listener.recover_private(publish)
+            metadata = json.loads(active.path.read_text())
+            assert metadata["generation"] == 1
+            assert metadata["origin"] != first
+            assert runner.addresses == [(host, listener.port)]
+            endpoint = metadata["origin"] + "/api/v1/preview/unread-messages"
+            async with ClientSession() as client:
+                for headers in ({}, {HEADER: previous}, {"Cookie": f"{COOKIE}={previous}"}):
+                    async with client.get(endpoint, headers=headers) as response:
+                        assert response.status == 401
+                async with client.get(endpoint, headers={HEADER: metadata["capability"]}) as response:
+                    assert response.status == 200
+                    assert await response.json() == {"messages": history}
+        finally:
+            await runner.cleanup()
+
+    asyncio.run(run())

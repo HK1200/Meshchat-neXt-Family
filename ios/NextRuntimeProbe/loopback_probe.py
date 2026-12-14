@@ -1394,12 +1394,18 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
             return
 
     async def websocket(request):
+        granted = access
         client = web.WebSocketResponse(max_msg_size=14_000_000 if nomad is not None else 4 * 1024 * 1024)
         await client.prepare(request)
+        if granted is not access:
+            await client.close(code=1008)
+            return client
         clients.add(client)
         try:
             await client.send_json({"type": "config", "config": config})
             async for event in client:
+                if granted is not access:
+                    break
                 if event.type == web.WSMsgType.TEXT:
                     try:
                         data = event.json()
@@ -1614,7 +1620,19 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
         listener = ResumableListener(runner)
         host, port = await listener.start()
         authority = f"{host}:{port}"
-        access.write_info(f"http://{authority}")
+        access.write_info(f"http://{authority}", generation=listener.seen)
+
+        def publish_listener(host, port, generation):
+            nonlocal authority, access, token
+            replacement = RuntimeAccess(ready_file.parent)
+            csrf = secrets.token_urlsafe(32)
+            endpoint = f"{host}:{port}"
+            replacement.write_info(f"http://{endpoint}", generation=generation)
+            # No yield between atomic publication and credential revocation.
+            authority, access, token = endpoint, replacement, csrf
+            responses["auth/csrf"]["csrf_token"] = token
+            responses["status"]["runtime_instance"] = access.instance
+
         staging = ready_file.with_suffix(".tmp")
         route = f"/#/messages/{peer}" if peer else "/#/messages"
         staging.write_text(f"http://{authority}{route}", encoding="utf-8")
@@ -1624,7 +1642,11 @@ async def serve(ready_file, frontend, fixture, *, device=False, peer_settings=No
         # Simulator profiles are separately restricted to loopback only.
         while True:
             try:
-                recovered = await listener.recover()
+                previous_clients = tuple(clients)
+                recovered = await listener.recover_private(publish_listener)
+                if recovered and previous_clients:
+                    clients.difference_update(previous_clients)
+                    await asyncio.gather(*(c.close(code=1008) for c in previous_clients), return_exceptions=True)
                 if recovered and sip:
                     await sip.foreground()
             except OSError:

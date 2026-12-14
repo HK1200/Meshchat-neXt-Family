@@ -20,7 +20,6 @@ final class FamilySIP: ObservableObject {
     private var registered = false
     private var activeAccount: FamilySIPAccount?
     private var reticulumBusy = false
-    private var incomingPeer = ""
     private var callID: String?
     private var nativeStarted = false
     private var activeDestination = ""
@@ -54,9 +53,9 @@ final class FamilySIP: ObservableObject {
         contacts = state.contacts ?? []
         reticulumBusy = state.voice?.active == true
         if let id = callID, phase != "ending" {
-            let stillApproved = incomingPeer.isEmpty
-                ? contacts.contains { $0.addresses["sip"].flatMap { FamilySIPAddress($0)?.uri } == activeDestination }
-                : approvedName(incomingPeer) != nil
+            let stillApproved = contacts.contains {
+                $0.addresses["sip"].flatMap { FamilySIPAddress($0)?.uri } == activeDestination
+            }
             if !stillApproved { endDirect(id) }
         }
         if state.setupComplete == true && account?.enabled == true && !running && Date() >= retryAfter { start() }
@@ -159,13 +158,6 @@ final class FamilySIP: ObservableObject {
         }
     }
 
-    func answer() async {
-        guard let id = callID, phase == "incoming" else { return }
-        if let key = systemKey, FamilySystemCalls.shared.owns(key) {
-            await FamilySystemCalls.shared.requestAnswer(key)
-        } else if await prepareAudio() { _ = answerDirect(id) }
-    }
-
     func end() {
         guard let id = callID else { return }
         if let key = systemKey, FamilySystemCalls.shared.owns(key) {
@@ -199,7 +191,7 @@ final class FamilySIP: ObservableObject {
                 guard let destination else { return false }
                 return self?.startDirect(id, destination: destination) ?? false
             },
-            answer: { [weak self] in self?.answerDirect(id) ?? false },
+            answer: { false },
             end: { [weak self] in self?.endDirect(id) },
             mute: { [weak self] muted in self?.setMuted(muted, id: id) ?? false }
         )
@@ -212,11 +204,6 @@ final class FamilySIP: ObservableObject {
         nativeStarted = true
         if muted { _ = command(4, "1", id: id) }
         return true
-    }
-
-    private func answerDirect(_ id: String) -> Bool {
-        guard callID == id, phase == "incoming", !reticulumBusy, approvedName(incomingPeer) != nil else { return false }
-        return command(2, id: id)
     }
 
     private func endDirect(_ id: String) {
@@ -306,15 +293,6 @@ final class FamilySIP: ObservableObject {
         family_sip_command(9, nil)
     }
 
-    private func approvedName(_ raw: String) -> String? {
-        guard let incoming = FamilySIPAddress(raw) else { return nil }
-        let matches = contacts.filter { contact in
-            guard let raw = contact.addresses["sip"], let approved = FamilySIPAddress(raw) else { return false }
-            return approved.matches(incoming, providerHost: account?.host ?? "", providerPort: account?.port ?? 0, resolvedHosts: resolvedHosts)
-        }
-        return matches.count == 1 ? matches[0].name : nil
-    }
-
     private func receive(_ state: String, peer: String, code: Int32, nativeID: String) {
         switch state {
         case "ready":
@@ -323,20 +301,11 @@ final class FamilySIP: ObservableObject {
         case "registered": registered = true; status = "SIP connected"
         case "registration_failed": registered = false; status = "SIP registration failed (\(code))"
         case "incoming":
+            // The native event contains a self-asserted URI, not a verified caller.
+            // Reject this specific call without disturbing an outgoing call.
             guard !nativeID.isEmpty else { return }
-            guard !reticulumBusy, !active, let name = approvedName(peer) else {
-                nativeID.withCString { _ = family_sip_call_command(3, nil, $0) }
-                return
-            }
-            callID = nativeID
-            nativeStarted = true
-            caller = name
-            incomingPeer = peer
-            phase = "incoming"
-            error = ""
-            if FamilySystemCalls.shared.enabled,
-               !FamilySystemCalls.shared.track(FamilySystemCallKey(service: .sip, id: nativeID), name: name,
-                incoming: true, actions: systemActions(nativeID)) { endDirect(nativeID) }
+            nativeID.withCString { _ = family_sip_call_command(3, nil, $0) }
+            return
         case "calling", "ringing", "progress", "connected":
             guard callID == nativeID else { return }
             phase = state
@@ -375,7 +344,6 @@ final class FamilySIP: ObservableObject {
         interrupted = false
         phase = "idle"
         caller = ""
-        incomingPeer = ""
         muted = false
         if let key { FamilySystemCalls.shared.finish(key, failed: failed) }
         if !reticulumBusy && !managed {

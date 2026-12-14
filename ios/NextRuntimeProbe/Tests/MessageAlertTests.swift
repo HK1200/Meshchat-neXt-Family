@@ -1,5 +1,6 @@
 import XCTest
 import UIKit
+import SwiftUI
 import UserNotifications
 import SQLite3
 @testable import NextRuntimeProbe
@@ -29,6 +30,61 @@ private final class FakeNextAlerts: NextAlertPosting {
 }
 
 final class MessageAlertTests: XCTestCase {
+    @MainActor
+    func testLockChecksExistingUnreadBeforeNextPollAndCoalescesRadioWake() async throws {
+        let suite = "next-alert-background." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let center = FakeNextAlerts()
+        let alerts = NextMessageAlerts(center: center, defaults: defaults)
+        let pending = notice(85)
+        await alerts.publish([pending], appActive: true)
+        XCTAssertTrue(center.posted.isEmpty)
+
+        var starts = 0, finishes = 0, reads = 0
+        let wake = NextRuntimeProbe.FamilyRadioWake(begin: { _ in starts += 1; return 42 },
+            end: { _ in finishes += 1 }, now: { 0 }, active: { false },
+            refresh: {
+                reads += 1
+                await alerts.publish([pending], appActive: false)
+            }, pause: { throw CancellationError() })
+        let inbox = NextRuntimeProbe.FamilyRadioInbox(wake: wake, center: NotificationCenter())
+        defer { inbox.stop() }
+        let owner = NextRadioInboxOwner(inbox: inbox)
+        owner.sceneChanged(.background, runtimeReady: true)
+        XCTAssertEqual(starts, 1)
+        inbox.restored()
+        XCTAssertEqual(starts, 1)
+        for _ in 0..<200 {
+            if !wake.isRunning { break }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertEqual(reads, 1)
+        XCTAssertEqual(finishes, 1)
+        XCTAssertFalse(wake.isRunning)
+        await alerts.publish([pending], appActive: false)
+        XCTAssertEqual(center.posted, [pending])
+        XCTAssertEqual(center.requests, 0)
+    }
+
+    @MainActor
+    func testInboxDoesNotWakeDuringSetupOrTransientInactivity() {
+        var starts = 0
+        let wake = NextRuntimeProbe.FamilyRadioWake(begin: { _ in starts += 1; return nil },
+            end: { _ in XCTFail("No lease was granted") }, now: { 0 }, active: { false },
+            refresh: { XCTFail("Unexpected inbox refresh") }, pause: {})
+        let inbox = NextRuntimeProbe.FamilyRadioInbox(wake: wake, center: NotificationCenter())
+        defer { inbox.stop() }
+        let owner = NextRadioInboxOwner(inbox: inbox)
+        owner.sceneChanged(.active, runtimeReady: true)
+        owner.sceneChanged(.inactive, runtimeReady: true)
+        owner.sceneChanged(.background, runtimeReady: false)
+        XCTAssertEqual(starts, 0)
+        owner.sceneChanged(.background, runtimeReady: true)
+        XCTAssertEqual(starts, 1)
+        XCTAssertFalse(wake.isRunning)
+    }
+
     @MainActor
     func testCallAlertRestoreRunsAtApplicationLaunchWithoutRequestingMessagePermissions() throws {
         let suite = "next-alert-launch-test." + UUID().uuidString

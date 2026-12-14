@@ -11,6 +11,7 @@ targets:
     sources:
       - path: Host.swift
       - path: ../NextRuntimeProbe/App/NextSQLiteSnapshot.swift
+      - path: ../NextRuntimeProbe/App/NextDisposableRestore.swift
       - path: ../NextRuntimeProbe/App/NextEncryptedArchive.swift
       - path: ../NextRuntimeProbe/App/NextProfilePackage.swift
       - path: ../NextRuntimeProbe/App/NextProfileSnapshot.swift

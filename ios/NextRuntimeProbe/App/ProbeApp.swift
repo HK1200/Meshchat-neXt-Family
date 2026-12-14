@@ -257,6 +257,7 @@ private struct ProbeScreen: View {
                         }, onPreferencesError: { problem in
                             preferencesError = problem; showPreferencesError = true
                         }, onExternalLink: { target in openURL(target) })
+                        .id(url.port)
                         .accessibilityHidden(webLoad.loading || webLoad.problem != nil || panel != nil)
 
                         if let problem = webLoad.problem {
@@ -303,6 +304,7 @@ private struct ProbeScreen: View {
         }
         .onChange(of: scenePhase) { _, phase in
             appActive = phase == .active
+            NextRadioInboxOwner.shared.sceneChanged(phase, runtimeReady: url != nil)
             if appActive {
                 next_probe_request_listener_recovery()
                 Task { await alerts.refreshAuthorization() }
@@ -433,6 +435,16 @@ private struct ProbeScreen: View {
         var lastRecovery = ContinuousClock.now - .seconds(15)
         while !Task.isCancelled {
             do {
+                if let fresh = try NextHTTP.shared.recoveredURL(from: url) {
+                    guard !Task.isCancelled, self.url == url else { return }
+                    if let previous = meshcoreReturnURL,
+                       var components = URLComponents(url: previous, resolvingAgainstBaseURL: true) {
+                        components.port = fresh.port
+                        meshcoreReturnURL = components.url
+                    }
+                    self.url = fresh
+                    return
+                }
                 var request = URLRequest(url: endpoint)
                 request.timeoutInterval = 2
                 let (data, _) = try await NextHTTP.shared.data(for: request)
@@ -441,6 +453,10 @@ private struct ProbeScreen: View {
                 tcpEnabledCount = status.enabledCount
                 theme = status.theme ?? "system"
                 if appActive { openRequestedConversation() }
+            } catch let error as URLError where error.code == .resourceUnavailable {
+                // A replacement is already pending. Do not supersede it while
+                // Python is binding and publishing its private metadata.
+                tcpConnected = nil
             } catch {
                 tcpConnected = nil
                 if appActive, !Task.isCancelled, lastRecovery.duration(to: ContinuousClock.now) >= .seconds(15) {

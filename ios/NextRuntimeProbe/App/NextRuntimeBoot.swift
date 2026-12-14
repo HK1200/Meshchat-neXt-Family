@@ -6,7 +6,7 @@ import Foundation
 /// No PushKit registration, permission request or background lease occurs here.
 @MainActor
 enum NextRuntimeLauncher {
-    static let shared = NextRuntimeStartup(start: NextRuntimeBoot.start)
+    static let shared = NextRuntimeStartup(client: .shared, start: NextRuntimeBoot.start)
 }
 
 @MainActor

@@ -3,13 +3,28 @@
 import Darwin
 import Foundation
 
-/// Explicit developer-device diagnosis only. No restore, network transmission,
+/// Explicit developer-device diagnosis only. No live restore, network transmission,
 /// saved password or retained backup. Release packages contain no launch hook.
 @MainActor enum NextProfileBackupProbe {
     private static var checked = false
     static func runIfRequested() async {
         guard !checked else { return }
         checked = true
+        if ProcessInfo.processInfo.arguments.contains("--check-disposable-restore") {
+            guard Bundle.main.bundleIdentifier?.hasPrefix("org.meshchat.next.ios.runtimeprobe.") == true else { return }
+            await Task.detached(priority: .userInitiated) {
+                let passed: Bool
+                do {
+                    try NextDisposableRestore.check()
+                    passed = true
+                } catch { passed = false }
+                if let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first {
+                    try? write(["syntheticEncryptedRestoreAndRollback": passed], in: cache,
+                               prefix: "next-disposable-restore-")
+                }
+            }.value
+            return
+        }
         let passwordCheck = ProcessInfo.processInfo.arguments.contains("--check-backup-passwords")
         guard (ProcessInfo.processInfo.arguments.contains("--check-private-backup") || passwordCheck),
               Bundle.main.bundleIdentifier?.hasPrefix("org.meshchat.next.ios.runtimeprobe.") == true else { return }

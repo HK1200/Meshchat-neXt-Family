@@ -36,7 +36,7 @@ private final class RefusedLocalRequest: URLProtocol, @unchecked Sendable {
 final class RuntimeAccessTests: XCTestCase {
     private let capability = String(repeating: "a", count: 43)
     private func info(pid: Int32? = nil, origin: String = "http://127.0.0.1:12345") throws -> Data {
-        try JSONSerialization.data(withJSONObject: ["version": 1,
+        try JSONSerialization.data(withJSONObject: ["version": 1, "generation": next_probe_listener_generation(),
             "pid": pid ?? ProcessInfo.processInfo.processIdentifier, "origin": origin,
             "instance": String(repeating: "b", count: 32), "capability": capability])
     }
@@ -107,8 +107,9 @@ final class RuntimeAccessTests: XCTestCase {
         XCTAssertEqual(named, 0)
         let origin = "http://127.0.0.1:\(UInt16(bigEndian: address.sin_port))"
         let base = try XCTUnwrap(URL(string: origin))
-        let client = NextHTTP(); try client.configure(info(origin: origin), for: base)
+        let client = NextHTTP()
         for method in ["GET", "PATCH"] {
+            try client.configure(info(origin: origin), for: base)
             var request = URLRequest(url: base.appendingPathComponent("api/v1/config"))
             request.httpMethod = method; request.timeoutInterval = 2
             if method == "PATCH" { request.httpBody = Data("{}".utf8) }
@@ -148,8 +149,9 @@ final class RuntimeAccessTests: XCTestCase {
         configuration.protocolClasses = [RefusedLocalRequest.self]
         let client = NextHTTP(configuration: configuration)
         let base = try XCTUnwrap(URL(string: "http://127.0.0.1:12345"))
-        try client.configure(info(), for: base)
+
         for method in ["GET", "PATCH"] {
+            try client.configure(info(), for: base)
             RefusedLocalRequest.captured.reset()
             var request = URLRequest(url: base.appendingPathComponent("api/v1/config"))
             request.httpMethod = method

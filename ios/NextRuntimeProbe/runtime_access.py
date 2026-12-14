@@ -36,13 +36,15 @@ class RuntimeAccess:
         except UnicodeError:
             return False
 
-    def write_info(self, origin):
+    def write_info(self, origin, *, generation=None):
         url = urlsplit(origin)
         if (url.scheme != 'http' or url.hostname != '127.0.0.1' or not url.port
                 or url.username is not None or url.password is not None or url.path or url.query or url.fragment):
             raise ValueError('Private runtime metadata requires the exact loopback origin')
         payload = dict(version=1, pid=os.getpid(), origin=origin,
                        instance=self.instance, capability=self.capability)
+        if generation is not None:
+            payload["generation"] = generation
         fd, name = tempfile.mkstemp(prefix='.next-runtime-', dir=self.path.parent)
         temporary = Path(name)
         try:

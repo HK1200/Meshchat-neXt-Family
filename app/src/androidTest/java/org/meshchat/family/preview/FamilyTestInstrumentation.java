@@ -23,6 +23,8 @@ public final class FamilyTestInstrumentation extends Instrumentation {
                     (target.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) == 0) {
                 throw new SecurityException("Only a disposable debuggable setup-test package is allowed");
             }
+            com.meshchatnext.sip.OutgoingSipCallFixture.verify(target);
+            result.putBoolean("outgoing_sip_approval_verified", true);
             if (!Python.isStarted()) Python.start(new AndroidPlatform(target));
             String source;
             try (java.io.InputStream input = getContext().getAssets().open("private_call_routes.py")) {

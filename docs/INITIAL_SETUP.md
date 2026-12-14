@@ -52,9 +52,11 @@ To add someone who uses Family, ask them to unlock **Guardian settings → Conta
 
 3. Save with **Save approved contact**. You can import contact details from a QR code, or enable the announce stream and search under **Contact discovery**. Verify the address with the person before approving it. The contact discovery list is for clients. Room servers are approved separately.
 4. Choose **Lock and return**. Tap **Text** or **Call** on the person’s card. **Automatic** chooses a compatible route. If a text fails or delivery is unconfirmed after the service’s retry window, Family tries the other available approved service. The MeshCore route supports up to 160 UTF-8 bytes, and a missing receipt can lead to a duplicate on the recipient’s device. Use the connection picker to keep a send on a specific service.
-5. Send one short message and have the person reply. If calling is enabled, make a short call in both directions and verify the incoming **Answer** and **Decline** controls.
+5. Send one short message and have the person reply. For calls between two Family test builds, choose **Reticulum** on each device and make a short call in both directions. Verify the incoming **Answer** and **Decline** controls.
 
-MeshCore supports private text in Family. Use SIP or Reticulum for calls.
+**SIP in the current development build** supports outgoing calls to approved destinations. Registration confirms your connection to the provider. It does not verify who placed an incoming call. Family declines incoming SIP calls even when the displayed address matches an approved contact. To test outgoing SIP, call an approved extension that can receive SIP calls. If you remove that approval during the call, Family ends it.
+
+MeshCore supports private text in Family. Use Reticulum for two-way Family calling.
 
 ## 4. Approve rooms (GitHub edition)
 

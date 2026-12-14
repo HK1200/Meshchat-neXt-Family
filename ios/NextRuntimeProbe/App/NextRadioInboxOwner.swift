@@ -1,12 +1,23 @@
 // SPDX-License-Identifier: 0BSD
 import Foundation
 import UIKit
+import SwiftUI
 
 /// Owns radio inbox processing independently of the visible web interface.
 @MainActor
 final class NextRadioInboxOwner {
     static let shared = NextRadioInboxOwner()
     private var inbox: FamilyRadioInbox?
+
+    init(inbox: FamilyRadioInbox? = nil) { self.inbox = inbox }
+
+    // Locking can suspend the scene before the next three-second poll. Reuse
+    // the bounded inbox wake and its de-duplication, even without a new packet.
+    // Never start the runtime from a setup screen or a temporary interruption.
+    func sceneChanged(_ phase: ScenePhase, runtimeReady: Bool) {
+        guard phase == .background, runtimeReady else { return }
+        inbox?.restored()
+    }
 
     func install(alerts: NextMessageAlerts, restoring identifiers: [String]?) {
         if inbox == nil {

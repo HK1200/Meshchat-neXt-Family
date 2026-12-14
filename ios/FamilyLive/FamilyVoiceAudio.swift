@@ -11,6 +11,7 @@ final class FamilyVoiceAudio {
     private var sessionActive = false
     private var managedAudio = false
     private var nativeCaptureStarted: ContinuousClock.Instant?
+    private var captureRetryMS: Double?
     private(set) var callID: String?
 
     init() { engine.attach(player) }
@@ -73,18 +74,30 @@ final class FamilyVoiceAudio {
         pump?.captureStatus ?? "Starting microphone"
     }
 
-    var playbackHealth: [String: Any] { pump?.playbackHealth ?? [:] }
+    var playbackHealth: [String: Any] {
+        var health = pump?.playbackHealth ?? [:]
+        if let captureRetryMS { health["capture_retry_ms"] = captureRetryMS }
+        return health
+    }
 
     func recoverStalledCapture() throws {
         guard let started = nativeCaptureStarted, let callID, let pump else { return }
-        if pump.hasCapturedPCM {
+        if pump.startup.captured {
             nativeCaptureStarted = nil
             return
         }
-        guard started.duration(to: ContinuousClock.now) >= .seconds(2) else { return }
+        let elapsed = started.duration(to: ContinuousClock.now)
+        guard elapsed >= FamilyVoiceStartup.silentRouteDelay else { return }
+        let route = AVAudioSession.sharedInstance().currentRoute
+        let builtIn = route.inputs.map { $0.portType } == [.builtInMic]
+            && route.outputs.count == 1
+            && (route.outputs.first?.portType == .builtInReceiver || route.outputs.first?.portType == .builtInSpeaker)
+        guard pump.startup.shouldRetry(after: elapsed, builtInRoute: builtIn) else { return }
         let managed = managedAudio
         stop()
         try start(callID: callID, useVoiceProcessing: false, managedAudio: managed)
+        captureRetryMS = Double(elapsed.components.seconds) * 1_000
+            + Double(elapsed.components.attoseconds) / 1e15
     }
 
     func setSpeaker(_ enabled: Bool) throws {
@@ -95,6 +108,7 @@ final class FamilyVoiceAudio {
     func stop() {
         pump?.stop()
         pump = nil
+        captureRetryMS = nil
         nativeCaptureStarted = nil
         if tapInstalled {
             engine.inputNode.removeTap(onBus: 0)
@@ -228,10 +242,11 @@ private final class VoicePCMPump: @unchecked Sendable {
         self.nativeProcessing = nativeProcessing
     }
 
-    var hasCapturedPCM: Bool {
+    var startup: FamilyVoiceStartup {
         lock.lock()
         defer { lock.unlock() }
-        return pcmQueued
+        return FamilyVoiceStartup(captured: pcmQueued, tapped: tapDelivered,
+                                  consumed: consumedBuffers, ticks: captureTicks)
     }
 
     func noteTap() {

@@ -779,6 +779,8 @@ final class ProbeUITests: XCTestCase {
             let card = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "folder-sync File Sync")).firstMatch
             reveal(card, web: web); card.tap()
             XCTAssertTrue(web.staticTexts["Sync this app’s chosen folder over Reticulum while neXt is running."].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+            let folderHelp = web.staticTexts["Browse a folder inside neXt or choose Default to use the main sync folder."].firstMatch
+            XCTAssertTrue(folderHelp.waitForExistence(timeout: 15), app.debugDescription)
         }
         openFileSync()
         let web = app.webViews.firstMatch

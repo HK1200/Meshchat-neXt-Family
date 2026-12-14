@@ -32,7 +32,7 @@ struct FamilySIPSettings: View {
                 }
                 Text(sip.status)
                 if !sip.error.isEmpty { Text(sip.error).foregroundStyle(.red) }
-                Text("Add a SIP address to each approved contact to allow calls. Incoming SIP calls currently require Family to stay open.")
+                Text("Outgoing SIP calls are available for approved contacts. Incoming SIP calls are blocked because the provider has not verified the caller’s identity.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -54,17 +54,14 @@ struct FamilySIPCall: View {
     var body: some View {
         VStack(spacing: 24) {
             Text(sip.caller).font(.largeTitle)
-            Text(sip.phase == "incoming" ? "Incoming SIP call" : sip.phase.capitalized)
-            if sip.phase == "incoming" {
-                Button("Answer", systemImage: "phone.fill") { Task { await sip.answer() } }.buttonStyle(.borderedProminent)
-            }
+            Text(sip.phase.capitalized)
             if sip.phase == "connected" {
                 Button(sip.muted ? "Unmute" : "Mute", systemImage: "mic.slash") { sip.toggleMute() }
                 if UIDevice.current.userInterfaceIdiom != .pad {
                     Button(sip.speaker ? "Turn speaker off" : "Use speaker", systemImage: "speaker.wave.2") { sip.toggleSpeaker() }
                 }
             }
-            Button(sip.phase == "incoming" ? "Decline" : "End call", systemImage: "phone.down.fill", role: .destructive) { sip.end() }
+            Button("End call", systemImage: "phone.down.fill", role: .destructive) { sip.end() }
                 .buttonStyle(.borderedProminent)
             if !sip.error.isEmpty { Text(sip.error).foregroundStyle(.red) }
         }.padding()
