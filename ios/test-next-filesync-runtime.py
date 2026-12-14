@@ -147,7 +147,9 @@ def test_receiver_rejects_unidentified_blocked_oversize_and_low_disk_resources(t
     key=b"a"*32
     def advert(size):return SimpleNamespace(link=link,get_data_size=lambda:size,get_hash=lambda:key,o=key,i=1,l=1)
     with patch("filesync_runtime.shutil.disk_usage",return_value=SimpleNamespace(free=module.RESERVE+1000)):
-        assert not service._on_resource_advert(advert(1001))
+        with patch.object(module.FileSyncService, "_on_resource_advert") as reserve:
+            assert not service._on_resource_advert(advert(1001))
+            reserve.assert_not_called()
         assert not service._on_resource_advert(advert(module.MAX_RESOURCE+1))
         blocked.add(RNS.Destination.hash_from_name_and_identity("lxmf.delivery",identity).hex())
         assert not service._on_resource_advert(advert(1))
@@ -164,10 +166,13 @@ def test_contact_blocked_before_resource_completion_cannot_commit_received_bytes
     private=tmp_path/"kept.txt";private.write_bytes(b"unchanged")
     link=SimpleNamespace(get_remote_identity=lambda:identity,initiator=False)
     resource=SimpleNamespace(link=link,hash=b"a"*32,cancel=Mock())
+    service._inbound_resources[id(link)]={"link":link,"path":None}
+    service.reservations[(id(link),resource.hash)]=(100,1,1,resource.hash)
     blocked.add(identity.hash.hex())
     with patch.object(module.FileSyncService,"_on_resource_concluded") as commit:
         service._on_resource_concluded(resource);commit.assert_not_called()
     resource.cancel.assert_called_once()
+    assert not service._inbound_resources and not service.reservations
     assert private.read_bytes()==b"unchanged"
 
 
