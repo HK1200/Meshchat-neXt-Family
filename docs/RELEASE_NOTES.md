@@ -1,3 +1,13 @@
+# neXt Family v0.6.36
+
+- Make outgoing SIP calls to approved contacts. Family blocks incoming SIP calls because the provider cannot verify who is calling. Other calling options are unchanged.
+- Keep the existing Android app ID and signing key. Install over your current app to keep your settings, contacts, conversations and Reticulum identity. Android version code is 50.
+- GitHub builds include guardian-approved rooms and Relay Chat. Store builds omit both features.
+
+The iOS app remains a development preview. This version has not been tested on a physical iPhone. Apple enrollment remains on hold.
+
+---
+
 # neXt Family v0.6.35
 
 - Keep the message entry box and Send button above the Android keyboard, including landscape layouts.
