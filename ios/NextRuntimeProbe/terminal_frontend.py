@@ -3,14 +3,12 @@
 import hashlib
 from pathlib import Path
 
-CHUNK = 'assets/RNSHManagerPage-CRF-E5hW.js'
-SHA256 = '26ff00376942de805e3ae9673ff16427f04d2ca2e35e932a2374f40c54da42f2'
-SHARED_CHUNK = 'assets/shared-async-tRw8b6ol.js'
+CHUNK = 'assets/RNSHManagerPage-WgGInSAr.js'
+SHA256 = '23e4adfc2ac7a8dad1cf1b4627aacedd5a26ab7b2487863a428bfaf49273beff'
+SHARED_CHUNK = 'assets/shared-async-Dbf-IqKp.js'
 CONTROLS = (
-    ('Rq={class:"min-w-0 flex-1 flex items-center gap-1.5"}',
-     'Rq={class:"min-w-0 flex-1 flex items-center gap-1.5",style:{"flex-basis":"12rem","min-width":"min(100%,12rem)"}}'),
-    ('Lq={class:"flex flex-wrap items-center gap-1 sm:gap-2 shrink-0"}',
-     'Lq={class:"flex flex-wrap items-center gap-1 sm:gap-2 shrink-0",style:{"max-width":"100%"}}'),
+    'Bq={class:"min-w-0 flex-1 flex items-center gap-1.5",style:{"flex-basis":"12rem","min-width":"min(100%, 12rem)"}}',
+    'Wq={class:"flex flex-wrap items-center gap-1 sm:gap-2 shrink-0",style:{"max-width":"100%"}}',
 )
 BEFORE = 'return C(),F("div",L,['
 NOTICE = ('Connect to remote RNSh hosts using this app’s identity and interfaces. '
@@ -26,14 +24,10 @@ def rewrite(source):
     return source.replace(BEFORE, after)
 
 
-def rewrite_controls(source):
-    # Other verified adapters modify this chunk too. Validate both original
-    # terminal declarations before changing either; all handlers stay intact.
-    if any(source.count(before) != 1 for before, _ in CONTROLS):
-        raise ValueError('The pinned terminal controls changed; review their layout')
-    for before, after in CONTROLS:
-        source = source.replace(before, after)
-    return source
+def verify_controls(source):
+    # neXt 0.1.45 includes the mobile layout. Preserve the upstream render functions.
+    if any(source.count(marker) != 1 for marker in CONTROLS):
+        raise ValueError('The pinned terminal controls changed. Review their layout.')
 
 
 def stage(folder):
@@ -48,7 +42,7 @@ def stage_controls(folder):
     # Run after the checksum-verified update adapter, so this independent layout
     # repair does not relax or change any existing native staging checksum.
     shared = Path(folder) / SHARED_CHUNK
-    shared.write_text(rewrite_controls(shared.read_text()))
+    verify_controls(shared.read_text())
 
 
 if __name__ == '__main__':

@@ -3,9 +3,9 @@ import hashlib
 import json
 from pathlib import Path
 
-CHUNK = 'assets/shared-async-tRw8b6ol.js'
+CHUNK = 'assets/shared-async-Dbf-IqKp.js'
 # Input is the pinned release after the existing native location adapter.
-SOURCE_SHA256 = '9700aa4018754ca1fe31bc75d98ccf9bb42b04e089369ec416b2d9df0c1af948'
+SOURCE_SHA256 = '7373456bb8c95a745f38bef9931cf028afb6dcec7ad821befc85002cb44180b6'
 SETUP = 'setup:()=>({googlePlayBuild:!0===window.MeshchatNextAndroid?.googlePlayBuild?.()})'
 WATCH = 'watch:{visible(e){e&&this.refresh()}},async mounted()'
 STORE_MESSAGE = 'The App Store manages app updates. Update the existing app to keep your setup.'

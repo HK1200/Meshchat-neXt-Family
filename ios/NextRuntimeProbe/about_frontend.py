@@ -3,8 +3,8 @@
 import hashlib
 from pathlib import Path
 
-CHUNK = 'assets/AboutPage-C94dedX4.js'
-SHA256 = '1dbd0bb72c13282708a040e3ce33fad90ac265887231f5d28089278848caa48f'
+CHUNK = 'assets/AboutPage-Csvw8Blx.js'
+SHA256 = 'b5faf913137535a3c9b274dd54aded8b9c1d59f5877d0f79810282a355270f2d'
 EXPORT = 'export{En as default};'
 
 

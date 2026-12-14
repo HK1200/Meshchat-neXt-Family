@@ -5,16 +5,16 @@ import hashlib
 import json
 from pathlib import Path
 
-CHUNK = "assets/ForwarderPage-Ddc-0EjJ.js"
-SHA256 = "c3e90e6a3e3b6bce1e3116dddb39dbada9759d9751f78f7b86868425837a836e"
+CHUNK = "assets/ForwarderPage-8-uiXpmk.js"
+SHA256 = "cec3295d0e148f55a70239aba1ea737dd22b03abf86862e7759023ae2a017334"
 DESCRIPTION = "Forward private messages while neXt is running. Pending forwards resume when you reopen the app. Location updates are never forwarded."
 METHODS = """onWebsocketReconnected(){this.fetchRules()},
 endpoint(){return "/api/v1/message-forwarder/rules"},
 onForwardingRules(e){if(!Array.isArray(e?.rules))throw Error("The forwarding rules could not be read");this.rules=e.rules;this.forwarderStatus=e.runtime?.last_error||""},
-async fetchRules(){try{this.onForwardingRules((await window.api.get(this.endpoint())).data)}catch(e){d.error(e?.response?.data?.message||e?.message||this.$t("forwarder.send_failed"))}},
-async addRule(){if(this.forwarderBusy)return;const draft={...this.newRule};this.forwarderBusy=true;try{const response=await window.api.post(this.endpoint(),draft);this.onForwardingRules(response.data);if(JSON.stringify(this.newRule)===JSON.stringify(draft)){this.newRule.name="";this.newRule.forward_to_hash="";this.newRule.source_filter_hash=""}d.success(this.$t("forwarder.rule_added"))}catch(e){d.error(e?.response?.data?.message||e?.message||this.$t("forwarder.send_failed"))}finally{this.forwarderBusy=false}},
-async deleteRule(id){if(this.forwarderBusy||!await s.confirm(this.$t("forwarder.delete_confirm")))return;this.forwarderBusy=true;try{this.onForwardingRules((await window.api.delete(this.endpoint()+"/"+id)).data);d.success(this.$t("forwarder.rule_deleted"))}catch(e){d.error(e?.response?.data?.message||e?.message||this.$t("forwarder.send_failed"))}finally{this.forwarderBusy=false}},
-async toggleRule(id){if(this.forwarderBusy)return;this.forwarderBusy=true;try{this.onForwardingRules((await window.api.patch(this.endpoint()+"/"+id)).data)}catch(e){d.error(e?.response?.data?.message||e?.message||this.$t("forwarder.send_failed"))}finally{this.forwarderBusy=false}}"""
+async fetchRules(){try{this.onForwardingRules((await window.api.get(this.endpoint())).data)}catch(e){n.error(e?.response?.data?.message||e?.message||this.$t("forwarder.send_failed"))}},
+async addRule(){if(this.forwarderBusy)return;const draft={...this.newRule};this.forwarderBusy=true;try{const response=await window.api.post(this.endpoint(),draft);this.onForwardingRules(response.data);if(JSON.stringify(this.newRule)===JSON.stringify(draft)){this.newRule.name="";this.newRule.forward_to_hash="";this.newRule.source_filter_hash=""}n.success(this.$t("forwarder.rule_added"))}catch(e){n.error(e?.response?.data?.message||e?.message||this.$t("forwarder.send_failed"))}finally{this.forwarderBusy=false}},
+async deleteRule(id){if(this.forwarderBusy||!await t.confirm(this.$t("forwarder.delete_confirm")))return;this.forwarderBusy=true;try{this.onForwardingRules((await window.api.delete(this.endpoint()+"/"+id)).data);n.success(this.$t("forwarder.rule_deleted"))}catch(e){n.error(e?.response?.data?.message||e?.message||this.$t("forwarder.send_failed"))}finally{this.forwarderBusy=false}},
+async toggleRule(id){if(this.forwarderBusy)return;this.forwarderBusy=true;try{this.onForwardingRules((await window.api.patch(this.endpoint()+"/"+id)).data)}catch(e){n.error(e?.response?.data?.message||e?.message||this.$t("forwarder.send_failed"))}finally{this.forwarderBusy=false}}"""
 
 
 def transform(raw):
@@ -27,7 +27,7 @@ def transform(raw):
     replacements = {
         'ee=["title","onClick"]': 'ee=["title","onClick","aria-label","disabled"]',
         'se=["title","onClick"]': 'se=["title","onClick","aria-label","disabled"]',
-        'b(" "+h(e.$t("forwarder.add_button")),1)])': 'b(" "+h(e.$t("forwarder.add_button")),1)],8,["disabled"])',
+        'v(" "+h(e.$t("forwarder.add_button")),1)])': 'v(" "+h(e.$t("forwarder.add_button")),1)],8,["disabled"])',
         "data:()=>({rules:[],": 'data:()=>({rules:[],forwarderBusy:false,forwarderStatus:"",',
         'description:e.$t("tools.forwarder.description")': "description:"
         + json.dumps(DESCRIPTION),

@@ -16,8 +16,8 @@ const mutations = [], notices = [], confirmations = [];
 const methods = vm.runInNewContext('({' + source.slice(start, end) + '})', {
     window: { api: { post: async (route, payload) => { mutations.push([route, payload]); return { data: { success: true } }; } } },
     r: value => value,
-    i: { error: message => notices.push(message), success: () => {} },
-    t: { confirm: async message => { confirmations.push(message); return true; } },
+    n: { error: message => notices.push(message), success: () => {} },
+    s: { confirm: async message => { confirmations.push(message); return true; } },
 });
 const context = { remoteHash: ' ab'.padEnd(34, 'a'), requestHash: 'b'.repeat(32), dropViaHash: 'c'.repeat(32),
     $t: value => value, refreshAll: () => {} };
