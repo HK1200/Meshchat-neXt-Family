@@ -114,7 +114,9 @@ final class FamilyAutomaticCallUITests: XCTestCase {
         field.typeText(value)
         if field.elementType != .secureTextField {
             let entered = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: field)
-            let result = XCTWaiter.wait(for: [entered], timeout: 10)
+            // A busy simulator can take more than ten seconds to finish a
+            // single keystroke sequence. Wait for the full value without retyping.
+            let result = XCTWaiter.wait(for: [entered], timeout: 30)
             // Preserve the untruncated synthetic value if input still differs;
             // the accessibility hierarchy shortens long text to an ellipsis.
             XCTAssertEqual(field.value as? String, value)
