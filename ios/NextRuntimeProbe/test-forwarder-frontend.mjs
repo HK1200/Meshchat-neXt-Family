@@ -57,7 +57,7 @@ test('Initial load exposes only the saved rules and current forwarding error',as
 test('The shipped request client authenticates real HTTP saves, toggles and deletion',async()=>{
   // Run the unchanged released request factory. Its CSRF handling depends on
   // a relative /api/ path; a stubbed post() cannot exercise that contract.
-  const app=readFileSync(join(dirname(process.env.NEXT_FORWARDER_PAGE),'app-DWUkG3eJ.js'),'utf8');
+  const app=readFileSync(join(dirname(process.env.NEXT_FORWARDER_PAGE),'app-V-IIXhse.js'),'utf8');
   const marker='window.api=function(e={}){';
   assert.equal(app.split(marker).length,2);
   const begin=app.indexOf(marker)+'window.api='.length;

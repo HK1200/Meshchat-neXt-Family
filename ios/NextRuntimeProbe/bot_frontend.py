@@ -9,7 +9,7 @@ NOTICE = "Bots run while neXt is active. iOS may pause them when the app is in t
 
 
 def stage(folder):
-    path = Path(folder) / "assets/BotsPage-XbwVsVTQ.js"
+    path = Path(folder) / "assets/BotsPage-Cq6wMPVZ.js"
     source = path.read_text()
     before = 'description:e.$t("tools.bots.description")'
     if source.count(before) != 1:

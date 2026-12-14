@@ -69,7 +69,7 @@ def test_actual_released_frontend_stages_all_native_adapters(tmp_path, app_store
     assert 'remote command may continue' in text
     assert text.count('onKeydown:e=>{e.key==="Enter"&&e.target.blur()}') == 4
     subprocess.run(['node','--input-type=module','--check'],input=text.encode(),check=True)
-    bots = frontend/'assets/BotsPage-XbwVsVTQ.js'
+    bots = frontend/'assets/BotsPage-Cq6wMPVZ.js'
     bot_source = bots.read_text()
     assert 'Bots run while neXt is active.' in bot_source
     assert bot_source.count('"aria-label":e.$t("bots.') == 7
@@ -78,7 +78,7 @@ def test_actual_released_frontend_stages_all_native_adapters(tmp_path, app_store
     assert (frontend/'index.html').is_file()
     subprocess.run(['node', str(PROBE/'test-network-frontend.mjs'), str(frontend)], check=True)
 
-    forwarder=frontend/'assets/ForwarderPage-8-uiXpmk.js'
+    forwarder=frontend/'assets/ForwarderPage-DtLgUAGE.js'
     assert 'endpoint(){return "/api/v1/message-forwarder/rules"}' in forwarder.read_text()
     environment={**os.environ,'NEXT_FORWARDER_PAGE':str(forwarder)}
     subprocess.run(['node','--test',str(PROBE/'test-forwarder-frontend.mjs')],env=environment,check=True)

@@ -8,7 +8,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('rncp_frontend', ROOT / 'ios/NextRuntimeProbe/rncp_frontend.py')
 module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-FIXTURE = ROOT / 'tests/fixtures/next-045-rncp-methods.js.txt'
+FIXTURE = ROOT / 'tests/fixtures/next-046-rncp-methods.js.txt'
 
 
 def execute(tmp_path, body, *, patched=True):

@@ -6,10 +6,13 @@ preserved in [the verification history](NEXT_FEATURE_PARITY-HISTORY-20261210.md)
 
 ## Current candidate and device coverage
 
-The 0.1.45 frontend passed local staging for both the development preview and
-the App Store configuration. These checks exercise the native adapters on the
-packaged JavaScript. The new backend, simulator and device checks have their
-own results. No physical iPhone was available.
+The 0.1.46 frontend passed local staging for the development preview and
+the App Store configuration. On private loopback connections, the iOS File
+Sync adapter exchanged segmented files in both directions with the staged
+0.1.46 and public 0.1.44 backends. The received bytes matched the originals.
+The tests also checked access controls, stopping and reopening File Sync.
+Simulator and device results for this version are pending. No physical iPhone
+was available.
 
 The separate iPad preview reached **997.1 / 0.1.44**. Four short private calls
 used both call directions and each starting order after a cold launch.

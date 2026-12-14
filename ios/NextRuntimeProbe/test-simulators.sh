@@ -92,10 +92,10 @@ if [[ -n "${NEXT_IOS_CANDIDATE_INPUTS_DIR:-}" ]]; then
     cp "$NEXT_IOS_CANDIDATE_INPUTS_DIR/meshchatnext-frontend.zip" frontend.zip
 else
     curl --fail --silent --show-error --location --retry 3 \
-        https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.45/meshchatnext-frontend.zip \
+        https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.46/meshchatnext-frontend.zip \
         --output frontend.zip
 fi
-printf '%s\n' '1069367352738267bc7121684989a9226d3fd4b2232da84347627fee9c82f2fe  frontend.zip' \
+printf '%s\n' 'de52846df15ea7c57a0dce17df526ba457a39306f98caac6f06875d19a5a2ecb  frontend.zip' \
     | shasum -a 256 -c -
 unzip -q frontend.zip -d staged/frontend
 python3 "$probe/sip_frontend.py" staged/frontend
@@ -111,7 +111,7 @@ python3 "$probe/filesync_frontend.py" staged/frontend
 python3 "$probe/repository_frontend.py" staged/frontend
 python3 "$probe/forwarder_frontend.py" staged/frontend
 python3 "$probe/bot_frontend.py" staged/frontend
-NEXT_FORWARDER_PAGE="$PWD/staged/frontend/assets/ForwarderPage-8-uiXpmk.js" node --test "$probe/test-forwarder-frontend.mjs"
+NEXT_FORWARDER_PAGE="$PWD/staged/frontend/assets/ForwarderPage-DtLgUAGE.js" node --test "$probe/test-forwarder-frontend.mjs"
 python3 "$probe/network_frontend.py" staged/frontend
 node --test "$probe/test-native-archive-export.mjs"
 python3 "$probe/nomad_frontend.py" staged/frontend
@@ -120,10 +120,10 @@ python3 "$probe/updates_frontend.py" staged/frontend "$mode"
 python3 "$probe/terminal_frontend.py" staged/frontend --controls
 python3 "$probe/about_frontend.py" staged/frontend
 if [[ -n "${NEXT_IOS_CANDIDATE_INPUTS_DIR:-}" ]]; then
-    cp "$NEXT_IOS_CANDIDATE_INPUTS_DIR/meshchat_next-0.1.45-py3-none-any.whl" next-backend.whl
+    cp "$NEXT_IOS_CANDIDATE_INPUTS_DIR/meshchat_next-0.1.46-py3-none-any.whl" next-backend.whl
 else
     curl --fail --silent --show-error --location --retry 3 \
-        https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.45/meshchat_next-0.1.45-py3-none-any.whl \
+        https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.46/meshchat_next-0.1.46-py3-none-any.whl \
         --output next-backend.whl
 fi
 python3 "$probe/stage-backend.py" next-backend.whl staged "$family_ios"

@@ -5,8 +5,8 @@ import hashlib
 import json
 from pathlib import Path
 
-CHUNK = "assets/RNXManagerPage-DMKQbf_s.js"
-SHA256 = "848d8409ba270b7dc60ec79f7db820bdc5d22369c5643b4178d2e151283619ba"
+CHUNK = "assets/RNXManagerPage-LcZznPvN.js"
+SHA256 = "4ceb1f04200ee4c54099ba70ceb2fa8e1293901cc7cf0e89b00cfa42dd0fc350"
 LISTENER = ',{id:"listen",label:"rnx.tab_listen",shortLabel:"rnx.tab_listen_short",icon:"access-point-network"}'
 DESCRIPTION = (
     'headerDescription(){return this.isNarrowScreen?"":this.$t("rnx.description")}'

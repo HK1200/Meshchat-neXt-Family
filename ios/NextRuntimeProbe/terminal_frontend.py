@@ -3,9 +3,9 @@
 import hashlib
 from pathlib import Path
 
-CHUNK = 'assets/RNSHManagerPage-WgGInSAr.js'
-SHA256 = '23e4adfc2ac7a8dad1cf1b4627aacedd5a26ab7b2487863a428bfaf49273beff'
-SHARED_CHUNK = 'assets/shared-async-Dbf-IqKp.js'
+CHUNK = 'assets/RNSHManagerPage-C29zy3Tj.js'
+SHA256 = 'ddcea4a8b0cda4c41616265234e59a1969daf824ab1d60c84276d2818a4427ca'
+SHARED_CHUNK = 'assets/shared-async-BRKatcYR.js'
 CONTROLS = (
     'Bq={class:"min-w-0 flex-1 flex items-center gap-1.5",style:{"flex-basis":"12rem","min-width":"min(100%, 12rem)"}}',
     'Wq={class:"flex flex-wrap items-center gap-1 sm:gap-2 shrink-0",style:{"max-width":"100%"}}',
@@ -25,7 +25,7 @@ def rewrite(source):
 
 
 def verify_controls(source):
-    # neXt 0.1.45 includes the mobile layout. Preserve the upstream render functions.
+    # neXt 0.1.46 includes the mobile layout. Preserve the upstream render functions.
     if any(source.count(marker) != 1 for marker in CONTROLS):
         raise ValueError('The pinned terminal controls changed. Review their layout.')
 

@@ -108,8 +108,8 @@ jobs:
           set -euo pipefail
           folder=temp-tests/voice-source
           mkdir -p "$folder"
-          base=https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.45
-          wheel=meshchat_next-0.1.45-py3-none-any.whl
+          base=https://github.com/HK1200/Meshchat-neXt/releases/download/v0.1.46
+          wheel=meshchat_next-0.1.46-py3-none-any.whl
           frontend=meshchatnext-frontend.zip
           if curl --fail --silent --show-error --location --retry 3 --max-time 120 --max-filesize 67108864 \
               "$base/$wheel" --output "$folder/backend.whl"; then

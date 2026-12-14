@@ -5,8 +5,8 @@ import hashlib
 import json
 from pathlib import Path
 
-CHUNK = "assets/ForwarderPage-8-uiXpmk.js"
-SHA256 = "cec3295d0e148f55a70239aba1ea737dd22b03abf86862e7759023ae2a017334"
+CHUNK = "assets/ForwarderPage-DtLgUAGE.js"
+SHA256 = "2716f24532beed48288b82733286cfe90d03398f801e8dcbe88c45d6a5acc0be"
 DESCRIPTION = "Forward private messages while neXt is running. Pending forwards resume when you reopen the app. Location updates are never forwarded."
 METHODS = """onWebsocketReconnected(){this.fetchRules()},
 endpoint(){return "/api/v1/message-forwarder/rules"},

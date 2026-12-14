@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-WHEEL_SHA = "a44959df05bc6cd7d35edd056b13cd152dc875630128956b1242360055066634"
+WHEEL_SHA = "daf57573ada3dc13e1679376cfadc7591bf2da520f61d1a43f7043b3ffa63567"
 
 
 def paths(reference=None):
