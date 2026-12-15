@@ -120,6 +120,41 @@ class PCMClient:
     async def send_bytes(self, data): await self.owner.receive_pcm(self.call_id, data)
 
 
+class NativeCallPlayback(PCMPlaybackBuffer):
+    """Keep the first Codec2 packets while the iOS audio route starts."""
+
+    # A cold engine restart can leave two 400 ms packets waiting when the
+    # third arrives. Keep room for that packet without waiting for it to play.
+    MAX_CAPACITY = 3 * 400 * PCMPlaybackBuffer.BYTES_PER_MS
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.cold = True
+
+    def append(self, pcm):
+        was_empty = not self.pcm
+        if not super().append(pcm):
+            return False
+        if self.frame_ms == 400:
+            # The base buffer selects a new limit on every profile change.
+            # The first standard packet fits the ordinary two-frame limit.
+            self.capacity_bytes = self.MAX_CAPACITY
+            if self.cold and was_empty and self.ready_at is not None:
+                # A slow second packet can otherwise exhaust the first one.
+                # Reserve six more 20 ms chunks on the first start only.
+                # Leave 40 ms before the next nominal packet boundary.
+                self.start_delay_ms = 360
+                self.ready_at = self.clock() + self.start_delay_ms / 1000
+        return True
+
+    def pull(self):
+        chunk = super().pull()
+        if chunk:
+            # clear() empties each call, but the engine has already started.
+            self.cold = False
+        return chunk
+
+
 class ReticulumVoice:
     def __init__(self, database, identity, contacts, interfaces, display_name, *,
                  native=native_request, engine_factory=VoiceEngine, clock=time.monotonic):
@@ -163,7 +198,7 @@ class ReticulumVoice:
         self.task = None
         self.ending = None
         self.pcm_lock = threading.RLock()
-        self.playback = PCMPlaybackBuffer(minimum_start_ms=60, native_prefetch=True, clock=lambda: self.clock())
+        self.playback = NativeCallPlayback(minimum_start_ms=60, native_prefetch=True, clock=lambda: self.clock())
         self.received = self.playback.pcm
         self.pcm_call = ""
         self.pcm_ready = False
