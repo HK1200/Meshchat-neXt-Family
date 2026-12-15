@@ -32,8 +32,19 @@ final class FamilyAutomaticCallUITests: XCTestCase {
         let guardian = app.buttons["guardian-settings"]
         XCTAssertTrue(guardian.waitForExistence(timeout: 20), app.debugDescription)
         guardian.tap()
-        fill(app.secureTextFields["unlock-password"], password)
-        app.buttons["Unlock"].tap()
+        // Use the isolated fixture's visibility control so fill can wait for
+        // the entire synthetic value before we hide it and submit once.
+        let show = app.buttons["Show password"]
+        XCTAssertTrue(show.waitForExistence(timeout: 10), app.debugDescription)
+        show.tap()
+        fill(app.textFields["unlock-password"], password)
+        app.buttons["Hide password"].tap()
+        let locked = app.secureTextFields["unlock-password"]
+        XCTAssertTrue(locked.waitForExistence(timeout: 10))
+        let unlock = app.buttons["Unlock"]
+        unlock.tap()
+        XCTAssertTrue(unlock.waitForNonExistence(timeout: 15), app.debugDescription)
+        XCTAssertFalse(locked.exists, app.debugDescription)
         // The personal/simulator app exposes the explanation, but cannot enroll
         // Apple pushes, acquire credentials or silently enable background calls.
         let settings = app.descendants(matching: .any).matching(identifier: "guardian-settings-form").firstMatch
