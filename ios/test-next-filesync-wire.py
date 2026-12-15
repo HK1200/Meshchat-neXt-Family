@@ -1,4 +1,4 @@
-"""The iOS FileSync adapter against the unchanged released service on loopback."""
+"""The iOS FileSync adapter against the staged service on loopback."""
 import argparse
 import asyncio
 import hashlib
@@ -87,6 +87,23 @@ async def trial(folder,port,identity,target):
             response=await http.post("/api/v1/filesync/start",json={"monitor":False,"announce_interval":3600})
             assert response.status==200,await response.text()
             service=runtime.handler.service
+            # Both endpoints must approve each other before exchanging files.
+            # The destination is used for routing. Permissions use the peer identity.
+            peer_identity = target["identity"]
+            assert target["whitelist"] is True
+            assert service.permissions.enabled and not service.permissions.can_connect(peer_identity)
+            assert not service.permissions.can_connect(target["destination"])
+            response = await http.post("/api/v1/filesync/acl", json={
+                "identity_hash": peer_identity, "perms": ["read", "write"],
+            })
+            assert response.status == 200, await response.text()
+            policy = await response.json()
+            assert policy["enforce"] is True and service.permissions.enabled
+            assert {k: v for k, v in policy["rules"].items() if v} == {
+                "read": [peer_identity], "write": [peer_identity],
+            }
+            assert service.permissions.can_connect(peer_identity)
+            assert not service.permissions.can_connect(target["destination"])
             original=service._on_resource_advert
             def receive(advert):
                 accepted=original(advert);adverts.append(dict(index=getattr(advert,"i",1),accepted=accepted))
@@ -112,7 +129,7 @@ async def trial(folder,port,identity,target):
             assert reopened.handler.service is None
             assert {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in Path(reopened.handler._sync_directory).glob("*.bin")}==before
             await reopened.close()
-            proof=dict(ok=True,standard_released_FileSync_peer=True,loopback_only=True,own_reticulum=False,approved_remote_identity=True,remote_ACL_enforced=target["whitelist"],exact_bytes_both_directions=True,segmented_resources_both_directions=True,largest_mobile_segment_index=max(row["index"] for row in adverts),largest_peer_segment_index=max(row["index"] for row in peer_adverts),explicit_Stop_deregisters_and_releases_workers=True,existing_Reticulum_preserved=True,reopen_without_automatic_start_or_transmission=True,actual_iPad=False,public_packets=False)
+            proof=dict(ok=True,standard_staged_FileSync_peer=True,loopback_only=True,own_reticulum=False,approved_remote_identity=True,remote_ACL_enforced=target["whitelist"],mobile_ACL_default_denied=True,mobile_ACL_single_peer=True,exact_bytes_both_directions=True,segmented_resources_both_directions=True,largest_mobile_segment_index=max(row["index"] for row in adverts),largest_peer_segment_index=max(row["index"] for row in peer_adverts),explicit_Stop_deregisters_and_releases_workers=True,existing_Reticulum_preserved=True,reopen_without_automatic_start_or_transmission=True,actual_iPad=False,public_packets=False)
             (folder/"proof.json").write_text(json.dumps(proof,indent=2)+"\n");print(json.dumps(proof),flush=True)
         finally:
             await runtime.close()
@@ -143,4 +160,13 @@ def main():
             except subprocess.TimeoutExpired:
                 process.terminate();process.wait(timeout=5)
 
-if __name__=="__main__":main()
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        # Reticulum can replace the normal exception handler. Keep the failure
+        # location visible on CI without printing peer identities or file data.
+        import traceback
+        frame = traceback.extract_tb(error.__traceback__)[-1]
+        print(f"FileSync {type(error).__name__} in {frame.name} at line {frame.lineno}", file=sys.stderr, flush=True)
+        raise

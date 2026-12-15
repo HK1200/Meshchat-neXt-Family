@@ -5,8 +5,8 @@ import ast
 import hashlib
 from pathlib import Path
 
-CHUNK = "assets/RepositoryServerPage-D54HB9Xa.js"
-SHA256 = "c44bff9780156c27fb43f4bfc5bebe46244c999520001366dbc295a63bd95dcc"
+CHUNK = "assets/RepositoryServerPage-C0F0shTN.js"
+SHA256 = "2b18ea858ea33deb0227e7355a2b84daeaf2ade8112a0db6f5db8c420b01729f"
 DESCRIPTION = "Share files you choose over HTTP while neXt is running. Other devices can download them after you start the server."
 
 

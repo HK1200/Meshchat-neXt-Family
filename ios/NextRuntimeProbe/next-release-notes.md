@@ -1,5 +1,24 @@
 # Meshchat neXt changelog
 
+## 0.1.46
+
+- Transfer files in multiple segments between approved File Sync peers. Check the requested file and its contents before replacing the local copy.
+- Keep delivery options open when you hold Send on Android. A regular tap still sends the message.
+- Fix an Android startup failure that could persist across restarts on some devices. Existing sign-in settings stay in place.
+- Include the sign-in, startup recovery and background reply fixes from the unpublished 0.1.45 candidate.
+
+The iOS preview has not been tested on a physical iPhone. Calls and message delivery while the app is fully suspended remain unverified.
+
+## 0.1.45 (unpublished candidate)
+
+- Keep sign-in enabled across desktop restarts. Verify the local service before opening a saved identity.
+- Preserve a damaged Reticulum configuration and start offline so you can repair it without losing your settings.
+- On Android, review the HTTPS address for a saved remote connection before reconnecting. The app keeps your old entry available for review.
+- Keep Android reply alerts visible when the conversation is open in the background. Clear the alert when you return to the conversation.
+- Keep terminal controls within reach on narrow screens and update the setup and recovery guides in the app.
+
+The iOS preview has not been tested on a physical iPhone. Calls and message delivery while the app is fully suspended remain unverified.
+
 ## 0.1.44
 
 - Wait for Relay Chat room rejoining to finish before posting, even when the TCP link is already connected. This prevents a post from getting ahead of room membership and missing the participants’ reply. Keep bounded reconnect waits, cancellation, rate limits and uncertain-send handling.

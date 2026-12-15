@@ -1,12 +1,33 @@
 # neXt iOS verification status
 
-Updated December 12, 2026. Implemented features, passing checks and remaining
+Updated December 14, 2026. Implemented features, passing checks and remaining
 release requirements are distinguished below. Earlier exact build results are
 preserved in [the verification history](NEXT_FEATURE_PARITY-HISTORY-20261210.md).
 
-## Installed preview and development candidate
+## Current candidate and device coverage
 
-The separate iPad preview is **977.1 / 0.1.44**. Its upgrade preserved
+The 0.1.46 frontend passed local staging for the development preview and
+the App Store configuration. On private loopback connections, the iOS File
+Sync adapter exchanged segmented files in both directions with the staged
+0.1.46 and public 0.1.44 backends. The received bytes matched the originals.
+The tests also checked access controls, stopping and reopening File Sync.
+Simulator and device results for this version are pending. No physical iPhone
+was available.
+
+The separate iPad preview reached **997.1 / 0.1.44**. Four short private calls
+used both call directions and each starting order after a cold launch.
+Playback counters recorded zero drops and zero underruns. Speech quality,
+headset interruptions and locked incoming calls remain unverified.
+
+On 991.1 a tap on a local alert after locking the iPad opened the intended
+private conversation. The earlier 985.1 alert did not appear. The local alert
+check does not establish APNs, PushKit or fully suspended delivery. MeshCore
+reception on 997.1 remains unresolved after a restart. The Android one-hop
+RNode exchange used a different radio.
+
+## Earlier iPad build 977.1
+
+The separate iPad preview was **977.1 / 0.1.44**. Its upgrade preserved
 all 8,365 checked files. Normal launch, Home and return, and three cold
 starts retained two contacts, 15 messages, four peers and the same identity.
 The corresponding iOS source passed 1,431 simulator cases across two iPhone
@@ -68,7 +89,7 @@ Neither iOS app is publicly released.
 | Repository | Explicit Start/Stop and chosen-file sharing are wired into the real app server. Local checks passed 256 MiB streaming, exact failed-replacement preservation, access controls, shutdown and repeated requests without descriptor growth. The listener starts off. | Chosen-file sharing and interruption recovery on iPad. |
 | Message forwarder | Saved rules, sender filters, verified alias replies, ordinary inbox preservation, signed restart recovery, files/photos and committed interface saves passed local checks. A real protected-server crash/restart test verified both signatures and exact bytes; disabling its rule closes the alias links and preserves ordinary messaging. | Physical controls and radio/background forwarding. |
 | Native bots | Bundled Echo/Notes/Reminders/custom templates, independent identities, protected lifecycle APIs and mailbox inheritance are integrated. Actual signed template replies, two identified Relay Chat round trips, twelve clean stop/start cycles, ordinary inbox preservation and both browser viewports passed. Upstream notices are retained; desktop cogs are not downloaded. | Physical controls and pause/recovery behavior. iOS may pause bot hosting and reminders while suspended. |
-| Mailbox and alerts | Offline recovery, signed hints/routes, provider mocks and native enrollment/cancellation are implemented. | Real APNs/PushKit tokens, deployed provider, suspended retrieval and alert taps. Personal signing and mocks do not establish Apple push delivery. |
+| Mailbox and alerts | Offline recovery, signed hints/routes, provider mocks and native enrollment/cancellation are implemented. | Real APNs/PushKit tokens, deployed provider, suspended retrieval and remote alert taps. Personal signing and mocks do not establish Apple push delivery. |
 | Permissions and recovery | First-run/checkup, encrypted backup and native Files cancellation/restore have complete simulator checks. The owner saved an actual iPad backup. | Remaining OS prompts and disposable-profile restore. |
 
 Full desktop parity and public Apple readiness are not claimed. Native bot

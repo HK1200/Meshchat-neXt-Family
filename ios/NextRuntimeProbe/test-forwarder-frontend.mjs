@@ -14,7 +14,7 @@ function fixture(api={},origin='http://127.0.0.1:12345') {
   const events=[];
   const window={location:{origin},api};
   const d={success:value=>events.push(['success',value]),error:value=>events.push(['error',value])};
-  const methods=vm.runInNewContext('({'+source.slice(start,finish)+'})',{window,d,s:{confirm:async()=>true}});
+  const methods=vm.runInNewContext('({'+source.slice(start,finish)+'})',{window,n:d,t:{confirm:async()=>true}});
   return {events,component:Object.assign({rules:[],forwarderBusy:false,newRule:{name:'Private',forward_to_hash:'a'.repeat(32),source_filter_hash:'b'.repeat(32),is_active:true},$t:key=>key},methods)};
 }
 
@@ -57,13 +57,13 @@ test('Initial load exposes only the saved rules and current forwarding error',as
 test('The shipped request client authenticates real HTTP saves, toggles and deletion',async()=>{
   // Run the unchanged released request factory. Its CSRF handling depends on
   // a relative /api/ path; a stubbed post() cannot exercise that contract.
-  const app=readFileSync(join(dirname(process.env.NEXT_FORWARDER_PAGE),'app-CaDI0DXS.js'),'utf8');
+  const app=readFileSync(join(dirname(process.env.NEXT_FORWARDER_PAGE),'app-V-IIXhse.js'),'utf8');
   const marker='window.api=function(e={}){';
   assert.equal(app.split(marker).length,2);
   const begin=app.indexOf(marker)+'window.api='.length;
   const end=app.indexOf('isCancel:Ia}}',begin)+'isCancel:Ia}}'.length;
   const factory=app.slice(begin,end);
-  assert.equal(createHash('sha256').update(factory).digest('hex'),'621a4a293c5e50286ca3d0bf7976fca7e3f2979c786b424e2a655682badec5b7');
+  assert.equal(createHash('sha256').update(factory).digest('hex'),'7aceba4e440f6ae7a7070066cdb60206dae1b77f4a534916a759deab3aaad34d');
   const token='private-fixture-csrf';let rules=[],rejected=0;const accepted=[];
   const server=createServer(async(request,response)=>{
     const json=(status,value)=>{response.writeHead(status,{'Content-Type':'application/json'});response.end(JSON.stringify(value))};
@@ -84,8 +84,8 @@ test('The shipped request client authenticates real HTTP saves, toggles and dele
     const client=vm.runInNewContext('('+factory+')',{
       window:{location:{origin}},Headers,FormData,Blob,ArrayBuffer,URL,setTimeout,clearTimeout,
       fetch:(path,options)=>{const url=new URL(path,origin);assert.equal(url.origin,origin);return fetch(url,options)},
-      Pe:()=>token,De:path=>'/api/v1'+path,Ia:()=>false,Ta:()=>false,le:()=>false,
-      Z:()=>({demoMode:false}),w:operation=>operation()
+      he:()=>token,nt:path=>'/api/v1'+path,Ia:()=>false,Ta:()=>false,le:()=>false,
+      oe:()=>({demoMode:false}),T:operation=>operation()
     })({});
     const {component,events}=fixture(client,origin);
     await component.fetchRules();assert.equal(component.rules.length,0);

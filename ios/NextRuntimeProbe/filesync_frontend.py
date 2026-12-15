@@ -3,11 +3,11 @@
 import hashlib
 from pathlib import Path
 
-CHUNK = "assets/RnsFilesyncPage--40SL4SY.js"
-SHA256 = "03ea945f4c4bcfc13bda5b4b0fa49f70ac2d2764bae8782e2f2f5ec48e49bfe4"
-DOWNLOAD = 'async downloadEntry(e){const s=e?.path;if(s){this.busy=!0;try{const t=await function(...e){return window.api.get(l("/filesync/content"),...e)}({params:{path:s},responseType:"blob"});await n.downloadFromApiResponse(t,e.name||"download"),d.success(this.$t("rns_filesync.download_local_done"))}catch(t){d.error(t?.response?.data?.message||t?.message||this.$t("rns_filesync.error"))}finally{this.busy=!1}}}'
+CHUNK = "assets/RnsFilesyncPage-IkvC-AHB.js"
+SHA256 = "5a682511c61f40f47317641dec72b3a586dadeb8a234579b8f803a844c66fc92"
+DOWNLOAD = 'async downloadEntry(e){const s=e?.path;if(s){this.busy=!0;try{const t=await function(...e){return window.api.get(o("/filesync/content"),...e)}({params:{path:s},responseType:"blob"});await p.downloadFromApiResponse(t,e.name||"download"),d.success(this.$t("rns_filesync.download_local_done"))}catch(t){d.error(t?.response?.data?.message||t?.message||this.$t("rns_filesync.error"))}finally{this.busy=!1}}}'
 DOWNLOAD_AFTER = 'async downloadEntry(e){const path=e?.path;if(!path)return;this.busy=!0;try{createNativeFilesyncExport(path)}catch(t){d.error(t?.response?.data?.message||t?.message||this.$t("rns_filesync.error"))}finally{this.busy=!1}}'
-OPEN = 'async openSyncFolder(){const e=String(this.syncDirectory||"").trim();e&&(await a.openDirectoryOrCopy(e,()=>d.success(this.$t("rns_filesync.path_copied")))||d.info(e))}'
+OPEN = 'async openSyncFolder(){const e=String(this.syncDirectory||"").trim();e&&(await t.openDirectoryOrCopy(e,()=>d.success(this.$t("rns_filesync.path_copied")))||d.info(e))}'
 
 FOLDER_HELP = "Browse a folder inside neXt or choose Default to use the main sync folder."
 ANDROID_PERMISSIONS = (

@@ -1,29 +1,29 @@
 {
   "repository": "HK1200/Meshchat-neXt",
-  "version": "0.1.44",
-  "tag": "v0.1.44",
-  "run": 47541802294,
-  "source": "e009accb38bd4308fac27d4927a4b3d9d5a09cff",
+  "version": "0.1.46",
+  "tag": "v0.1.46",
+  "run": 49389018329,
+  "source": "d79518cd41175245de32626038fd0e3c1d5527c5",
   "files": [
     {
-      "name": "meshchat_next-0.1.44-py3-none-any.whl",
-      "member": "meshchat_next-0.1.44-py3-none-any.whl",
-      "sha256": "87ac5348839a81a0d4d87802ee7b17e505c174de125541bb479f41770f24d7f8",
-      "size": 26400694,
-      "artifact_id": 15941899982,
-      "artifact_name": "meshchatnext-linux-release-x64-v0.1.44-47541802294",
-      "artifact_sha256": "35eba545602706595f280d0a4be618bc0eb7c440da2bf2ced4084c83e212f53f",
-      "artifact_size": 1030047557
+      "name": "meshchat_next-0.1.46-py3-none-any.whl",
+      "member": "meshchat_next-0.1.46-py3-none-any.whl",
+      "sha256": "daf57573ada3dc13e1679376cfadc7591bf2da520f61d1a43f7043b3ffa63567",
+      "size": 26434672,
+      "artifact_id": 16808073949,
+      "artifact_name": "meshchatnext-linux-release-x64-v0.1.46-49389018329",
+      "artifact_sha256": "135d89597207be05173991c6f2e323f65d4df68215777ef5da24496e704b74ee",
+      "artifact_size": 1160668360
     },
     {
       "name": "meshchatnext-frontend.zip",
       "member": "meshchatnext-frontend.zip",
-      "sha256": "3c1c395eda881ae9a50f0353854efd518e89a3a6ecab66a54b4390e5cfc798f8",
-      "size": 24144760,
-      "artifact_id": 15941464089,
-      "artifact_name": "meshchatnext-linux-release-arm64-v0.1.44-47541802294",
-      "artifact_sha256": "56bb40167281a5534e6b631b98a6baf62d20087d54bba27047204c3d5dd2bd2e",
-      "artifact_size": 557216658
+      "sha256": "de52846df15ea7c57a0dce17df526ba457a39306f98caac6f06875d19a5a2ecb",
+      "size": 50294268,
+      "artifact_id": 16808991491,
+      "artifact_name": "meshchatnext-linux-release-arm64-v0.1.46-49389018329",
+      "artifact_sha256": "ae8a5c6ee980145316d516c0057bd8bafab8e8b187ad4bdc64ce10ae3c146c7b",
+      "artifact_size": 635441915
     }
   ]
 }

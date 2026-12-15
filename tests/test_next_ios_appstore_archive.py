@@ -14,7 +14,7 @@ spec.loader.exec_module(module)
 def archive(tmp_path):
     app = tmp_path / 'Products/Applications/NextRuntimeProbe.app'
     app.mkdir(parents=True)
-    info = dict(CFBundleIdentifier=module.BUNDLE, CFBundleShortVersionString='0.1.44',
+    info = dict(CFBundleIdentifier=module.BUNDLE, CFBundleShortVersionString='0.1.46',
                 CFBundleVersion='1.1', CFBundleExecutable='NextRuntimeProbe',
                 CFBundleSupportedPlatforms=['iPhoneOS'], UIDeviceFamily=[1, 2],
                 DTSDKName='iphoneos26.2', DTXcode='2620',
@@ -30,7 +30,7 @@ def archive(tmp_path):
     (app / 'Info.plist').write_bytes(plistlib.dumps(info))
     (tmp_path / 'Info.plist').write_bytes(plistlib.dumps(dict(ApplicationProperties=dict(
         ApplicationPath='Applications/NextRuntimeProbe.app', CFBundleIdentifier=module.BUNDLE,
-        CFBundleShortVersionString='0.1.44', CFBundleVersion='1.1'))))
+        CFBundleShortVersionString='0.1.46', CFBundleVersion='1.1'))))
     (app / 'PrivacyInfo.xcprivacy').write_bytes(plistlib.dumps(dict(NSPrivacyAccessedAPITypes=[dict(NSPrivacyAccessedAPIType='NSPrivacyAccessedAPICategory'+key,NSPrivacyAccessedAPITypeReasons=values) for key,values in [('UserDefaults',['CA92.1']),('SystemBootTime',['35F9.1']),('FileTimestamp',['C617.1','3B52.1']),('DiskSpace',['E174.1'])]])) )
     for name in ('NextRuntimeProbe', 'Assets.car', 'AppIcon60x60@2x.png', 'AppIcon76x76@2x.png', 'Frameworks/Python.framework/Python',
                  'Frameworks/FamilyVoiceCodecs.framework/FamilyVoiceCodecs',

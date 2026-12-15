@@ -103,7 +103,7 @@ class MobileFileSyncService(FileSyncService):
 
     def _on_resource_advert(self, advertisement):
         try:
-            if not self.link_allowed(advertisement.link) or not super()._on_resource_advert(advertisement):
+            if not self.link_allowed(advertisement.link):
                 return False
             size = advertisement.get_data_size()
             segment = advertisement.get_hash()
@@ -124,6 +124,8 @@ class MobileFileSyncService(FileSyncService):
                 elif (index != 1 or first != segment or len(self.reservations) >= 2
                         or shutil.disk_usage(self.sync_directory).free <= size + sum(v[0] for v in self.reservations.values()) + RESERVE):
                     return False
+                if not super()._on_resource_advert(advertisement):
+                    return False
                 self.reservations[key] = (size, index, count, segment)
             return True
         except Exception:
@@ -133,6 +135,8 @@ class MobileFileSyncService(FileSyncService):
         with self.receive_lock:
             self.reservations.pop((id(resource.link), getattr(resource, "original_hash", resource.hash)), None)
         if not self.link_allowed(resource.link):
+            self._release_inbound_resource(resource.link)
+            self._discard_resource_data(resource)
             with contextlib.suppress(Exception): resource.cancel()
             return
         super()._on_resource_concluded(resource)

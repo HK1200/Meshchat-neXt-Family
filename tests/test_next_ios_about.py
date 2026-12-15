@@ -44,7 +44,7 @@ def test_pinned_about_adapter_rejects_changes_and_preserves_upstream_module(tmp_
     import subprocess
     spec=importlib.util.spec_from_file_location('about_frontend',ROOT/'ios/NextRuntimeProbe/about_frontend.py')
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-    source=(ROOT/'tests/fixtures/next-044-about-page.js.txt').read_bytes()
+    source=(ROOT/'tests/fixtures/next-046-about-page.js.txt').read_bytes()
     assert hashlib.sha256(source).hexdigest()==module.SHA256
     path=tmp_path/module.CHUNK;path.parent.mkdir(parents=True);path.write_bytes(source)
     module.stage(tmp_path)
