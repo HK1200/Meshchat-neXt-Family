@@ -149,8 +149,11 @@ class NativeCallPlayback(PCMPlaybackBuffer):
 
     def pull(self):
         chunk = super().pull()
-        if chunk:
-            # clear() empties each call, but the engine has already started.
+        if chunk and self.cold:
+            # The same profile can rebuffer without clear() or a frame change.
+            # Only the first playback needs the additional engine startup time.
+            if self.frame_ms == 400 and self.start_delay_ms == 360:
+                self.start_delay_ms = 240
             self.cold = False
         return chunk
 

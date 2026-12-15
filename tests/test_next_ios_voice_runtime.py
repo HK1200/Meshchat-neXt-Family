@@ -818,3 +818,33 @@ def test_room_for_cold_audio_does_not_expand_other_profiles():
             await voice.close()
             db.close()
     asyncio.run(run())
+
+
+def test_cold_codec2_reserve_expires_before_same_call_rebuffer():
+    """Only the initial pull waits 360 ms. Later gaps in the same call use 240 ms."""
+    async def run():
+        voice, _, db = fixture()
+        now = [0.]
+        voice.clock = lambda: now[0]
+        try:
+            buf = voice.playback
+            frame = b"\x11\x22" * 19_200
+            for index, delay_ms in enumerate((360, 240, 240)):
+                now[0] = float(index)
+                assert buf.append(frame)
+                start = now[0] + delay_ms / 1000
+                now[0] = start - .001
+                assert not buf.pull()
+                played = bytearray()
+                for tick in range(20):
+                    now[0] = start + tick * .020
+                    played.extend(buf.pull())
+                assert played == frame
+                now[0] = start + .45
+                assert not buf.pull()
+                assert buf.underruns == index + 1
+            assert not buf.dropped_bytes
+        finally:
+            await voice.close()
+            db.close()
+    asyncio.run(run())
