@@ -32,8 +32,19 @@ final class FamilyAutomaticCallUITests: XCTestCase {
         let guardian = app.buttons["guardian-settings"]
         XCTAssertTrue(guardian.waitForExistence(timeout: 20), app.debugDescription)
         guardian.tap()
-        fill(app.secureTextFields["unlock-password"], password)
-        app.buttons["Unlock"].tap()
+        // Use the isolated fixture's visibility control so fill can wait for
+        // the entire synthetic value before we hide it and submit once.
+        let show = app.buttons["Show password"]
+        XCTAssertTrue(show.waitForExistence(timeout: 10), app.debugDescription)
+        show.tap()
+        fill(app.textFields["unlock-password"], password)
+        app.buttons["Hide password"].tap()
+        let locked = app.secureTextFields["unlock-password"]
+        XCTAssertTrue(locked.waitForExistence(timeout: 10))
+        let unlock = app.buttons["Unlock"]
+        unlock.tap()
+        XCTAssertTrue(unlock.waitForNonExistence(timeout: 15), app.debugDescription)
+        XCTAssertFalse(locked.exists, app.debugDescription)
         // The personal/simulator app exposes the explanation, but cannot enroll
         // Apple pushes, acquire credentials or silently enable background calls.
         let settings = app.descendants(matching: .any).matching(identifier: "guardian-settings-form").firstMatch
@@ -114,7 +125,9 @@ final class FamilyAutomaticCallUITests: XCTestCase {
         field.typeText(value)
         if field.elementType != .secureTextField {
             let entered = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: field)
-            let result = XCTWaiter.wait(for: [entered], timeout: 10)
+            // A busy simulator can take more than ten seconds to finish a
+            // single keystroke sequence. Wait for the full value without retyping.
+            let result = XCTWaiter.wait(for: [entered], timeout: 30)
             // Preserve the untruncated synthetic value if input still differs;
             // the accessibility hierarchy shortens long text to an ellipsis.
             XCTAssertEqual(field.value as? String, value)
