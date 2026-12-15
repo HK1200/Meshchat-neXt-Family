@@ -118,3 +118,26 @@ def test_invalid_boot_deadlines_never_launch_a_child(monkeypatch, tmp_path, time
     monkeypatch.setattr(boot.subprocess, 'Popen', lambda *a, **k: pytest.fail('Unbounded boot started'))
     with pytest.raises(ValueError, match='bounded positive deadline'):
         boot.boot(ID, tmp_path/'invalid-deadline.json', timeout=timeout)
+
+
+@pytest.mark.parametrize('output', [
+    b'Status=3, isTerminal=YES, Elapsed=04:10.\n\tData Migration Failed\n',
+    b'Status=2, isTerminal=NO, Elapsed=04:08.\n\tWaiting on Data Migration\n',
+    b'Status=3, isTerminal=YES, Elapsed=04:10.\n',
+])
+def test_zero_exit_does_not_override_unsuccessful_simulator_status(monkeypatch, tmp_path, output):
+    fake(monkeypatch, output=output)
+    report = tmp_path / 'unsuccessful.json'
+    with pytest.raises(RuntimeError, match='before app tests'):
+        boot.boot(ID, report)
+    result = json.loads(report.read_text())
+    assert result['returncode'] == 0 and not result['ok'] and not result['timed_out']
+    assert report.with_suffix('.log').read_bytes() == output
+
+
+def test_completed_migration_accepts_only_final_status(monkeypatch, tmp_path):
+    fake(monkeypatch, output=(
+        b'Status=2, isTerminal=NO, Elapsed=02:45.\n\tWaiting on Data Migration\n'
+        b'Status=4294967295, isTerminal=YES, Elapsed=06:33.\n\tFinished\n'
+    ))
+    assert boot.boot(ID, tmp_path / 'completed.json')['ok']

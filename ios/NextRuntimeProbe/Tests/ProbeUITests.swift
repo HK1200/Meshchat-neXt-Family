@@ -643,6 +643,12 @@ final class ProbeUITests: XCTestCase {
         revealWebButton(add, in: web); add.tap()
         let name = web.staticTexts["Private UI forward"].firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 20), app.debugDescription)
+        // On compact displays the success banner intercepts taps even
+        // when WebKit reports the switch underneath as hittable. Wait for
+        // it to leave before locating the switch. Never repeat a toggle.
+        let added = web.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS[c] %@", "Forwarding rule added")).firstMatch
+        XCTAssertTrue(added.waitForNonExistence(timeout: 20), app.debugDescription)
         let toggle = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Toggle forwarding rule ")).firstMatch
         revealWebButton(toggle, in: web); toggle.tap()
         let disabled = web.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Disabled")).firstMatch

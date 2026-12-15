@@ -1,6 +1,7 @@
 """Bound simulator OS boot before app tests; never accept a partial boot."""
 import argparse
 import json
+import re
 from pathlib import Path
 import subprocess
 import time
@@ -38,10 +39,15 @@ def boot(identifier, report, *, timeout=MAX_BOOT_SECONDS, command=None):
     report.parent.mkdir(parents=True, exist_ok=True)
     log = report.with_suffix('.log')
     log.write_bytes(output[-524288:])
+    # simctl can exit zero after a terminal migration failure. When it
+    # reports progress, require the final status to be Finished. Already
+    # booted devices can return success without any progress records.
+    statuses = re.findall(rb'Status=(-?\d+),\s*isTerminal=(YES|NO)\b', output)
+    finished = not statuses or statuses[-1] in ((b'4294967295', b'YES'), (b'-1', b'YES'))
     result = {'phase': 'simulator_os_boot', 'simulator': identifier,
               'app_tests_started': False, 'deadline_seconds': timeout,
               'elapsed_seconds': round(elapsed, 3), 'returncode': process.returncode,
-              'timed_out': expired, 'ok': not expired and process.returncode == 0,
+              'timed_out': expired, 'ok': not expired and process.returncode == 0 and finished,
               'log': log.name, 'output_truncated': len(output) > 524288}
     report.write_text(json.dumps(result, indent=2) + '\n')
     if not result['ok']:
