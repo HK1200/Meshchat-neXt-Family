@@ -16,6 +16,7 @@ on:
       - 'ios/NextRuntimeProbe/test-simulators.sh'
       - 'ios/NextRuntimeProbe/verify-appstore-archive.py'
       - 'tests/test_next_testflight.py'
+      - 'tests/check_next_codesign.py'
 
 permissions:
   contents: read
@@ -33,6 +34,8 @@ jobs:
         run: |
           xcodebuild -help > "$RUNNER_TEMP/xcode-help.txt" 2>&1
           grep -i 'testFlightInternalTestingOnly' "$RUNNER_TEMP/xcode-help.txt"
+      - name: Read entitlements from a disposable ad hoc Mac fixture
+        run: python3 tests/check_next_codesign.py
       - name: Install XcodeGen
         run: command -v xcodegen || brew install xcodegen
       - name: Prepare neXt from published inputs

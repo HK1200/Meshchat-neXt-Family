@@ -147,6 +147,7 @@ def test_full_command_order_and_cleanup(tmp_path, config, profile, monkeypatch, 
         if '--extract-certificates' in args:
             (cwd / 'codesign0').write_bytes(b'wrong' if failure == 'leaf' else CERT)
         if '--entitlements' in args:
+            assert args[:5] == ('codesign', '-d', '--entitlements', '-', '--xml') and capture
             if failure == 'entitlements':
                 profile['Entitlements']['aps-environment'] = 'development'
             return plistlib.dumps(profile['Entitlements'])
@@ -200,3 +201,9 @@ def test_workflow_scopes_credentials_to_manual_distribution_step():
     assert "vars.NEXT_APPLE_DISTRIBUTION_ENABLED == 'true'" in distribution
     assert 'secrets.APPLE_PROFILE_BASE64' not in text
     assert 'secrets.' not in distribution.split('Sign, verify and export neXt')[0]
+
+
+def test_rejects_unparseable_signature_output(monkeypatch):
+    monkeypatch.setattr(tf, 'command', lambda *args, **kwargs: b'[Dict] { 1 key/value pair }')
+    with pytest.raises(plistlib.InvalidFileException):
+        tf.signed_entitlements('fixture')
