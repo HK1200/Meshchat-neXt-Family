@@ -111,7 +111,13 @@ Timely alerts during suspension still need a push provider that can detect new r
 
 [Python embedding on iOS](https://docs.python.org/3.14/using/ios.html) · [Apple device and simulator testing](https://developer.apple.com/documentation/xcode/building-and-running-an-app) · [iOS background execution](https://developer.apple.com/documentation/uikit/extending-your-app-s-background-execution-time) · [Apple push notifications](https://developer.apple.com/documentation/usernotifications/setting-up-a-remote-notification-server)
 
-## Internal TestFlight on a stock iPad
+## Internal TestFlight for Meshchat neXt
+
+Use the [neXt signing and upload guide](NextRuntimeProbe/TESTFLIGHT.md) for
+`org.meshchat.next.ios`. The workflow defaults to a credential-free archive
+check. Signed builds and internal uploads require separate manual runs.
+
+## Family internal TestFlight on a stock iPad
 
 The live app supports iPadOS 17 and later. Its bundle ID is
 `org.meshchat.family.ios.live`. The **Family iOS simulator** workflow can
@@ -127,7 +133,7 @@ account holder should complete Apple's encryption export-compliance answers
 for Family's Reticulum and TLS features in App Store Connect.
 
 Configure a GitHub environment named `ios-beta` restricted to the reviewed
-`main` branch after Apple enrollment is explicitly approved. Keep the repository variable `APPLE_DISTRIBUTION_ENABLED` unset or false while enrollment is on hold. Add these environment secrets through GitHub's
+`main` branch after Apple membership is active. Keep the repository variable `APPLE_DISTRIBUTION_ENABLED` unset or false until Family signing is configured. Add these environment secrets through GitHub's
 settings or CLI.
 
 | Secret | Value |
@@ -226,8 +232,7 @@ The retained archive and validation report check iPhone/iPad support, native
 runtime libraries, privacy and permission declarations, upstream notices and
 absence of simulator credentials or a personal provisioning profile. These are
 packaging checks, not App Store approval or a claim that the remaining physical
-and suspended-delivery checks have passed. Apple enrollment, distribution
-signing, push entitlements, TestFlight and submission remain on hold.
+and suspended-delivery checks have passed. Distribution signing, push entitlements and TestFlight processing require separate verification.
 
 
 ### neXt RNCP files under verification
