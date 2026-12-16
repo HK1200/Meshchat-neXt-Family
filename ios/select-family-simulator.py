@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 import uuid
 
@@ -44,14 +45,30 @@ def select(inventory, family, *, store=False, phone_class='large'):
                 store_capture=store, display_class=display, physical_device=False)
 
 
+def fresh_phone(inventory, target):
+    if target['family'] != 'iPhone' or target['store_capture']:
+        raise ValueError('Fresh phones are for functional iPhone runs only')
+    helper = Path(__file__).parent / 'NextRuntimeProbe' / 'fresh-simulator.py'
+    created = subprocess.check_output(
+        [sys.executable, str(helper), target['simulator'], target['family']], text=True).strip()
+    existing = {row['udid'].lower() for rows in inventory['devices'].values() for row in rows}
+    if str(uuid.UUID(created)) != created.lower() or created.lower() in existing:
+        raise ValueError('Expected a new disposable simulator identifier')
+    return dict(target, template_simulator=target['simulator'], simulator=created)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('family', choices=('iPhone', 'iPad'))
+    parser.add_argument('--fresh-phone', action='store_true')
     parser.add_argument('--store', action='store_true')
     parser.add_argument('--phone-class', choices=('large', 'compact'), default='large')
     parser.add_argument('--report', type=Path, required=True)
     args = parser.parse_args()
-    result = select(json.load(sys.stdin), args.family, store=args.store, phone_class=args.phone_class)
+    inventory = json.load(sys.stdin)
+    result = select(inventory, args.family, store=args.store, phone_class=args.phone_class)
+    if args.fresh_phone:
+        result = fresh_phone(inventory, result)
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(result, indent=2) + '\n')
     print(result['simulator'])

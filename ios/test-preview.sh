@@ -23,11 +23,21 @@ if [[ "$store_capture" == 1 ]]; then
 fi
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+fresh_phone=0
 selection=("$device_family" --report "RuntimeBuild/results/$scheme-$device_family-simulator-summary.json")
 if [[ "$store_capture" == 1 ]]; then
     selection+=(--store --phone-class "${FAMILY_STORE_PHONE_CLASS:-large}")
+elif [[ "$device_family" == iPhone && "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]]; then
+    # The preinstalled phone can fail OS data migration before XCTest starts.
+    # Match its model and runtime using a clean simulator for this job only.
+    selection+=(--fresh-phone)
+    fresh_phone=1
 fi
 destination="$(xcrun simctl list devices available --json | python3 select-family-simulator.py "${selection[@]}")"
+
+if [[ "$fresh_phone" == 1 ]]; then
+    trap 'python3 NextRuntimeProbe/boot-simulator.py "$destination" --cleanup-owned || true' EXIT
+fi
 
 # Require a completed simulator OS boot and retain its diagnostics separately
 # from app assertions. This target is from simctl, never a physical device.
