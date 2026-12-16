@@ -3,6 +3,14 @@ set -euo pipefail
 
 family_ios="$(cd -- "${1:?Pass the Family checkout ios directory}" && pwd)"
 mode="${2:-simulators}"
+# Generate the exact Store project in a credential-free step on the same runner.
+prepare_testflight=false
+if [[ "$mode" == testflight-prepare ]]; then
+    : "${GITHUB_OUTPUT:?TestFlight preparation requires a job output file}"
+    [[ -z "${NEXT_IOS_CANDIDATE_INPUTS_DIR:-}" ]] || { echo "Use released inputs for TestFlight" >&2; exit 2; }
+    prepare_testflight=true
+    mode=appstore
+fi
 case "$mode" in simulators|device|inspection-device|appstore) ;; *) exit 2 ;; esac
 # macOS ships Bash 3.2: expanding an empty array under nounset fails.
 # Pass an explicit empty build setting for the normal personal-signing case.
@@ -174,6 +182,13 @@ schemes:
 YAML
     python3 "$family_ios/build-sip.py" iphoneos arm64
     xcodegen generate --spec device.yml
+    if [[ "$prepare_testflight" == true ]]; then
+        # The generated project uses absolute symlinks into this checkout.
+        # Keep it only for the next step on this ephemeral hosted runner.
+        printf 'project=%s\n' "$scratch" >> "$GITHUB_OUTPUT"
+        trap - EXIT
+        exit 0
+    fi
     if [[ "$mode" == appstore ]]; then
         archive="$family_ios/RuntimeBuild/Next.xcarchive"
         xcodebuild archive -project NextRuntimeProbe.xcodeproj -scheme NextRuntimeProbe \

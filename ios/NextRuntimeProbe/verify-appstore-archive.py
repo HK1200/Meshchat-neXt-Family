@@ -11,6 +11,15 @@ BUNDLE = 'org.meshchat.next.ios'
 
 
 def verify(archive):
+    """The original unsigned archive gate never accepts provisioning or signatures."""
+    app = Path(archive) / 'Products/Applications/NextRuntimeProbe.app'
+    assert not (app / 'embedded.mobileprovision').exists(), 'Unsigned archive contains a personal profile'
+    assert not (app / '_CodeSignature').exists(), 'Unsigned app unexpectedly signed'
+    return dict(verify_contents(archive), unsigned=True, personal_profile_absent=True)
+
+
+def verify_contents(archive):
+    """Common payload checks. The caller verifies the expected signing state."""
     archive = Path(archive)
     metadata = plistlib.loads((archive / 'Info.plist').read_bytes())
     properties = metadata['ApplicationProperties']
@@ -47,8 +56,6 @@ def verify(archive):
 
     assert tuple(map(int, info['MinimumOSVersion'].split('.'))) >= (17, 0)
     assert info.get('NextPushEnvironment') == 'production', 'App Store push environment must be production'
-    assert not (app / 'embedded.mobileprovision').exists(), 'Unsigned archive contains a personal profile'
-    assert not (app / '_CodeSignature').exists(), 'Unsigned app unexpectedly signed'
     assert {'audio', 'voip', 'location', 'bluetooth-central'} <= set(info['UIBackgroundModes'])
     for key in ('NSMicrophoneUsageDescription', 'NSBluetoothAlwaysUsageDescription',
                 'NSLocalNetworkUsageDescription', 'NSCameraUsageDescription',
@@ -77,7 +84,7 @@ def verify(archive):
                    for path in app.rglob('*')), 'Test fixture included in production archive'
     return dict(bundle_identifier=BUNDLE, version=info['CFBundleShortVersionString'],
                 build=info['CFBundleVersion'], sdk=sdk, xcode=toolchain, submission_toolchain_verified=True,
-                unsigned=True, compiled_app_icon_verified=True, production_push_configuration_present=True, live_APNs_delivery_verified=False, personal_profile_absent=True,
+                compiled_app_icon_verified=True, production_push_configuration_present=True, live_APNs_delivery_verified=False,
                 simulator_fixtures_absent=True, developer_web_inspection_absent=True, iphone_and_ipad=True,
                 privacy_manifest_present=True, native_runtime_and_notices_present=True,
                 executable_sha256=hashlib.file_digest((app / 'NextRuntimeProbe').open('rb'), 'sha256').hexdigest(),
