@@ -730,3 +730,121 @@ def test_large_codec_frames_survive_recorded_jitter_on_a_fixed_playback_clock(sa
             await voice.close()
             db.close()
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("first_pull,second_frame", [(.70, .40), (.0, .72)])
+def test_cold_codec2_playback_keeps_the_opening_audio(first_pull, second_frame):
+    """Model a late hardware start and a late second packet independently."""
+    async def run():
+        voice, _, db = fixture()
+        now = [0.]
+        voice.clock = lambda: now[0]
+        try:
+            await voice.configure(True)
+            identity, peer = connect(voice)
+            await voice.dial(peer)
+            voice.transport_event(voice.engine, "established", identity)
+            identifier = voice.call.id
+            arrivals = [0., second_frame] + [i * .4 for i in range(2, 15)]
+            expected, played = bytearray(), bytearray()
+            for tick in range(290):
+                now[0] = tick * .02
+                while arrivals and arrivals[0] <= now[0] + 1e-8:
+                    packet = bytes([len(arrivals), 0]) * 19_195
+                    expected.extend(packet)
+                    await voice.client.send_bytes(packet)
+                    arrivals.pop(0)
+                if now[0] >= first_pull:
+                    played.extend(voice.pull(identifier))
+                assert len(voice.received) <= 3 * 38_400
+            assert len(played) > 4 * 96_000
+            assert voice.playback.underruns == 0
+            assert voice.dropped_bytes == 0
+            assert played + voice.received == expected
+        finally:
+            await voice.close()
+            db.close()
+    asyncio.run(run())
+
+
+def test_cold_reserve_is_bounded_and_warm_calls_keep_their_latency():
+    async def run():
+        voice, _, db = fixture()
+        now = [0.]
+        voice.clock = lambda: now[0]
+        try:
+            buf = voice.playback
+            frame = b"\x11\x22" * 19_200
+            assert buf.append(frame)
+            now[0] = .359
+            assert not buf.pull()
+            now[0] = .36
+            assert buf.pull() == frame[:1920]
+            buf.clear()
+            assert buf.append(frame)
+            now[0] = .601
+            assert buf.pull() == frame[:1920]
+            buf.clear()
+            for _ in range(8):
+                assert buf.append(frame)
+            assert len(buf.pcm) == buf.capacity_bytes == 3 * len(frame)
+            assert buf.dropped_bytes == 5 * len(frame)
+            buf.clear()
+            assert buf.append(b"\x12\x34" * 48_000)
+            assert len(buf.pcm) == buf.capacity_bytes == buf.dropped_bytes == 48_000
+            buf.clear()
+            assert buf.append(frame[:5_760])
+            assert buf.pull() == frame[:1920]
+            assert buf.start_delay_ms == 0
+        finally:
+            await voice.close()
+            db.close()
+    asyncio.run(run())
+
+
+def test_room_for_cold_audio_does_not_expand_other_profiles():
+    async def run():
+        voice, _, db = fixture()
+        try:
+            buf = voice.playback
+            for milliseconds, capacity in [(400, 115_200), (320, 61_440), (200, 48_000), (20, 48_000)]:
+                assert buf.append(b"\x11\x22" * (milliseconds * 48))
+                assert buf.capacity_bytes == capacity
+                assert len(buf.pcm) <= capacity
+            buf.clear()
+            assert not buf.pcm and buf.ready_at is None
+            assert buf.capacity_bytes == 48_000
+        finally:
+            await voice.close()
+            db.close()
+    asyncio.run(run())
+
+
+def test_cold_codec2_reserve_expires_before_same_call_rebuffer():
+    """Only the initial pull waits 360 ms. Later gaps in the same call use 240 ms."""
+    async def run():
+        voice, _, db = fixture()
+        now = [0.]
+        voice.clock = lambda: now[0]
+        try:
+            buf = voice.playback
+            frame = b"\x11\x22" * 19_200
+            for index, delay_ms in enumerate((360, 240, 240)):
+                now[0] = float(index)
+                assert buf.append(frame)
+                start = now[0] + delay_ms / 1000
+                now[0] = start - .001
+                assert not buf.pull()
+                played = bytearray()
+                for tick in range(20):
+                    now[0] = start + tick * .020
+                    played.extend(buf.pull())
+                assert played == frame
+                now[0] = start + .45
+                assert not buf.pull()
+                assert buf.underruns == index + 1
+            assert not buf.dropped_bytes
+        finally:
+            await voice.close()
+            db.close()
+    asyncio.run(run())
