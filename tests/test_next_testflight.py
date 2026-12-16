@@ -18,7 +18,8 @@ SPEC.loader.exec_module(tf)
 TEAM = "ABCDEFGHIJ"
 UUID = "12345678-1234-1234-1234-123456789abc"
 CERT = b"synthetic-distribution-cert"
-IDENTITY = tf.fingerprint(CERT)
+IDENTITY = 'ABC1' * 10
+PEM = tf.ssl.DER_cert_to_PEM_cert(CERT)
 
 
 @pytest.fixture
@@ -51,10 +52,14 @@ def test_certificate_must_be_unique_and_in_profile(profile):
     listing = f'1) {IDENTITY} "Apple Distribution: Test"\n'
     for invalid in ('', listing * 2, listing.replace('Distribution', 'Development')):
         with pytest.raises(SystemExit):
-            tf.select_identity(invalid, profile)
+            tf.select_identity(invalid, PEM, profile)
+    for invalid in ('', PEM * 2, tf.ssl.DER_cert_to_PEM_cert(CERT + b'extra')):
+        with pytest.raises(SystemExit, match='certificate'):
+            tf.select_identity(listing, invalid, profile)
+    assert tf.select_identity(listing, PEM, profile) == (IDENTITY, CERT)
     profile['DeveloperCertificates'] = [b'different']
     with pytest.raises(SystemExit, match='certificate'):
-        tf.select_identity(listing, profile)
+        tf.select_identity(listing, PEM, profile)
 
 
 @pytest.fixture
@@ -116,6 +121,9 @@ def test_full_command_order_and_cleanup(tmp_path, config, profile, monkeypatch, 
             return plistlib.dumps(profile)
         if args[:2] == ('security', 'list-keychains') and capture:
             return b'"/original login.keychain-db"'
+        if args[:2] == ('security', 'find-certificate'):
+            assert args[2:6] == ('-a', '-p', '-c', 'Apple Distribution:')
+            return PEM.encode()
         if args[:2] == ('security', 'find-identity'):
             return f'1) {IDENTITY} "Apple Distribution: Test"'.encode()
         if args[:2] == ('xcodebuild', 'archive'):

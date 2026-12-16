@@ -4,7 +4,6 @@ import argparse
 import base64
 import contextlib
 import datetime
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -13,6 +12,7 @@ import re
 import runpy
 import secrets
 import shlex
+import ssl
 import subprocess
 import tempfile
 
@@ -50,17 +50,16 @@ def validate_profile(profile, team):
             'Invalid provisioning profile UUID')
 
 
-def fingerprint(cert):
-    # security find-identity and Xcode identify signing certificates by SHA-1.
-    return hashlib.sha1(cert, usedforsecurity=False).hexdigest().upper()
-
-
-def select_identity(listing, profile):
+def select_identity(listing, certificates, profile):
+    # Only use the macOS identity selector for Xcode. Compare complete certificates.
     identities = re.findall(r'\b([A-F0-9]{40})\s+"Apple Distribution:', listing)
     require(len(identities) == 1, 'Expected exactly one Apple Distribution identity')
-    require(identities[0] in {fingerprint(c) for c in profile['DeveloperCertificates']},
+    blocks = re.findall(r'-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----', certificates, re.S)
+    require(len(blocks) == 1, 'Expected exactly one Apple Distribution certificate')
+    leaf = ssl.PEM_cert_to_DER_cert(blocks[0])
+    require(leaf in profile['DeveloperCertificates'],
             'The selected profile does not include this distribution certificate')
-    return identities[0]
+    return identities[0], leaf
 
 
 def write_private(path, encoded):
@@ -100,7 +99,10 @@ def signing_material(directory, config):
                 '-s', '-k', password, keychain, capture=True)
         command('security', 'list-keychains', '-d', 'user', '-s', keychain, *old)
         listing = command('security', 'find-identity', '-v', '-p', 'codesigning', keychain, capture=True)
-        yield profile, select_identity(listing.decode(), profile), profile_file
+        certificates = command('security', 'find-certificate', '-a', '-p', '-c',
+                               'Apple Distribution:', keychain, capture=True)
+        identity, leaf = select_identity(listing.decode(), certificates.decode(), profile)
+        yield profile, identity, profile_file, leaf
 
 
 def archive_project(project, archive, build, signing):
@@ -112,12 +114,12 @@ def archive_project(project, archive, build, signing):
             'CODE_SIGN_ENTITLEMENTS=AppPush.entitlements', *signing, cwd=project)
 
 
-def verify_signature(app, profile_file, team, identity, directory):
+def verify_signature(app, profile_file, team, leaf, directory):
     command('codesign', '--verify', '--deep', '--strict', app)
     require((app / 'embedded.mobileprovision').read_bytes() == profile_file.read_bytes(),
             'Unexpected embedded profile')
     command('codesign', '-d', '--extract-certificates', app, cwd=directory)
-    require(fingerprint((directory / 'codesign0').read_bytes()) == identity, 'Incorrect signing certificate')
+    require((directory / 'codesign0').read_bytes() == leaf, 'Incorrect signing certificate')
     ent = plistlib.loads(command('codesign', '-d', '--entitlements', '-', app, capture=True))
     require(ent.get('application-identifier') == f'{team}.{BUNDLE}'
             and ent.get('com.apple.developer.team-identifier') == team
@@ -190,7 +192,7 @@ def main():
         app = archive / 'Products/Applications/NextRuntimeProbe.app'
         signing = ['CODE_SIGNING_ALLOWED=NO']
         if args.mode != 'check':
-            profile, identity, profile_file = stack.enter_context(signing_material(directory, config))
+            profile, identity, profile_file, leaf = stack.enter_context(signing_material(directory, config))
             team, uuid = config['NEXT_APPLE_TEAM_ID'], profile['UUID']
             signing = ['CODE_SIGN_STYLE=Manual', f'DEVELOPMENT_TEAM={team}',
                        f'CODE_SIGN_IDENTITY={identity}', f'PROVISIONING_PROFILE_SPECIFIER={uuid}']
@@ -198,7 +200,7 @@ def main():
         if args.mode == 'check':
             proof = CHECKS['verify'](archive)
         else:
-            verify_signature(app, profile_file, team, identity, directory)
+            verify_signature(app, profile_file, team, leaf, directory)
             proof = CHECKS['verify_contents'](archive)
         require(proof['build'] == build, 'Archive build number mismatch')
         command('python3', HERE.parent / 'install-framework-privacy.py', '--check-only', app, capture=True)
