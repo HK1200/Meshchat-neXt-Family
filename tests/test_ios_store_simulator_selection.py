@@ -91,3 +91,17 @@ def test_fresh_phone_excludes_store_and_tablet_runs(family, store):
     value = inventory()
     with pytest.raises(ValueError):
         module.fresh_phone(value, module.select(value, family, store=store))
+
+
+def test_hosted_phone_prefers_compact_pro_on_latest_runtime_only():
+    value = inventory()
+    air = dict(name='iPhone Air', udid='00000000-0000-0000-0000-000000000005', isAvailable=True)
+    value['devices']['com.apple.CoreSimulator.SimRuntime.iOS-26-5'].append(air)
+    assert module.select(value, 'iPhone')['name'] == 'iPhone Air'
+    preferred = module.select(value, 'iPhone', prefer_compact_pro=True)
+    assert preferred['name'] == 'iPhone 17 Pro'
+    assert preferred['display_class'] == 'functional-test'
+    value['devices']['com.apple.CoreSimulator.SimRuntime.iOS-26-6'] = [dict(
+        air, udid='00000000-0000-0000-0000-000000000006')]
+    latest = module.select(value, 'iPhone', prefer_compact_pro=True)
+    assert latest['name'] == 'iPhone Air' and latest['runtime'].endswith('26-6')

@@ -9,7 +9,7 @@ import sys
 import uuid
 
 
-def select(inventory, family, *, store=False, phone_class='large'):
+def select(inventory, family, *, store=False, phone_class='large', prefer_compact_pro=False):
     if family not in ('iPhone', 'iPad') or phone_class not in ('large', 'compact'):
         raise ValueError('Choose a supported simulator family and display class')
     candidates = []
@@ -36,10 +36,13 @@ def select(inventory, family, *, store=False, phone_class='large'):
             # requires the exact identifier spelling in the SDK inventory.
             if str(uuid.UUID(identifier)) != identifier.lower():
                 raise ValueError('Expected the canonical installed simulator identifier')
-            candidates.append((version, name, identifier, runtime))
+            # Fresh Air simulators have also failed OS migration. Prefer the
+            # compact Pro used by the native suite within the newest runtime.
+            preferred = prefer_compact_pro and name.endswith(' Pro')
+            candidates.append((version, preferred, name, identifier, runtime))
     if not candidates:
         raise ValueError('No compatible installed simulator for the requested display class')
-    _, name, identifier, runtime = max(candidates)
+    _, _, name, identifier, runtime = max(candidates)
     display = ('13-inch' if family == 'iPad' else ('6.9-inch' if phone_class == 'large' else '6.3-inch')) if store else 'functional-test'
     return dict(simulator=identifier, name=name, runtime=runtime, family=family,
                 store_capture=store, display_class=display, physical_device=False)
@@ -66,7 +69,8 @@ if __name__ == '__main__':
     parser.add_argument('--report', type=Path, required=True)
     args = parser.parse_args()
     inventory = json.load(sys.stdin)
-    result = select(inventory, args.family, store=args.store, phone_class=args.phone_class)
+    result = select(inventory, args.family, store=args.store, phone_class=args.phone_class,
+                    prefer_compact_pro=args.fresh_phone)
     if args.fresh_phone:
         result = fresh_phone(inventory, result)
     args.report.parent.mkdir(parents=True, exist_ok=True)
