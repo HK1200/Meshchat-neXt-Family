@@ -425,8 +425,8 @@ public class MainActivity extends Activity {
                 != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             if (ownedPermission) return;
             ownedPermission = true;
-            requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION,
-                    android.Manifest.permission.ACCESS_COARSE_LOCATION}, MAP_LOCATION_PERMISSION);
+            // Region selection needs only an approximate fix. Sharing has its own permission flow.
+            requestPermissions(new String[]{android.Manifest.permission.ACCESS_COARSE_LOCATION}, MAP_LOCATION_PERMISSION);
         } else {
             mapDownload.start(useLocation);
         }
