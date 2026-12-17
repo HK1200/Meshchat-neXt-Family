@@ -22,9 +22,15 @@ def main(folder, public, drop_test=False, attachment_echo=False, location_echo=F
     capture_message = "Made it home safely." if store_capture else None
     capture_reply = "Thanks! I will be there soon." if store_capture else None
     capture_dialogue = [
-        {"message": "I'm heading home.", "reply": "I'll meet you there."},
-        {"message": "The offline map worked.", "reply": "Good to hear. Call when you're ready."},
-        {"message": "Made it home safely.", "reply": "Thanks! I'll be there soon."},
+        {"message": "Made it to the lake.", "reply": "How was the trail?"},
+        {"message": "A bit muddy by the bridge.", "reply": "Did you take the ridge path?"},
+        {"message": "Yes, the view was worth it.", "reply": "Take me next time!"},
+        {"message": "How about next weekend?", "reply": "Saturday works for me."},
+        {"message": "Want to catch the sunrise?", "reply": "Only if you bring coffee."},
+        {"message": "Deal. Meet at the trailhead?", "reply": "Which entrance?"},
+        {"message": "The one by the old mill.", "reply": "Got it. What time?"},
+        {"message": "Six should give us plenty of time.", "reply": "Perfect. I can bring breakfast."},
+        {"message": "Those blueberry muffins again?", "reply": "Already on the list!"},
     ] if next_capture else []
     next_replies = {row["message"]: row["reply"] for row in capture_dialogue}
     if public and nomad_browser:
@@ -68,7 +74,10 @@ def main(folder, public, drop_test=False, attachment_echo=False, location_echo=F
             time.sleep(0.2)
     identity = RNS.Identity()
     router = LXMF.LXMRouter(identity=identity, storagepath=str(folder / "lxmf"), autopeer=False, enforce_stamps=require_stamps)
-    destination = router.register_delivery_identity(identity, display_name="Mom" if store_capture else "Simulator echo peer", stamp_cost=8 if require_stamps else 0)
+    peer_name = "Mom" if store_capture else "Simulator echo peer"
+    if next_capture:
+        peer_name = "Casey"
+    destination = router.register_delivery_identity(identity, display_name=peer_name, stamp_cost=8 if require_stamps else 0)
 
     challenge = "Hello from simulator " + secrets.token_hex(4)
     reconnect_message = "Hello after reconnect " + secrets.token_hex(4) if drop_test else None

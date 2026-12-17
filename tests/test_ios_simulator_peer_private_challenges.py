@@ -88,7 +88,13 @@ def test_actual_private_fixture_echoes_all_three_native_ui_challenges(tmp_path, 
         if store_capture:
             challenges.insert(0, (fixture["captureMessage"], fixture["captureReply"], True))
         if next_capture:
-            assert len(fixture["captureDialogue"]) == 3
+            dialogue = fixture["captureDialogue"]
+            assert len(dialogue) == 9
+            assert len({row["message"] for row in dialogue}) == len(dialogue)
+            assert len({row["reply"] for row in dialogue}) == len(dialogue)
+            assert all(row[key].strip() for row in dialogue for key in ("message", "reply"))
+            ui = (ROOT / "ios/NextRuntimeProbe/Tests/ProbeUITests.swift").read_text()
+            assert f"XCTAssertEqual(dialogue.count, {len(dialogue)})" in ui
             challenges += [(row["message"], row["reply"], False) for row in fixture["captureDialogue"]]
         else:
             assert "captureDialogue" not in fixture

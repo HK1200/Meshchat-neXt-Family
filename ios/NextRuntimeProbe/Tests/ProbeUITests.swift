@@ -1204,7 +1204,7 @@ final class ProbeUITests: XCTestCase {
         // readable conversation rather than a viewport-sized test pixel.
         verifyAttachmentExport(app)
         let dialogue = try XCTUnwrap(fixture.captureDialogue)
-        XCTAssertEqual(dialogue.count, 3)
+        XCTAssertEqual(dialogue.count, 9)
         for exchange in dialogue {
             composer.tap()
             if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { composer.tap() }
