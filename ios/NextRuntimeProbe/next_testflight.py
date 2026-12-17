@@ -19,6 +19,7 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 CHECKS = runpy.run_path(str(HERE / 'verify-appstore-archive.py'))
 BUNDLE = CHECKS['BUNDLE']
+UPLOAD_MODES = ('upload', 'store-upload')
 
 
 def require(condition, reason):
@@ -134,11 +135,11 @@ def verify_signature(app, profile_file, team, leaf, directory):
 
 
 def export_options(mode, team, identity, uuid):
-    require(mode in ('sign', 'upload'), 'Invalid TestFlight export mode')
-    return dict(method='app-store-connect', destination='upload' if mode == 'upload' else 'export',
+    require(mode in ('sign', *UPLOAD_MODES), 'Invalid export mode')
+    return dict(method='app-store-connect', destination='upload' if mode in UPLOAD_MODES else 'export',
                 signingStyle='manual', teamID=team, signingCertificate=identity,
                 provisioningProfiles={BUNDLE: uuid}, manageAppVersionAndBuildNumber=False,
-                testFlightInternalTestingOnly=True)
+                testFlightInternalTestingOnly=mode != 'store-upload')
 
 
 def export_archive(mode, archive, directory, config, identity, uuid):
@@ -146,7 +147,7 @@ def export_archive(mode, archive, directory, config, identity, uuid):
     plist = directory / 'ExportOptions.plist'
     plist.write_bytes(plistlib.dumps(options))
     auth = []
-    if mode == 'upload':
+    if mode in UPLOAD_MODES:
         key_id = config['APPLE_CONNECT_KEY_ID']
         require(re.fullmatch('[A-Z0-9]{10}', key_id), 'Invalid App Store Connect key ID')
         key = directory / f'AuthKey_{key_id}.p8'
@@ -160,7 +161,7 @@ def export_archive(mode, archive, directory, config, identity, uuid):
 
 
 def settings(mode):
-    require(mode in ('check', 'sign', 'upload'), 'Unsupported mode')
+    require(mode in ('check', 'sign', *UPLOAD_MODES), 'Unsupported mode')
     enabled = os.environ.pop('NEXT_APPLE_DISTRIBUTION_ENABLED', '')
     # Do not pass signing values to the compiler or Xcode build scripts.
     config = {k: os.environ.pop(k) for k in list(os.environ)
@@ -172,9 +173,13 @@ def settings(mode):
             and os.getenv('GITHUB_REPOSITORY') == 'HK1200/Meshchat-neXt-Family'
             and enabled == 'true',
             'Signing requires an enabled, manual main branch run')
+    if mode == 'store-upload':
+        commit = os.getenv('GITHUB_SHA', '')
+        require(re.fullmatch('[a-f0-9]{40}', commit) and config.get('NEXT_APPLE_STORE_SHA') == commit,
+                'App Store upload requires the reviewed main commit')
     keys = ['NEXT_APPLE_TEAM_ID', 'NEXT_APPLE_PROFILE_BASE64',
             'APPLE_CERTIFICATE_BASE64', 'APPLE_CERTIFICATE_PASSWORD']
-    if mode == 'upload':
+    if mode in UPLOAD_MODES:
         keys += ['APPLE_CONNECT_KEY_ID', 'APPLE_CONNECT_ISSUER_ID', 'APPLE_CONNECT_KEY_BASE64']
     for k in keys:
         require(config.get(k), f'Missing {k}')
@@ -183,7 +188,7 @@ def settings(mode):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=['check', 'sign', 'upload'])
+    parser.add_argument('mode', choices=['check', 'sign', *UPLOAD_MODES])
     parser.add_argument('project', type=Path)
     args = parser.parse_args()
     require(__debug__, 'Archive verification requires Python assertions')
@@ -213,7 +218,7 @@ def main():
         print(json.dumps({k: proof[k] for k in ('bundle_identifier', 'build', 'version', 'sdk', 'executable_sha256')}), flush=True)
         if args.mode != 'check':
             export_archive(args.mode, archive, directory, config, identity, uuid)
-        print(f'neXt TestFlight {args.mode} completed')
+        print(f'neXt {args.mode} completed')
 
 
 if __name__ == '__main__':

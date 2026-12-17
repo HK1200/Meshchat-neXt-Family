@@ -82,10 +82,13 @@ def config(monkeypatch, tmp_path):
     ('NEXT_APPLE_TEAM_ID', ''), ('APPLE_CERTIFICATE_BASE64', ''), ('NEXT_APPLE_PROFILE_BASE64', ''),
     ('APPLE_CONNECT_KEY_ID', ''), ('APPLE_CONNECT_KEY_BASE64', ''), ('APPLE_CONNECT_ISSUER_ID', ''),
 ])
-def test_upload_fails_closed(config, monkeypatch, field, value):
+@pytest.mark.parametrize("mode", ["upload", "store-upload"])
+def test_upload_fails_closed(config, monkeypatch, field, value, mode):
+    monkeypatch.setenv('GITHUB_SHA', 'a' * 40)
+    monkeypatch.setenv('NEXT_APPLE_STORE_SHA', 'a' * 40)
     monkeypatch.setenv(field, value)
     with pytest.raises(SystemExit):
-        tf.settings('upload')
+        tf.settings(mode)
 
 
 def test_no_candidate_inputs(tmp_path):
@@ -96,6 +99,7 @@ def test_no_candidate_inputs(tmp_path):
 
 
 @pytest.mark.parametrize("mode,failure", [
+    ("store-upload", None), ("store-upload", "export"), ("store-upload", "wrong-number"),
     ("check", None), ("sign", None), ("upload", None), ("upload", "profile"),
     ("upload", "entitlements"), ("upload", "leaf"), ("upload", "verify"), ("upload", "build"),
     ("upload", "export"), ("upload", "wrong-number"),
@@ -105,7 +109,10 @@ def test_full_command_order_and_cleanup(tmp_path, config, profile, monkeypatch, 
     project = tmp_path / 'project'
     (project / 'NextRuntimeProbe.xcodeproj').mkdir(parents=True)
     monkeypatch.setattr(sys, 'argv', ['testflight', mode, str(project)])
-    if mode != 'upload':
+    uploading = mode in ('upload', 'store-upload')
+    monkeypatch.setenv('GITHUB_SHA', 'a' * 40)
+    monkeypatch.setenv('NEXT_APPLE_STORE_SHA', 'a' * 40)
+    if not uploading:
         for k in config:
             if k.startswith("APPLE_CONNECT_"):
                 monkeypatch.delenv(k)
@@ -153,14 +160,14 @@ def test_full_command_order_and_cleanup(tmp_path, config, profile, monkeypatch, 
             return plistlib.dumps(profile['Entitlements'])
         if args[:2] == ('xcodebuild', '-exportArchive'):
             assert ('codesign', '--verify') in commands
-            assert ('-authenticationKeyPath' in args) == (mode == 'upload')
-            if mode == 'upload':
+            assert ('-authenticationKeyPath' in args) == uploading
+            if uploading:
                 assert args[args.index('-authenticationKeyPath')+1].read_bytes() == b'APPLE_CONNECT_KEY_BASE64'
             opts = plistlib.loads(args[args.index('-exportOptionsPlist')+1].read_bytes())
-            assert opts['testFlightInternalTestingOnly'] is True
+            assert opts['testFlightInternalTestingOnly'] is (mode != 'store-upload')
             assert opts['manageAppVersionAndBuildNumber'] is False
             assert opts['provisioningProfiles'] == {'org.meshchat.next.ios': UUID}
-            assert opts['destination'] == ('upload' if mode == 'upload' else 'export')
+            assert opts['destination'] == ('upload' if uploading else 'export')
             exports.append(opts)
             if failure == 'export':
                 raise SystemExit('export')
@@ -207,3 +214,11 @@ def test_rejects_unparseable_signature_output(monkeypatch):
     monkeypatch.setattr(tf, 'command', lambda *args, **kwargs: b'[Dict] { 1 key/value pair }')
     with pytest.raises(plistlib.InvalidFileException):
         tf.signed_entitlements('fixture')
+
+
+@pytest.mark.parametrize('pin', ['', 'main', 'a' * 7, 'b' * 40])
+def test_store_upload_requires_exact_reviewed_commit(config, monkeypatch, pin):
+    monkeypatch.setenv('GITHUB_SHA', 'a' * 40)
+    monkeypatch.setenv('NEXT_APPLE_STORE_SHA', pin)
+    with pytest.raises(SystemExit, match='commit'):
+        tf.settings('store-upload')

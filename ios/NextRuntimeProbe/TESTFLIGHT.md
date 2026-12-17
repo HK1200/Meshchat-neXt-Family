@@ -1,6 +1,6 @@
-# Internal TestFlight for Meshchat neXt
+# iOS distribution for Meshchat neXt
 
-[neXt internal TestFlight](../../.github/workflows/next-testflight.yml) uses the published neXt inputs and the Release configuration for iPhone and iPad. It targets `org.meshchat.next.ios`. Personal previews, the inspection build and Family use separate identifiers. Keep their profiles separate.
+[neXt iOS distribution](../../.github/workflows/next-testflight.yml) uses the published neXt inputs and the Release configuration for iPhone and iPad. It targets `org.meshchat.next.ios`. Personal previews, the inspection build and Family use separate identifiers. Keep their profiles separate.
 
 ## Run modes
 
@@ -9,8 +9,11 @@
 | `check` (default) | Generates the Store project and validates an unsigned archive on macOS. Runs on pull requests affecting this path. | None |
 | `sign` | Archives, verifies the signed app, exports an internal IPA locally on the runner and discards it. | Distribution certificate, password and neXt profile |
 | `upload` | Archives, verifies and sends one internal-only build to App Store Connect. | Signing inputs plus a team App Store Connect API key |
+| `store-upload` | Uploads a build eligible for App Store selection after processing. | Same inputs as `upload`, plus the commit pin below |
 
 The signed modes require manual dispatch from the main branch of HK1200/Meshchat-neXt-Family. The repository switch must be enabled. A skipped signing job does not show that signing worked.
+
+For `store-upload`, set the repository Actions variable `NEXT_APPLE_STORE_SHA` to the reviewed 40-character commit on `main`. Dispatch on that commit and clear the variable after the job. Verify the processed build number, version and audience before assigning it to testers. Use the same tested build for review. Uploading does not submit the app or release it. The normal `upload` mode always stays internal even while the pin is set.
 
 ## Configure after membership activation
 

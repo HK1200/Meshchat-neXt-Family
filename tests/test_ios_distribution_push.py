@@ -85,3 +85,45 @@ def test_profile_without_production_push_is_rejected_before_key_import(tmp_path,
 @pytest.mark.parametrize('change', [dict(devices=True), dict(expired=True), dict(wrong_bundle=True)])
 def test_other_existing_distribution_profile_restrictions_remain_enforced(tmp_path, change):
     assert profile_metadata(tmp_path, **change).returncode != 0
+
+
+@pytest.mark.parametrize('mode,internal', [('testflight', True), ('store-upload', False)])
+def test_family_export_audience(tmp_path, mode, internal):
+    script = (ROOT / 'ios/archive-device.sh').read_text()
+    export = re.findall(r"<<'PY'\n(.*?)\nPY\n", script, re.S)[-1]
+    path = tmp_path / 'ExportOptions.plist'
+    subprocess.run([sys.executable, '-c', export, str(path), 'team', 'cert', 'uuid', mode],
+                   check=True, timeout=10)
+    opts = plistlib.loads(path.read_bytes())
+    assert opts['testFlightInternalTestingOnly'] is internal
+    assert opts['provisioningProfiles'] == {'org.meshchat.family.ios.live': 'uuid'}
+    assert opts['method'] == 'app-store-connect' and opts['destination'] == 'upload'
+    assert opts['manageAppVersionAndBuildNumber'] is False
+
+
+@pytest.mark.parametrize('change', [{}, {'GITHUB_SHA': ''}, {'FAMILY_APPLE_STORE_SHA': 'b' * 40},
+                                    {'GITHUB_REF': 'refs/heads/topic'}, {'GITHUB_EVENT_NAME': 'push'},
+                                    {'GITHUB_REPOSITORY': 'other/fork'}, {'FAMILY_APPLE_STORE_SHA': ''}])
+def test_family_store_guard_runs_before_using_signing_material(change):
+    env = dict(GITHUB_SHA='a' * 40, FAMILY_APPLE_STORE_SHA='a' * 40, GITHUB_REF='refs/heads/main',
+               GITHUB_EVENT_NAME='workflow_dispatch', GITHUB_REPOSITORY='HK1200/Meshchat-neXt-Family')
+    env.update(change)
+    prefix = (ROOT / 'ios/archive-device.sh').read_text().split('sdk="$(xcrun', 1)[0]
+    result = subprocess.run(['bash', '-s', 'store-upload'], input=prefix, env=env,
+                            capture_output=True, text=True, timeout=5)
+    assert (result.returncode == 0) is (not change), result.stderr
+
+
+@pytest.mark.parametrize('file,pin', [('ios-preview.yml', 'FAMILY_APPLE_STORE_SHA'),
+                                       ('next-testflight.yml', 'NEXT_APPLE_STORE_SHA')])
+def test_store_workflows_require_a_separate_commit_pin(file, pin):
+    workflow = (ROOT / '.github/workflows' / file).read_text()
+    job = workflow.split('  distribution:\n' if file.startswith('next') else '  family-upload:\n')[1]
+    condition = job.split('environment:', 1)[0]
+    assert "github.event_name == 'workflow_dispatch'" in condition
+    assert "github.ref == 'refs/heads/main'" in condition
+    assert f'vars.{pin} == github.sha' in condition
+    assert 'store-upload' in job and pin + ': ' in job
+    if file == 'ios-preview.yml':
+        assert 'inputs.testflight && !inputs.store_upload' in condition
+        assert 'inputs.store_upload && !inputs.testflight' in condition

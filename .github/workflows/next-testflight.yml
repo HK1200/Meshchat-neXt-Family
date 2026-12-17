@@ -1,13 +1,13 @@
-name: neXt internal TestFlight
+name: neXt iOS distribution
 
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Check without credentials, sign and discard, or upload to internal TestFlight
+        description: Check, sign locally, upload internally, or stage a pinned App Store build
         type: choice
         required: true
-        options: [check, sign, upload]
+        options: [check, sign, upload, store-upload]
         default: check
   pull_request:
     paths:
@@ -53,7 +53,8 @@ jobs:
       github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
       github.repository == 'HK1200/Meshchat-neXt-Family' &&
       vars.NEXT_APPLE_DISTRIBUTION_ENABLED == 'true' &&
-      (inputs.mode == 'sign' || inputs.mode == 'upload')
+      (inputs.mode == 'sign' || inputs.mode == 'upload' ||
+       (inputs.mode == 'store-upload' && vars.NEXT_APPLE_STORE_SHA == github.sha))
     environment: next-ios-beta
     concurrency:
       group: next-internal-testflight
@@ -76,13 +77,14 @@ jobs:
       - name: Sign, verify and export neXt
         env:
           PROJECT: ${{ steps.prepare.outputs.project }}
+          NEXT_APPLE_STORE_SHA: ${{ vars.NEXT_APPLE_STORE_SHA }}
           MODE: ${{ inputs.mode }}
           NEXT_APPLE_DISTRIBUTION_ENABLED: ${{ vars.NEXT_APPLE_DISTRIBUTION_ENABLED }}
           NEXT_APPLE_TEAM_ID: ${{ vars.NEXT_APPLE_TEAM_ID }}
           NEXT_APPLE_PROFILE_BASE64: ${{ secrets.NEXT_APPLE_PROFILE_BASE64 }}
           APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_CONNECT_KEY_BASE64: ${{ inputs.mode == 'upload' && secrets.APPLE_CONNECT_KEY_BASE64 || '' }}
-          APPLE_CONNECT_KEY_ID: ${{ inputs.mode == 'upload' && secrets.APPLE_CONNECT_KEY_ID || '' }}
-          APPLE_CONNECT_ISSUER_ID: ${{ inputs.mode == 'upload' && secrets.APPLE_CONNECT_ISSUER_ID || '' }}
+          APPLE_CONNECT_KEY_BASE64: ${{ (inputs.mode == 'upload' || inputs.mode == 'store-upload') && secrets.APPLE_CONNECT_KEY_BASE64 || '' }}
+          APPLE_CONNECT_KEY_ID: ${{ (inputs.mode == 'upload' || inputs.mode == 'store-upload') && secrets.APPLE_CONNECT_KEY_ID || '' }}
+          APPLE_CONNECT_ISSUER_ID: ${{ (inputs.mode == 'upload' || inputs.mode == 'store-upload') && secrets.APPLE_CONNECT_ISSUER_ID || '' }}
         run: python3 ios/NextRuntimeProbe/next_testflight.py "$MODE" "$PROJECT"
