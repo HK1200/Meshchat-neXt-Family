@@ -115,6 +115,13 @@ def stage(wheel, destination, cbor_wheel=None, meshcore_wheels=None):
             target.parent.mkdir(parents=True, exist_ok=True)
             replacement = replacements.get(relative.as_posix())
             target.write_bytes(replacement.encode() if replacement is not None else archive.read(entry))
+    # Both app bundles use these vendored modules outside a pip installation.
+    notices = destination / "runtime-notices"
+    notices.mkdir()
+    assets = FAMILY_SOURCE.parent / "assets/notices"
+    shutil.copyfile(Path(__file__).resolve().parents[1] / "LICENSE", notices / "Meshchat-LICENSE.txt")
+    shutil.copyfile(assets / "pycparser-3.12.dist-info/licenses/LICENSE", notices / "pycparser-LICENSE.txt")
+    shutil.copyfile(assets / "Reticulum-License.txt", notices / "Reticulum-License.txt")
     if meshcore_wheels is not None:
         stage_meshcore(destination, meshcore_wheels)
     for module in FAMILY_MODULES:
