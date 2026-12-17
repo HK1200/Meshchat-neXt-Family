@@ -44,6 +44,14 @@ def verify_contents(archive):
     assert match and int(match[1]) >= 26, 'App Store archive requires the iOS 26 SDK or later'
     assert isinstance(toolchain, str) and re.fullmatch(r'\d{4,6}', toolchain) and int(toolchain) >= 2600, 'App Store archive requires Xcode 26 or later'
     assert sorted(info['UIDeviceFamily']) == [1, 2]
+    phone = {'UIInterfaceOrientation' + value for value in ('Portrait', 'LandscapeLeft', 'LandscapeRight')}
+    assert set(info.get('UISupportedInterfaceOrientations', [])) == phone, 'Missing iPhone orientations'
+    assert set(info.get('UISupportedInterfaceOrientations~ipad', [])) == phone | {
+        'UIInterfaceOrientationPortraitUpsideDown'}, 'Missing iPad multitasking orientations'
+    audio = app / 'Frameworks/audioop._audioop.framework'
+    audio_info = plistlib.loads((audio / 'Info.plist').read_bytes())
+    assert audio_info['MinimumOSVersion'] == '17.0', 'Incorrect audioop minimum iOS version'
+    assert audio_info['CFBundleExecutable'] == 'audioop._audioop' and (audio / 'audioop._audioop').is_file()
     assert (app / 'Assets.car').is_file() and (app / 'Assets.car').stat().st_size > 0, 'Compiled app icon catalog is missing'
     for key in ('CFBundleIcons', 'CFBundleIcons~ipad'):
         primary = info.get(key, {}).get('CFBundlePrimaryIcon', {})

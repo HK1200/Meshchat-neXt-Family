@@ -19,6 +19,13 @@ def archive(tmp_path):
                 CFBundleSupportedPlatforms=['iPhoneOS'], UIDeviceFamily=[1, 2],
                 DTSDKName='iphoneos26.2', DTXcode='2620',
                 MinimumOSVersion='17.0', NextPushEnvironment='production', UIBackgroundModes=['audio', 'voip', 'location', 'bluetooth-central'])
+    info['UISupportedInterfaceOrientations'] = ['UIInterfaceOrientationPortrait',
+                                              'UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight']
+    info['UISupportedInterfaceOrientations~ipad'] = info['UISupportedInterfaceOrientations'] + ['UIInterfaceOrientationPortraitUpsideDown']
+    audio = app / 'Frameworks/audioop._audioop.framework'
+    audio.mkdir(parents=True)
+    (audio / 'Info.plist').write_bytes(plistlib.dumps(dict(CFBundleExecutable='audioop._audioop', MinimumOSVersion='17.0')))
+    (audio / 'audioop._audioop').write_bytes(b'fixture')
     for key in ('NSMicrophoneUsageDescription', 'NSBluetoothAlwaysUsageDescription',
                 'NSLocalNetworkUsageDescription', 'NSCameraUsageDescription',
                 'NSPhotoLibraryUsageDescription', 'NSPhotoLibraryAddUsageDescription',
@@ -64,6 +71,7 @@ def test_rejects_personal_signing_or_fixture_contamination(archive, name):
 
 @pytest.mark.parametrize('key,value', [('CFBundleIdentifier', 'org.meshchat.next.ios.runtimeprobe'),
     ('CFBundleSupportedPlatforms', ['iPhoneSimulator']), ('UIDeviceFamily', [2]),
+    ('UISupportedInterfaceOrientations', []), ('UISupportedInterfaceOrientations~ipad', ['UIInterfaceOrientationPortrait']),
     ('NextPushEnvironment', 'development'), ('NextPushEnvironment', ''), ('NSMicrophoneUsageDescription', ''),
     ('UIBackgroundModes', ['audio']), ('CFBundleVersion', 'stale')])
 def test_rejects_wrong_build_or_missing_native_capability(archive, key, value):
@@ -188,3 +196,32 @@ def test_rejects_missing_mobile_file_sharing_runtime(archive, filename):
     with pytest.raises(AssertionError) as error:
         module.verify(archive[0])
     assert error.value.args == (relative,)
+
+
+@pytest.mark.parametrize('platform,version', [(2, 17), (2, 18), (7, 17)])
+def test_device_audioop_metadata_matches_binary(archive, platform, version):
+    import runpy
+    import struct
+    finalize = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'ios/finalize-audioop.py'))['finalize']
+    root, app = archive
+    folder = app / 'Frameworks/audioop._audioop.framework'
+    plist = folder / 'Info.plist'
+    original = dict(MinimumOSVersion='13.0', CFBundleExecutable='audioop._audioop', CFBundleVersion='1')
+    plist.write_bytes(plistlib.dumps(original))
+    with pytest.raises(AssertionError, match='audioop minimum'):
+        module.verify(root)
+    binary = struct.pack('<8I6I', 0xfeedfacf, 0x0100000c, 0, 6, 1, 24, 0, 0,
+                         0x32, 24, platform, version << 16, 0, 0)
+    (folder / 'audioop._audioop').write_bytes(binary)
+    signed = []
+    if (platform, version) != (2, 17):
+        with pytest.raises(ValueError, match='deployment target'):
+            finalize(app, signed.append)
+        assert not signed and plistlib.loads(plist.read_bytes()) == original
+        return
+    finalize(app, signed.append)
+    finalize(app, signed.append)
+    assert signed == [folder]
+    assert plistlib.loads(plist.read_bytes()) == dict(original, MinimumOSVersion='17.0')
+    assert (folder / 'audioop._audioop').read_bytes() == binary
+    module.verify(root)

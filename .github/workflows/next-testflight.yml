@@ -14,6 +14,8 @@ on:
       - '.github/workflows/next-testflight.yml'
       - 'ios/NextRuntimeProbe/next_testflight.py'
       - 'ios/NextRuntimeProbe/test-simulators.sh'
+      - 'ios/NextRuntimeProbe/project.yml'
+      - 'ios/finalize-audioop.py'
       - 'ios/NextRuntimeProbe/verify-appstore-archive.py'
       - 'tests/test_next_testflight.py'
       - 'tests/check_next_codesign.py'
