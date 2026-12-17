@@ -17,6 +17,13 @@ def test_packaged_runtime_can_rank_an_approved_method_without_source_checkout(tm
     spec.loader.exec_module(staging)
     target = tmp_path / 'staged'
     staging.stage(wheel, target)
+    notices = ROOT / "app/src/main/assets/notices"
+    for name, source in {
+        "Meshchat-LICENSE.txt": ROOT / "LICENSE",
+        "pycparser-LICENSE.txt": notices / "pycparser-3.12.dist-info/licenses/LICENSE",
+        "Reticulum-License.txt": notices / "Reticulum-License.txt",
+    }.items():
+        assert (target / "runtime-notices" / name).read_bytes() == source.read_bytes()
     code = r'''
 import json, pathlib, socket, sys
 sys.path.insert(0, sys.argv[1])

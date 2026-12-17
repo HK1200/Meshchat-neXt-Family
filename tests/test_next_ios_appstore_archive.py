@@ -45,6 +45,8 @@ def archive(tmp_path):
                  'staged/page_host.py', 'staged/voice_runtime.py', 'staged/lxmf_reconnect.py', 'staged/file_runtime.py', 'staged/mobile_rncp_guard.py', 'staged/terminal_runtime.py', 'staged/rnx_runtime.py',
                  'staged/filesync_runtime.py', 'staged/repository_runtime.py', 'staged/forwarder_runtime.py',
                  'staged/forwarder_journal.py', 'staged/native_lxmf_aliases.py', 'staged/bot_runtime.py', 'staged/bot_controls.py', 'staged/lxmfy/core.py', 'staged/notices/LXMFy-LICENSE.txt', 'SIP-NOTICES.txt',
+                 'staged/runtime-notices/Meshchat-LICENSE.txt', 'staged/runtime-notices/Reticulum-License.txt',
+                 'staged/runtime-notices/pycparser-LICENSE.txt',
                  'staged/voice-notices/Opus-COPYING', 'staged/voice-notices/Codec2-COPYING',
                  'staged/voice-notices/audioop-LICENSE'):
         target = app / name
@@ -225,3 +227,11 @@ def test_device_audioop_metadata_matches_binary(archive, platform, version):
     assert plistlib.loads(plist.read_bytes()) == dict(original, MinimumOSVersion='17.0')
     assert (folder / 'audioop._audioop').read_bytes() == binary
     module.verify(root)
+
+
+@pytest.mark.parametrize('name', ['Meshchat-LICENSE.txt', 'pycparser-LICENSE.txt', 'Reticulum-License.txt'])
+def test_rejects_missing_runtime_notice(archive, name):
+    path = archive[1] / 'staged/runtime-notices' / name
+    path.unlink()
+    with pytest.raises(AssertionError, match='runtime-notices'):
+        module.verify(archive[0])

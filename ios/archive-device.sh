@@ -3,7 +3,21 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
 mode="${1:-unsigned}"
-case "$mode" in unsigned|appstore|testflight) ;; *) exit 2 ;; esac
+case "$mode" in
+    unsigned|appstore) upload=false ;;
+    testflight) upload=true ;;
+    store-upload)
+        [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch &&
+           "${GITHUB_REPOSITORY:-}" == HK1200/Meshchat-neXt-Family &&
+           "${GITHUB_REF:-}" == refs/heads/main &&
+           "${GITHUB_SHA:-}" =~ ^[a-f0-9]{40}$ &&
+           "${FAMILY_APPLE_STORE_SHA:-}" == "$GITHUB_SHA" ]] || {
+            echo "App Store upload requires the reviewed main commit" >&2
+            exit 2
+        }
+        upload=true ;;
+    *) exit 2 ;;
+esac
 sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
 if [[ "${sdk%%.*}" -lt 26 ]]; then
     echo "Xcode with the iOS 26 SDK or later is required." >&2
@@ -13,7 +27,7 @@ fi
 archive="$PWD/RuntimeBuild/FamilyLive.xcarchive"
 build_number="${GITHUB_RUN_NUMBER:-1}.${GITHUB_RUN_ATTEMPT:-1}"
 signing=(CODE_SIGNING_ALLOWED=NO)
-if [[ "$mode" == testflight ]]; then
+if "$upload"; then
     : "${APPLE_CERTIFICATE_BASE64:?Missing Apple Distribution certificate}"
     : "${APPLE_CERTIFICATE_PASSWORD:?Missing certificate password}"
     : "${APPLE_PROFILE_BASE64:?Missing App Store provisioning profile}"
@@ -111,6 +125,9 @@ test -f "$app/Frameworks/Python.framework/Python"
 test -f "$app/Frameworks/FamilyVoiceCodecs.framework/FamilyVoiceCodecs"
 test -f "$app/staged/family_tcp.py"
 test -s "$app/staged/lxmf_reconnect.py"
+cmp ../LICENSE "$app/staged/runtime-notices/Meshchat-LICENSE.txt"
+cmp ../app/src/main/assets/notices/pycparser-3.12.dist-info/licenses/LICENSE "$app/staged/runtime-notices/pycparser-LICENSE.txt"
+cmp ../app/src/main/assets/notices/Reticulum-License.txt "$app/staged/runtime-notices/Reticulum-License.txt"
 test -s "$app/offline-tiles/tiles.bin"
 test -s "$app/offline-tiles/index.json"
 test -f "$app/PrivacyInfo.xcprivacy"
@@ -133,14 +150,20 @@ if [[ "$mode" == unsigned ]]; then
     shasum -a 256 "$ipa"
 fi
 
-if [[ "$mode" == testflight ]]; then
+if "$upload"; then
     codesign --verify --deep --strict "$app"
-    python3 - "$signing_dir/ExportOptions.plist" "$team" "$identity" "$uuid" <<'PY'
+    test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist")" = "$build_number"
+    /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist"
+    echo "Family $mode build $build_number"
+    shasum -a 256 "$app/FamilyLive"
+    python3 - "$signing_dir/ExportOptions.plist" "$team" "$identity" "$uuid" "$mode" <<'PY'
 import plistlib
 import sys
 from pathlib import Path
 
-path, team, identity, profile = sys.argv[1:]
+path, team, identity, profile, mode = sys.argv[1:]
+if mode not in ("testflight", "store-upload"):
+    raise SystemExit("Unknown Family upload mode")
 Path(path).write_bytes(plistlib.dumps({
     "method": "app-store-connect",
     "destination": "upload",
@@ -149,7 +172,7 @@ Path(path).write_bytes(plistlib.dumps({
     "signingCertificate": identity,
     "provisioningProfiles": {"org.meshchat.family.ios.live": profile},
     "manageAppVersionAndBuildNumber": False,
-    "testFlightInternalTestingOnly": True,
+    "testFlightInternalTestingOnly": mode == "testflight",
 }))
 PY
     xcodebuild -exportArchive -archivePath "$archive" -exportPath "$signing_dir/export" \

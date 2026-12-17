@@ -151,6 +151,15 @@ and uploads an internal-testing-only build to App Store Connect. After
 processing, assign it to an internal tester group and accept the invitation
 in TestFlight on the iPad. Internal TestFlight does not require the iPad's UDID.
 
+For an App Store candidate, set the repository Actions variable
+`FAMILY_APPLE_STORE_SHA` to the full reviewed commit on `main`. Dispatch
+`ios-preview.yml` from that commit with only `store_upload` selected. Selecting
+both upload types skips signing. Confirm the upload job actually ran and
+clear the pin afterward. Check the processed version, build number and
+audience in App Store Connect before testing it. An upload does not submit
+an app to review or release it. See the [neXt instructions](NextRuntimeProbe/TESTFLIGHT.md)
+for the separate neXt workflow and pin.
+
 [Apple TestFlight guide](https://developer.apple.com/testflight/)
 
 Both unsigned store archive paths now include the production push configuration. This prepares the signing inputs; it does not prove live alerts or enroll an account. Personal Release/device test builds retain their empty default and existing free signing. Apple requires the production environment for [TestFlight and store push notifications](https://developer.apple.com/documentation/bundleresources/entitlements/aps-environment).
