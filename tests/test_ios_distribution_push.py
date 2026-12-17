@@ -104,14 +104,19 @@ def test_family_export_audience(tmp_path, mode, internal):
 @pytest.mark.parametrize('change', [{}, {'GITHUB_SHA': ''}, {'FAMILY_APPLE_STORE_SHA': 'b' * 40},
                                     {'GITHUB_REF': 'refs/heads/topic'}, {'GITHUB_EVENT_NAME': 'push'},
                                     {'GITHUB_REPOSITORY': 'other/fork'}, {'FAMILY_APPLE_STORE_SHA': ''}])
-def test_family_store_guard_runs_before_using_signing_material(change):
+def test_family_store_guard_runs_before_using_signing_material(tmp_path, change):
     env = dict(GITHUB_SHA='a' * 40, FAMILY_APPLE_STORE_SHA='a' * 40, GITHUB_REF='refs/heads/main',
                GITHUB_EVENT_NAME='workflow_dispatch', GITHUB_REPOSITORY='HK1200/Meshchat-neXt-Family')
     env.update(change)
-    prefix = (ROOT / 'ios/archive-device.sh').read_text().split('sdk="$(xcrun', 1)[0]
-    result = subprocess.run(['bash', '-s', 'store-upload'], input=prefix, env=env,
+    prefix, boundary, _ = (ROOT / 'ios/archive-device.sh').read_text().partition('sdk="$(xcrun')
+    assert boundary, "Stop the fixture before the SDK and signing steps"
+    # The archive script locates itself via BASH_SOURCE[0], which stdin can leave unset.
+    script = tmp_path / 'store-guard.sh'
+    script.write_text(prefix)
+    result = subprocess.run(['bash', str(script), 'store-upload'], env=env,
                             capture_output=True, text=True, timeout=5)
-    assert (result.returncode == 0) is (not change), result.stderr
+    assert result.returncode == (2 if change else 0), result.stderr
+    assert result.stderr == ('App Store upload requires the reviewed main commit\n' if change else '')
 
 
 @pytest.mark.parametrize('file,pin', [('ios-preview.yml', 'FAMILY_APPLE_STORE_SHA'),
