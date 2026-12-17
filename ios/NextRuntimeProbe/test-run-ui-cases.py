@@ -1,5 +1,7 @@
 """Exercise exact-case proof and early stop without a simulator or network."""
+import hashlib
 import importlib.util
+import runpy
 import json
 from pathlib import Path
 import tempfile
@@ -66,6 +68,36 @@ class UICaseRunnerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 v.verify(json.loads(Path(str(prefix)+'-summary.json').read_text()),
                          json.loads(Path(str(prefix)+'-tests.json').read_text()),root,ui_only=True)
+
+    def test_toolbar_collector_binds_real_swift_source_and_one_case(self):
+        diagnostic = runpy.run_path(str(HERE / 'collect-toolbar-diagnostic.py'))
+        source = HERE / 'Tests/ProbeUITests.swift'
+        names = m.case_names(source)
+        case = diagnostic['CASE']
+        plan = dict(diagnostic_subset=True, public_release_qualified=False,
+                    cases=[case], verified=[case], all_source_case_count=len(names),
+                    source_sha256=hashlib.sha256(source.read_bytes()).hexdigest())
+        events = json.dumps([dict(event=name, recordedAt=0, mainThread=True)
+                             for name in ['tap-alerts', 'selected-alerts', 'sheet-alerts-appear']]).encode()
+        results = {'cases': [tree(case)]}
+        verify = diagnostic['verify']
+        proof = verify(source, plan, summary(), results, events)
+        self.assertEqual(proof['actual_UI_cases'], 1)
+        self.assertEqual(proof['full_UI_cases_required'], len(names))
+        self.assertTrue(proof['all_full_UI_cases_still_required'])
+        self.assertFalse(proof['public_release_qualified'])
+        for changes in [dict(all_source_case_count=len(names) - 1), dict(source_sha256='0'*64),
+                        dict(diagnostic_subset=False), dict(public_release_qualified=True),
+                        dict(cases=names), dict(verified=[]), dict(failure='failed')]:
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                verify(source, dict(plan, **changes), summary(), results, events)
+        other = next(name for name in names if name != case)
+        for counts, tests, state in [(summary(skippedTests=1), results, events),
+                                     (summary(), {'cases': [tree(other)]}, events),
+                                     (summary(), {'cases': [tree(case)] * 2}, events),
+                                     (summary(), results, b'[]')]:
+            with self.assertRaises(ValueError):
+                verify(source, plan, counts, tests, state)
 
     def test_toolbar_diagnostic_missing_original_case_does_not_execute(self):
         with tempfile.TemporaryDirectory(dir=HERE) as d:
