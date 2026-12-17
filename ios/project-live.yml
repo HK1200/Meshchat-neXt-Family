@@ -72,6 +72,9 @@ targets:
           python3 "$PROJECT_DIR/install-voice-runtime.py" "$PLATFORM_NAME" "$ARCHS" "$CODESIGNING_FOLDER_PATH" "$EXPANDED_CODE_SIGN_IDENTITY"
           source "$PROJECT_DIR/RuntimeBuild/Python.xcframework/build/utils.sh"
           install_python RuntimeBuild/Python.xcframework staged
+          if [ "$PLATFORM_NAME" = iphoneos ]; then
+            python3 "$PROJECT_DIR/finalize-audioop.py" "$CODESIGNING_FOLDER_PATH"
+          fi
     postBuildScripts:
       - name: Package reviewed embedded-framework privacy metadata
         basedOnDependencyAnalysis: false

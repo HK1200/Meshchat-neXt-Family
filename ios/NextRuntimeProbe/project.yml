@@ -25,6 +25,15 @@ targets:
         CFBundleShortVersionString: "0.1.46"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: org.meshchat.next.private-profile-backup
             UTTypeDescription: Meshchat neXt encrypted app backup
@@ -72,6 +81,9 @@ targets:
           python3 "$PROJECT_DIR/VoiceBuild/install-voice-runtime.py" "$PLATFORM_NAME" "$ARCHS" "$CODESIGNING_FOLDER_PATH" "$EXPANDED_CODE_SIGN_IDENTITY"
           source "$PROJECT_DIR/Python.xcframework/build/utils.sh"
           install_python Python.xcframework staged
+          if [ "$PLATFORM_NAME" = iphoneos ]; then
+            python3 "$PROJECT_DIR/VoiceBuild/finalize-audioop.py" "$CODESIGNING_FOLDER_PATH"
+          fi
     postBuildScripts:
       - name: Package reviewed embedded-framework privacy metadata
         basedOnDependencyAnalysis: false
