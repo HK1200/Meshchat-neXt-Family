@@ -114,13 +114,19 @@ def archive_project(project, archive, build, signing):
             'CODE_SIGN_ENTITLEMENTS=AppPush.entitlements', *signing, cwd=project)
 
 
+def signed_entitlements(app):
+    # TN3125: codesign otherwise describes DER entitlements as human-readable text.
+    raw = command('codesign', '-d', '--entitlements', '-', '--xml', app, capture=True)
+    return plistlib.loads(raw)
+
+
 def verify_signature(app, profile_file, team, leaf, directory):
     command('codesign', '--verify', '--deep', '--strict', app)
     require((app / 'embedded.mobileprovision').read_bytes() == profile_file.read_bytes(),
             'Unexpected embedded profile')
     command('codesign', '-d', '--extract-certificates', app, cwd=directory)
     require((directory / 'codesign0').read_bytes() == leaf, 'Incorrect signing certificate')
-    ent = plistlib.loads(command('codesign', '-d', '--entitlements', '-', app, capture=True))
+    ent = signed_entitlements(app)
     require(ent.get('application-identifier') == f'{team}.{BUNDLE}'
             and ent.get('com.apple.developer.team-identifier') == team
             and ent.get('aps-environment') == 'production'
