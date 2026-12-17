@@ -48,6 +48,15 @@ def test_actual_released_frontend_stages_all_native_adapters(tmp_path, app_store
     assert 'requestAllFilesAccess' not in filesync.read_text()
     subprocess.run(['node','--input-type=module','--check'],input=filesync.read_bytes(),check=True)
     runpy.run_path(str(PROBE/'about_frontend.py'))['stage'](frontend)
+    block = runpy.run_path(str(PROBE/'block_frontend.py'))
+    block['stage'](frontend)
+    for locale, text in block['WARNINGS'].items():
+        chunk, = (frontend/'assets').glob(f'{locale}-*.js')
+        assert chunk.read_text().count(text) == 4
+        subprocess.run(['node','--input-type=module','--check'],input=chunk.read_bytes(),check=True)
+    # The two message actions, call action and three node actions share four prompts.
+    warning = 'This permanently deletes matching contacts and message history from this device.'
+    assert (frontend/'assets/shared-async-BRKatcYR.js').read_text().count(warning) == 4
     shared=list((frontend/'assets').glob('shared-async-*.js'))
     assert len(shared)==1
     source = shared[0].read_text()
