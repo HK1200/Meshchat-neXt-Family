@@ -37,9 +37,14 @@ struct NextPushState: Decodable {
 }
 
 @MainActor struct NextPushKeychain: NextPushStoring {
+    let service: String
+    init(service: String = "org.meshchat.next.ios.mailbox-alerts") {
+        self.service = service
+    }
+
     private var query: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: "org.meshchat.next.ios.mailbox-alerts",
+         kSecAttrService as String: service,
          kSecAttrAccount as String: "provider-enrollment"]
     }
     func load() -> Data? {

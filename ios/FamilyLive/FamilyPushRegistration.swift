@@ -1,8 +1,32 @@
 import Combine
 import Foundation
-import Security
-import UIKit
-import UserNotifications
+
+// Pasting both fields together avoids switching away from unlocked Guardian
+// settings. Pasting never starts enrollment or submits a request.
+struct FamilyProviderSetup {
+    let provider: String
+    let code: String
+
+    init?(_ text: String) {
+        let fields = text.split(whereSeparator: \.isWhitespace)
+        guard fields.count == 2 else { return nil }
+        let address = String(fields[0])
+        let secret = String(fields[1]).lowercased()
+        guard Self.validate(address, secret) != nil else { return nil }
+        provider = address
+        code = secret
+    }
+
+    static func validate(_ provider: String, _ code: String) -> URL? {
+        guard let parts = URLComponents(string: provider),
+              parts.scheme?.lowercased() == "https", let host = parts.host, !host.isEmpty,
+              parts.user == nil, parts.password == nil, parts.query == nil, parts.fragment == nil,
+              parts.path.isEmpty || parts.path == "/",
+              parts.port == nil || (1...65535).contains(parts.port!),
+              code.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil else { return nil }
+        return parts.url
+    }
+}
 
 @MainActor
 final class FamilyPushRegistration: ObservableObject {
@@ -37,6 +61,7 @@ final class FamilyPushRegistration: ObservableObject {
     @Published private var enrollment: Enrollment?
     var configured: Bool { enrollment != nil }
     var stopping: Bool { enrollment?.revoking == true }
+    var providerHost: String? { enrollment?.provider.host }
 
     private var deviceToken: String?
     private var senders: [String] = []
@@ -44,42 +69,27 @@ final class FamilyPushRegistration: ObservableObject {
     private var lastUpload: Subscription?
     private var retryAfter = Date.distantPast
 
-    init() {
-        var query = Self.keychainQuery
-        query[kSecReturnData as String] = true
-        var item: CFTypeRef?
-        if SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
-           let data = item as? Data,
+    private let store: any NextPushStoring
+    private let uploader: any NextPushUploading
+    private let device: any NextPushDevice
+
+    init(store: (any NextPushStoring)? = nil, uploader: (any NextPushUploading)? = nil,
+         device: (any NextPushDevice)? = nil) {
+        self.store = store ?? NextPushKeychain(service: "org.meshchat.family.ios.mailbox-alerts")
+        self.uploader = uploader ?? NextPushHTTPS()
+        self.device = device ?? NextApplePushDevice()
+        if let data = self.store.load(),
            let saved = try? JSONDecoder().decode(Enrollment.self, from: data) {
             enrollment = saved
             status = saved.revoking ? "Turn-off pending" : "Waiting to connect to the alert provider"
         }
     }
 
-    private static var keychainQuery: [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: "org.meshchat.family.ios.mailbox-alerts",
-         kSecAttrAccount as String: "provider-enrollment"]
-    }
-
     private func save(_ value: Enrollment?) -> Bool {
-        let query = Self.keychainQuery as CFDictionary
-        if let value {
-            guard let data = try? JSONEncoder().encode(value) else { return false }
-            let update = [kSecValueData as String: data]
-            let result = SecItemUpdate(query, update as CFDictionary)
-            if result == errSecItemNotFound {
-                var item = Self.keychainQuery
-                item[kSecValueData as String] = data
-                item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-                guard SecItemAdd(item as CFDictionary, nil) == errSecSuccess else { return false }
-            } else if result != errSecSuccess {
-                return false
-            }
-        } else {
-            let result = SecItemDelete(query)
-            guard result == errSecSuccess || result == errSecItemNotFound else { return false }
-        }
+        let data: Data?
+        do { data = try value.map { try JSONEncoder().encode($0) } }
+        catch { return false }
+        guard store.save(data) else { return false }
         enrollment = value
         return true
     }
@@ -92,18 +102,12 @@ final class FamilyPushRegistration: ObservableObject {
             return
         }
         let code = secret.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard let parts = URLComponents(string: provider.trimmingCharacters(in: .whitespacesAndNewlines)),
-              parts.scheme?.lowercased() == "https", let host = parts.host, !host.isEmpty,
-              parts.user == nil, parts.password == nil, parts.query == nil, parts.fragment == nil,
-              parts.path.isEmpty || parts.path == "/",
-              let address = parts.url,
-              code.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil else {
+        guard let address = FamilyProviderSetup.validate(provider.trimmingCharacters(in: .whitespacesAndNewlines), code) else {
             status = "Enter an HTTPS provider address and its 64-character enrollment code."
             return
         }
         busy = true
-        let center = UNUserNotificationCenter.current()
-        guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else {
+        guard (try? await device.authorize()) == true else {
             busy = false
             status = "Allow Family notifications in iPadOS Settings, then try again."
             return
@@ -144,7 +148,7 @@ final class FamilyPushRegistration: ObservableObject {
     private func requestToken() {
         registeredThisLaunch = true
         status = "Waiting for Apple push registration"
-        UIApplication.shared.registerForRemoteNotifications()
+        device.register()
     }
 
     func receivedToken(_ data: Data) {
@@ -176,7 +180,7 @@ final class FamilyPushRegistration: ObservableObject {
                 status = "Family couldn’t remove the local push setup."
                 return
             }
-            UIApplication.shared.unregisterForRemoteNotifications()
+            device.unregister()
             deviceToken = nil
             registeredThisLaunch = false
             lastUpload = nil
@@ -188,11 +192,28 @@ final class FamilyPushRegistration: ObservableObject {
             status = "Family couldn’t save the request to turn alerts off."
             return
         }
-        UIApplication.shared.unregisterForRemoteNotifications()
+        device.unregister()
         deviceToken = nil
         status = "Turn-off pending"
         retryAfter = .distantPast
         sync()
+    }
+
+    // Only the explicit, confirmed local recovery action may abandon a pending
+    // removal. Normal turn-off continues retrying across app restarts.
+    func forgetPendingProvider(guardianUnlocked: Bool) {
+        guard guardianUnlocked, stopping, !busy else { return }
+        guard save(nil) else {
+            status = "Couldn’t remove the local push setup. Try again."
+            return
+        }
+        device.unregister()
+        registeredThisLaunch = false
+        deviceToken = nil
+        lastUpload = nil
+        senders = []
+        retryAfter = .distantPast
+        status = "Off on this device. Provider removal unconfirmed."
     }
 
     private func sync() {
@@ -225,8 +246,7 @@ final class FamilyPushRegistration: ObservableObject {
                 upload.setValue("application/json", forHTTPHeaderField: "Content-Type")
                 upload.setValue("Bearer " + enrollment.secret, forHTTPHeaderField: "Authorization")
                 upload.httpBody = try JSONEncoder().encode(request)
-                let (_, response) = try await URLSession.shared.data(for: upload, delegate: NoRedirect())
-                guard (response as? HTTPURLResponse)?.statusCode == 204 else { throw URLError(.badServerResponse) }
+                guard try await uploader.upload(upload) == 204 else { throw URLError(.badServerResponse) }
                 lastUpload = request
                 guard self.enrollment == enrollment else { return }
                 if enrollment.revoking {
@@ -247,10 +267,4 @@ final class FamilyPushRegistration: ObservableObject {
             }
         }
     }
-}
-
-private final class NoRedirect: NSObject, URLSessionTaskDelegate {
-    func urlSession(_ session: URLSession, task: URLSessionTask,
-                    willPerformHTTPRedirection response: HTTPURLResponse,
-                    newRequest request: URLRequest) async -> URLRequest? { nil }
 }
