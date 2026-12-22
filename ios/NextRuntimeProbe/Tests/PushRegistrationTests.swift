@@ -289,3 +289,42 @@ extension PushRegistrationTests {
         XCTAssertEqual(service.status, "Off")
     }
 }
+
+extension PushRegistrationTests {
+    @MainActor func testExplicitForgetIsLimitedToIdlePendingRemovalAndAllowsFreshSetup() async throws {
+        let store = PushMemory(), device = PushDevice(), upload = PushUpload()
+        upload.responses = [503, 503, 204]
+        let push = NextPushRegistration(store: store, uploader: upload, device: device)
+        await push.enable(provider: provider, secret: secret, state: state(), allowedAddresses: [peer], stillPermitted: { true })
+        push.receivedToken(Data(repeating: 1, count: 32))
+        try await settle(push)
+        push.forgetPendingProvider()
+        XCTAssertTrue(push.configured)
+        push.disable()
+        push.forgetPendingProvider()
+        XCTAssertTrue(push.stopping)
+        try await settle(push)
+        let restored = NextPushRegistration(store: store, uploader: upload, device: device)
+        XCTAssertTrue(restored.stopping)
+        store.fail = true
+        restored.forgetPendingProvider()
+        XCTAssertNotNil(store.data)
+        XCTAssertTrue(restored.stopping)
+        store.fail = false
+        restored.forgetPendingProvider()
+        XCTAssertTrue(restored.status.contains("unconfirmed"))
+        XCTAssertNil(store.data)
+        XCTAssertFalse(restored.configured)
+        XCTAssertTrue(restored.allowedAddresses.isEmpty)
+        restored.refresh(state())
+        restored.receivedToken(Data(repeating: 2, count: 32))
+        restored.retry()
+        XCTAssertEqual(upload.requests.count, 2)
+        await restored.enable(provider: "https://fixed.example.invalid", secret: secret, state: state(),
+                              allowedAddresses: [peer], stillPermitted: { true })
+        restored.receivedToken(Data(repeating: 3, count: 32))
+        try await settle(restored)
+        XCTAssertEqual(restored.status, "On")
+        XCTAssertEqual(upload.requests.last?.url?.host, "fixed.example.invalid")
+    }
+}

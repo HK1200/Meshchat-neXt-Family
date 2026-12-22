@@ -35,6 +35,7 @@ final class NextPushRegistration: ObservableObject {
     @Published private var enrollment: Enrollment?
     var configured: Bool { enrollment != nil }
     var stopping: Bool { enrollment?.revoking == true }
+    var providerHost: String? { enrollment?.provider.host }
     var allowedAddresses: Set<String> { Set(enrollment?.allowedAddresses ?? []) }
 
     private var lastKnownState: NextPushState?
@@ -216,6 +217,23 @@ final class NextPushRegistration: ObservableObject {
         status = "Turn-off pending"
         retryAfter = .distantPast
         sync()
+    }
+
+    // Only the explicit, confirmed local recovery action may abandon a pending
+    // removal. Normal turn-off continues retrying across app restarts.
+    func forgetPendingProvider() {
+        guard stopping, !busy else { return }
+        guard save(nil) else {
+            status = "Couldn’t remove the local push setup. Try again."
+            return
+        }
+        device.unregister()
+        registeredThisLaunch = false
+        deviceToken = nil
+        lastUpload = nil
+        senders = []
+        retryAfter = .distantPast
+        status = "Off on this device. Provider removal unconfirmed."
     }
 
     private func sync() {

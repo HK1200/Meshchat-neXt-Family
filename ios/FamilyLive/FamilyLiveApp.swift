@@ -1777,13 +1777,29 @@ private struct FamilyPushSettings: View {
     @ObservedObject var push: FamilyPushRegistration
     @State private var provider = ""
     @State private var code = ""
+    @State private var confirmForget = false
+    @State private var pasteError = false
 
     var body: some View {
         Section("Mailbox push alerts") {
             Text(push.status).accessibilityIdentifier("mailbox-push-status")
             if push.configured {
+                if let host = push.providerHost { LabeledContent("Provider", value: host) }
                 Button("Retry") { push.retry() }.disabled(push.busy)
-                if !push.stopping {
+                if push.stopping {
+                    Button("Forget provider on this device", role: .destructive) { confirmForget = true }
+                        .disabled(push.busy || !family.unlocked)
+                        .confirmationDialog("Forget this provider on this device?", isPresented: $confirmForget,
+                                            titleVisibility: .visible) {
+                            Button("Forget provider", role: .destructive) {
+                                push.forgetPendingProvider(guardianUnlocked: family.unlocked)
+                                if !push.configured { provider = ""; code = "" }
+                            }
+                            Button("Keep retrying", role: .cancel) {}
+                        } message: {
+                            Text("This clears the saved alert address and code and stops removal retries. The provider may still have your device token and approved public keys. Your mailbox, contacts and messages stay on this device.")
+                        }
+                } else {
                     Button("Turn off push alerts", role: .destructive) { push.disable() }
                 }
             } else {
@@ -1791,13 +1807,27 @@ private struct FamilyPushSettings: View {
                     .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                 SecureField("Provider enrollment code", text: $code)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
+                PasteButton(payloadType: String.self) { values in
+                    guard family.unlocked, !push.configured, !push.busy else { return }
+                    guard let text = values.first, let setup = FamilyProviderSetup(text) else {
+                        pasteError = true
+                        return
+                    }
+                    pasteError = false
+                    provider = setup.provider
+                    code = setup.code
+                }
+                .disabled(push.busy)
+                Text("Paste the provider address and code together, separated by a space, or enter each field above. Check the address before enabling alerts.")
+                    .font(.caption)
+                if pasteError { Text("Paste an HTTPS address followed by the 64-character code.").foregroundStyle(.red) }
                 Button("Enable push alerts") {
                     Task {
                         guard family.unlocked else { return }
                         await push.enable(provider: provider, secret: code, state: family.state) {
                             family.unlocked
                         }
-                        if push.configured { code = "" }
+                        if push.configured { code = ""; provider = ""; pasteError = false }
                     }
                 }
                 .accessibilityIdentifier("mailbox-push-enable")

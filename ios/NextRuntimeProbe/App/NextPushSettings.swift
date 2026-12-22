@@ -11,6 +11,7 @@ struct NextPushSettings: View {
     @State private var selected: Set<String> = []
     @State private var visible = true
     @State private var showCode = false
+    @State private var confirmForget = false
     @State private var error = ""
     @State private var refreshing = false
     private enum Field: Hashable { case provider, secret }
@@ -58,8 +59,24 @@ struct NextPushSettings: View {
                             .disabled(!pushAvailable || push.busy || state?.mailbox?.address.isEmpty != false || selected.isEmpty || selected.count > 256 || provider.isEmpty || secret.isEmpty)
                             .accessibilityIdentifier("next-push-enable")
                     } else {
-                        Button("Turn off push alerts", role: .destructive) { focused = nil; FamilyKeyboard.dismiss(); push.disable() }
-                            .disabled(push.stopping).accessibilityIdentifier("next-push-disable")
+                        if let host = push.providerHost { LabeledContent("Provider", value: host) }
+                        if push.stopping {
+                            Button("Forget provider on this device", role: .destructive) { confirmForget = true }
+                                .disabled(push.busy)
+                                .confirmationDialog("Forget this provider on this device?", isPresented: $confirmForget,
+                                                    titleVisibility: .visible) {
+                                    Button("Forget provider", role: .destructive) {
+                                        push.forgetPendingProvider()
+                                        if !push.configured { provider = ""; secret = "" }
+                                    }
+                                    Button("Keep retrying", role: .cancel) {}
+                                } message: {
+                                    Text("This clears the saved alert address and code and stops removal retries. The provider may still have your device token and approved public keys. Your mailbox, contacts and messages stay on this device.")
+                                }
+                        } else {
+                            Button("Turn off push alerts", role: .destructive) { focused = nil; FamilyKeyboard.dismiss(); push.disable() }
+                                .accessibilityIdentifier("next-push-disable")
+                        }
                         Button("Retry provider setup") { push.retry() }.disabled(push.busy)
                     }
                     if !error.isEmpty { Text(error).foregroundStyle(.red) }
@@ -91,7 +108,7 @@ struct NextPushSettings: View {
                 Section("Privacy") {
                     Text("The provider receives your Apple device token, public messaging address and the selected contacts’ public keys. Signed hints contain routing metadata and an encrypted packet identifier, never message text or attachments. Apple receives a generic alert.")
                         .font(.footnote).foregroundStyle(.secondary)
-                    Text("Turning alerts off stays pending until the provider confirms removal. Local radio alerts and ordinary mailbox checks keep working independently.")
+                    Text("Removal retries continue until the provider confirms or you choose to forget it on this device. Local radio alerts and ordinary mailbox checks keep working independently.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
